@@ -1,0 +1,38 @@
+import { daysBetween, parseISODate, toISODate } from '../dateMath';
+
+describe('parseISODate', () => {
+  it('parses an ISO date as UTC midnight', () => {
+    const date = parseISODate('2026-03-05');
+    expect(date.getUTCFullYear()).toBe(2026);
+    expect(date.getUTCMonth()).toBe(2); // 0-indexed
+    expect(date.getUTCDate()).toBe(5);
+  });
+});
+
+describe('toISODate', () => {
+  it('formats a UTC date back to YYYY-MM-DD', () => {
+    expect(toISODate(new Date(Date.UTC(2026, 2, 5)))).toBe('2026-03-05');
+  });
+});
+
+describe('daysBetween', () => {
+  it('returns 0 for the same date', () => {
+    expect(daysBetween('2026-03-05', '2026-03-05')).toBe(0);
+  });
+
+  it('counts forward within a month', () => {
+    expect(daysBetween('2026-03-01', '2026-03-10')).toBe(9);
+  });
+
+  it('counts across a month boundary', () => {
+    expect(daysBetween('2026-01-28', '2026-02-02')).toBe(5);
+  });
+
+  it('counts across a year boundary', () => {
+    expect(daysBetween('2025-12-30', '2026-01-02')).toBe(3);
+  });
+
+  it('returns a negative number when the range runs backwards', () => {
+    expect(daysBetween('2026-03-10', '2026-03-01')).toBe(-9);
+  });
+});

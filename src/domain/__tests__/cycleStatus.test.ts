@@ -1,0 +1,102 @@
+import { CurrentCycle, CycleSettings } from '../types';
+import { getCycleStatus } from '../cycleStatus';
+import { parseISODate } from '../dateMath';
+
+const fallback: CycleSettings = { averageCycleLength: 28, averagePeriodLength: 5 };
+
+function statusOn(currentCycle: CurrentCycle, todayISO: string) {
+  return getCycleStatus(fallback, currentCycle, [], parseISODate(todayISO));
+}
+
+describe('getCycleStatus — period (still bleeding)', () => {
+  it('is not overdue while within the average period length', () => {
+    const status = statusOn({ periodStartDate: '2026-03-01' }, '2026-03-03');
+    expect(status).toEqual({ kind: 'period', dayOfPeriod: 3, overdue: false, referenceDay: 3 });
+  });
+
+  it('flags overdue once past the average period length, capping the reference day at 5', () => {
+    const status = statusOn({ periodStartDate: '2026-03-01' }, '2026-03-07');
+    expect(status).toEqual({ kind: 'period', dayOfPeriod: 7, overdue: true, referenceDay: 5 });
+  });
+});
+
+describe('getCycleStatus — cycle (period confirmed stopped)', () => {
+  const currentCycle: CurrentCycle = { periodStartDate: '2026-03-01', periodEndDate: '2026-03-05' };
+
+  it('places the first recovery day in early follicular', () => {
+    const status = statusOn(currentCycle, '2026-03-06');
+    expect(status).toEqual({
+      kind: 'cycle',
+      phase: 'follicular',
+      dayWithinPhase: 1,
+      phaseLengthInDays: 8,
+      stage: 'early',
+      daysUntilExpectedPeriod: 22,
+      referenceDay: 6,
+    });
+  });
+
+  it('places a mid-follicular day correctly', () => {
+    const status = statusOn(currentCycle, '2026-03-09');
+    expect(status).toEqual({
+      kind: 'cycle',
+      phase: 'follicular',
+      dayWithinPhase: 4,
+      phaseLengthInDays: 8,
+      stage: 'mid',
+      daysUntilExpectedPeriod: 19,
+      referenceDay: 9,
+    });
+  });
+
+  it('transitions into ovulation once follicular days are exhausted', () => {
+    const status = statusOn(currentCycle, '2026-03-15');
+    expect(status).toEqual({
+      kind: 'cycle',
+      phase: 'ovulation',
+      dayWithinPhase: 2,
+      phaseLengthInDays: 3,
+      stage: 'mid',
+      daysUntilExpectedPeriod: 13,
+      referenceDay: 15,
+    });
+  });
+
+  it('reaches late luteal on the last day of a normal-length cycle', () => {
+    const status = statusOn(currentCycle, '2026-03-28');
+    expect(status).toEqual({
+      kind: 'cycle',
+      phase: 'luteal',
+      dayWithinPhase: 12,
+      phaseLengthInDays: 12,
+      stage: 'late',
+      daysUntilExpectedPeriod: 0,
+      referenceDay: 28,
+    });
+  });
+
+  it('shrinks the remaining phases proportionally after a long period, without skipping any', () => {
+    // Period ran 9 days instead of the fallback 5 — remaining budget drops from 23 to 19 days.
+    const longPeriod: CurrentCycle = { periodStartDate: '2026-03-01', periodEndDate: '2026-03-09' };
+
+    const stillFollicular = statusOn(longPeriod, '2026-03-16'); // recovery day 7, last follicular day
+    expect(stillFollicular).toMatchObject({ phase: 'follicular', dayWithinPhase: 7, phaseLengthInDays: 7 });
+
+    const nowOvulation = statusOn(longPeriod, '2026-03-17'); // recovery day 8, first ovulation day
+    expect(nowOvulation).toMatchObject({ phase: 'ovulation', dayWithinPhase: 1, phaseLengthInDays: 2 });
+  });
+});
+
+describe('getCycleStatus — late', () => {
+  const currentCycle: CurrentCycle = { periodStartDate: '2026-01-01', periodEndDate: '2026-01-05' };
+
+  it('starts climbing the day after the predicted window plus its variation buffer', () => {
+    const status = statusOn(currentCycle, '2026-01-31');
+    expect(status).toEqual({ kind: 'late', daysLate: 1, referenceDay: 29 });
+  });
+
+  it('clamps the reference day at 33 no matter how late it gets', () => {
+    const status = statusOn(currentCycle, '2026-02-09');
+    expect(status).toEqual({ kind: 'late', daysLate: 10, referenceDay: 33 });
+  });
+});

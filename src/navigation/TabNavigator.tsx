@@ -1,0 +1,25 @@
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import HomeScreen from '../screens/HomeScreen';
+import ForecastScreen from '../screens/ForecastScreen';
+import SeasonScreen from '../screens/SeasonScreen';
+import SettingsScreen from '../screens/SettingsScreen';
+
+export type MainTabsParamList = {
+  Home: undefined;
+  Forecast: undefined;
+  Season: undefined;
+  Settings: undefined;
+};
+
+const Tab = createBottomTabNavigator<MainTabsParamList>();
+
+export default function TabNavigator() {
+  return (
+    <Tab.Navigator screenOptions={{ headerShown: false }}>
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Forecast" component={ForecastScreen} />
+      <Tab.Screen name="Season" component={SeasonScreen} />
+      <Tab.Screen name="Settings" component={SettingsScreen} />
+    </Tab.Navigator>
+  );
+}
