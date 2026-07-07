@@ -1,0 +1,140 @@
+{
+  "phases": [
+    {
+      "id": "menstrual",
+      "season": "winter",
+      "displayName": "Winter",
+      "clinicalName": "Menstrual Phase",
+      "skyMood": "Muted, low light, slow-moving clouds, a still grey-blue.",
+      "overview": {
+        "summary": "Estrogen and progesterone are at their lowest point of the cycle. Without a pregnancy to sustain, the uterine lining releases and sheds as your period. Prostaglandins — compounds that trigger the uterine contractions that clear the lining — are also behind most period cramps.",
+        "early": "Hormones are at their monthly low and prostaglandin activity is highest, so cramping and flow are usually most intense now. It's common to feel drained — this is a hormonal low point, not a personal failing.",
+        "mid": "Flow is easing as the lining finishes clearing. Cramping typically softens from here.",
+        "late": "Flow is light or spotting. Estrogen has already begun its slow climb underneath the surface, which is often why energy starts to lift again near the end."
+      },
+      "eat": [
+        { "id": "menstrual-eat-0", "text": "Iron matters this week.", "detail": "Lentils, spinach, red meat, or pumpkin seeds help replace what's lost with your flow." },
+        { "id": "menstrual-eat-1", "text": "Try ginger or turmeric tea.", "detail": "Both have an anti-inflammatory effect that can ease cramping." },
+        { "id": "menstrual-eat-2", "text": "Reach for magnesium.", "detail": "Dark chocolate, almonds, and black beans can take the edge off cramps and support mood." },
+        { "id": "menstrual-eat-3", "text": "Go warm and mineral-rich.", "detail": "Soups and broths are easy to digest when energy is low." },
+        { "id": "menstrual-eat-4", "text": "Get your B-vitamins in.", "detail": "Eggs, leafy greens, and whole grains support the energy metabolism working overtime right now." }
+      ],
+      "move": [
+        { "id": "menstrual-move-0", "text": "Take a slow walk outside.", "detail": "No pace pressure — just movement and daylight." },
+        { "id": "menstrual-move-1", "text": "Try restorative or yin yoga.", "detail": "Child's pose, reclined twists, legs-up-the-wall." },
+        { "id": "menstrual-move-2", "text": "Full rest is a valid choice today.", "detail": "Cramping and fatigue are real signals, not excuses." },
+        { "id": "menstrual-move-3", "text": "Stretch your lower back and hips.", "detail": "Gentle stretching here can ease cramping." },
+        { "id": "menstrual-move-4", "text": "Light mobility work, if you feel like it.", "detail": "Cat-cow, hip circles, easy walking — nothing that demands exertion." }
+      ],
+      "plan": [
+        { "id": "menstrual-plan-0", "text": "This is a natural pause point.", "detail": "Good for reviewing the month behind you rather than starting something new." },
+        { "id": "menstrual-plan-1", "text": "Journal or reflect.", "detail": "Lower external drive this week often comes with more access to introspection." },
+        { "id": "menstrual-plan-2", "text": "Clear small, low-stakes admin.", "detail": "The kind of task that needs no social or creative energy." },
+        { "id": "menstrual-plan-3", "text": "Protect your schedule where you can.", "detail": "Saying no to extra asks this week isn't a lack of discipline." },
+        { "id": "menstrual-plan-4", "text": "Let big decisions wait if they can.", "detail": "Clarity often improves later in the cycle." }
+      ]
+    },
+    {
+      "id": "follicular",
+      "season": "spring",
+      "displayName": "Spring",
+      "clinicalName": "Follicular Phase",
+      "skyMood": "Lightening blue, breaking clouds, fresh pale light.",
+      "overview": {
+        "summary": "FSH (follicle-stimulating hormone) prompts follicles in the ovaries to mature, and as they grow, estrogen begins a steady rise. The uterine lining starts rebuilding. This is generally when energy, mood, and motivation start climbing back up, week over week.",
+        "early": "Estrogen is just starting its climb. Energy is often noticeably better than the tail end of the last phase, but still building.",
+        "mid": "Estrogen is rising steadily. Focus, mood, and stamina tend to feel more reliable here.",
+        "late": "Estrogen is nearing its peak. This is often the most energized, socially open stretch of the whole cycle."
+      },
+      "eat": [
+        { "id": "follicular-eat-0", "text": "Go lighter and fresher.", "detail": "Salads, citrus, sprouted grains suit rising energy well." },
+        { "id": "follicular-eat-1", "text": "Add fermented foods.", "detail": "Yogurt, kimchi, and sauerkraut support gut health, which helps the body process rising estrogen." },
+        { "id": "follicular-eat-2", "text": "Prioritize lean protein.", "detail": "Fish, chicken, tofu, and eggs support the muscle repair that pairs well with increasing activity." },
+        { "id": "follicular-eat-3", "text": "Get some vitamin C in.", "detail": "Berries, peppers, and citrus support the hormone changes happening now." },
+        { "id": "follicular-eat-4", "text": "Fuel with complex carbs.", "detail": "Oats, quinoa, and sweet potato provide steady energy as things ramp up." }
+      ],
+      "move": [
+        { "id": "follicular-move-0", "text": "Good week to increase intensity.", "detail": "Try a class or workout you've been putting off." },
+        { "id": "follicular-move-1", "text": "Strength training tends to feel productive now.", "detail": "Energy is building to support it." },
+        { "id": "follicular-move-2", "text": "Do cardio you actually enjoy.", "detail": "Running, cycling, dancing — anything that matches the rising energy." },
+        { "id": "follicular-move-3", "text": "Try something new.", "detail": "Coordination and motivation are often at their best here." },
+        { "id": "follicular-move-4", "text": "Make it social.", "detail": "A group class or a hike with a friend suits this phase well." }
+      ],
+      "plan": [
+        { "id": "follicular-plan-0", "text": "Good week to start new projects.", "detail": "Motivation and mental flexibility tend to be strong." },
+        { "id": "follicular-plan-1", "text": "Make room for brainstorming.", "detail": "Big-picture thinking comes more easily now." },
+        { "id": "follicular-plan-2", "text": "Schedule the meetings you've been delaying.", "detail": "Social energy is building." },
+        { "id": "follicular-plan-3", "text": "Tackle something that needs creative problem-solving.", "detail": "Rather than routine execution." },
+        { "id": "follicular-plan-4", "text": "Set intentions for the weeks ahead.", "detail": "This phase often supports forward planning well." }
+      ]
+    },
+    {
+      "id": "ovulatory",
+      "season": "summer",
+      "displayName": "Summer",
+      "clinicalName": "Ovulatory Phase",
+      "skyMood": "Brightest, clearest sky of the set, warm high light.",
+      "overview": {
+        "summary": "A surge in LH (luteinizing hormone) triggers the release of an egg from the ovary. Estrogen peaks just before this and then dips slightly, while testosterone rises a little too — together these often bring a noticeable peak in energy, confidence, and libido. This is typically the shortest phase of the four.",
+        "early": "Estrogen is at or near its cycle peak. Energy, confidence, and social drive are often at their highest here.",
+        "mid": "The egg is released. Some people notice a brief twinge or ache on one side (mittelschmerz) — this is common and usually mild.",
+        "late": "Estrogen drops fairly quickly and progesterone begins to rise, which can bring a noticeably quick shift in mood or energy."
+      },
+      "eat": [
+        { "id": "ovulatory-eat-0", "text": "Add fiber-rich foods.", "detail": "Vegetables, flax, and whole grains help the body clear the estrogen surge from this phase." },
+        { "id": "ovulatory-eat-1", "text": "Reach for antioxidant-rich berries.", "detail": "They support cellular activity around ovulation." },
+        { "id": "ovulatory-eat-2", "text": "Keep meals light.", "detail": "Grain bowls and fresh vegetables suit this higher-energy window well." },
+        { "id": "ovulatory-eat-3", "text": "Include healthy fats.", "detail": "Avocado, olive oil, and nuts support the hormone shifts happening this week." },
+        { "id": "ovulatory-eat-4", "text": "Hydrate a bit more than usual.", "detail": "Water-rich foods like cucumber or watermelon help." }
+      ],
+      "move": [
+        { "id": "ovulatory-move-0", "text": "This is often the best week for high-intensity training.", "detail": "HIIT, sprints, or a hard class." },
+        { "id": "ovulatory-move-1", "text": "Try a group sport or partner workout.", "detail": "Sociability is often at its peak now." },
+        { "id": "ovulatory-move-2", "text": "Push for a personal best.", "detail": "If you've been building toward one, this is a good window." },
+        { "id": "ovulatory-move-3", "text": "Try something with agility or coordination.", "detail": "Reaction time is often sharper this week." },
+        { "id": "ovulatory-move-4", "text": "Ease intensity slightly as the phase ends.", "detail": "If you notice your energy starting to dip." }
+      ],
+      "plan": [
+        { "id": "ovulatory-plan-0", "text": "Good week for your highest-stakes conversation.", "detail": "A negotiation, a pitch, or a hard conversation you've been avoiding." },
+        { "id": "ovulatory-plan-1", "text": "Confidence tends to peak now.", "detail": "A good window for public speaking or visibility." },
+        { "id": "ovulatory-plan-2", "text": "Lean into social or collaborative work.", "detail": "It often goes especially well this week." },
+        { "id": "ovulatory-plan-3", "text": "Make the big decision you've been sitting on.", "detail": "If you can, now is a good time." },
+        { "id": "ovulatory-plan-4", "text": "Start shifting toward lower-key plans.", "detail": "As the phase winds down." }
+      ]
+    },
+    {
+      "id": "luteal",
+      "season": "autumn",
+      "displayName": "Autumn",
+      "clinicalName": "Luteal Phase",
+      "skyMood": "Deepening gold to dusk, longer shadows, a gradual dimming.",
+      "overview": {
+        "summary": "This is the longest phase — often 10 to 14 days. Progesterone rises to prepare the uterine lining in case of pregnancy. If no pregnancy occurs, both progesterone and estrogen drop off toward the end of the phase, which is what drives typical PMS symptoms like irritability, low mood, bloating, or fatigue in the final days before your period.",
+        "early": "Progesterone is rising and energy is often still fairly good, sometimes with a calmer, more settled feeling than the ovulatory phase.",
+        "mid": "Progesterone is near its peak. Some people notice cravings, breast tenderness, or a dip in stamina here.",
+        "late": "Both hormones drop sharply if pregnancy hasn't occurred. This is when PMS symptoms are most likely to peak — low mood, fatigue, irritability, and bloating are common and hormonally driven."
+      },
+      "eat": [
+        { "id": "luteal-eat-0", "text": "Lean on complex carbs.", "detail": "Oats, brown rice, and sweet potato help stabilize the mood dips common in this phase." },
+        { "id": "luteal-eat-1", "text": "Get magnesium and calcium in.", "detail": "Leafy greens and dairy (or fortified alternatives) can ease PMS symptoms like cramping or mood swings." },
+        { "id": "luteal-eat-2", "text": "If cravings hit, pair them with protein or fiber.", "detail": "Dark chocolate with nuts, for example, helps balance blood sugar." },
+        { "id": "luteal-eat-3", "text": "Ease off caffeine, alcohol, and salt.", "detail": "Especially in the back half of this phase, to help reduce bloating and irritability." },
+        { "id": "luteal-eat-4", "text": "Go for warm, grounding meals.", "detail": "Stews and roasted vegetables suit the lower-energy back half of the phase." }
+      ],
+      "move": [
+        { "id": "luteal-move-0", "text": "Favor moderate, steady movement.", "detail": "Swimming, cycling, or a brisk walk tend to feel better than high intensity now." },
+        { "id": "luteal-move-1", "text": "Try pilates or slower strength work.", "detail": "It suits the more inward energy of this phase." },
+        { "id": "luteal-move-2", "text": "Scale back if fatigue hits.", "detail": "Rather than pushing through it." },
+        { "id": "luteal-move-3", "text": "Try a stretch-focused session.", "detail": "It can help with the bloating or tension common late in this phase." },
+        { "id": "luteal-move-4", "text": "Rest is a legitimate choice.", "detail": "Fatigue in the final days before your period is hormonal, not a lack of willpower." }
+      ],
+      "plan": [
+        { "id": "luteal-plan-0", "text": "Favor detail-oriented, administrative work.", "detail": "This phase often supports focus on execution over new ideas." },
+        { "id": "luteal-plan-1", "text": "Good week to wrap up existing projects.", "detail": "Rather than start new ones." },
+        { "id": "luteal-plan-2", "text": "Name irritability or low mood if it shows up.", "detail": "It helps to recognize it as hormonally-driven rather than something to fix about yourself." },
+        { "id": "luteal-plan-3", "text": "Hold off on big new commitments.", "detail": "In the final days, it's reasonable to wait on high-stakes decisions until energy lifts again." },
+        { "id": "luteal-plan-4", "text": "Protect downtime deliberately.", "detail": "Boundary-setting tends to matter more in this phase than any other." }
+      ]
+    }
+  ]
+}
