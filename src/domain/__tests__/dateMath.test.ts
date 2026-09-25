@@ -1,4 +1,4 @@
-import { daysBetween, parseISODate, toISODate } from '../dateMath';
+import { addDays, daysBetween, parseISODate, toISODate } from '../dateMath';
 
 describe('parseISODate', () => {
   it('parses an ISO date as UTC midnight', () => {
@@ -34,5 +34,23 @@ describe('daysBetween', () => {
 
   it('returns a negative number when the range runs backwards', () => {
     expect(daysBetween('2026-03-10', '2026-03-01')).toBe(-9);
+  });
+});
+
+describe('addDays', () => {
+  it('adds days within a month', () => {
+    expect(addDays('2026-03-01', 4)).toBe('2026-03-05');
+  });
+
+  it('adds days across a month boundary', () => {
+    expect(addDays('2026-01-30', 3)).toBe('2026-02-02');
+  });
+
+  it('subtracts days with a negative offset', () => {
+    expect(addDays('2026-03-05', -10)).toBe('2026-02-23');
+  });
+
+  it('returns the same date for an offset of 0', () => {
+    expect(addDays('2026-03-05', 0)).toBe('2026-03-05');
   });
 });
