@@ -1,0 +1,48 @@
+import { TextStyle } from 'react-native';
+// Per-weight imports: the package root would bundle every weight (~3 MB).
+import { Fraunces_400Regular } from '@expo-google-fonts/fraunces/400Regular';
+import { Fraunces_400Regular_Italic } from '@expo-google-fonts/fraunces/400Regular_Italic';
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { colors } from './colors';
+
+// Each weight is its own family with custom fonts: pick the family, never set fontWeight
+// (on Android, fontWeight on a custom family silently falls back to the system font).
+export const fontFamilies = {
+  serif: 'Fraunces_400Regular',
+  serifItalic: 'Fraunces_400Regular_Italic',
+  sans: 'Inter_400Regular',
+  sansMedium: 'Inter_500Medium',
+  sansSemiBold: 'Inter_600SemiBold',
+} as const;
+
+// Passed to useFonts() in App.tsx; keys must match fontFamilies values.
+export const fontAssets = {
+  Fraunces_400Regular,
+  Fraunces_400Regular_Italic,
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+};
+
+type Role =
+  | 'display'
+  | 'title'
+  | 'cardTitle'
+  | 'section'
+  | 'body'
+  | 'bodyStrong'
+  | 'label'
+  | 'caption';
+
+export const typography: Record<Role, TextStyle> = {
+  display: { fontFamily: fontFamilies.serif, fontSize: 40, lineHeight: 46, color: colors.textPrimary },
+  title: { fontFamily: fontFamilies.serif, fontSize: 32, lineHeight: 38, color: colors.textPrimary },
+  cardTitle: { fontFamily: fontFamilies.serif, fontSize: 20, lineHeight: 26, color: colors.textPrimary },
+  section: { fontFamily: fontFamilies.sansSemiBold, fontSize: 16, lineHeight: 22, color: colors.textPrimary },
+  body: { fontFamily: fontFamilies.sans, fontSize: 15, lineHeight: 20, color: colors.textPrimary },
+  bodyStrong: { fontFamily: fontFamilies.sansSemiBold, fontSize: 14, lineHeight: 20, color: colors.textPrimary },
+  label: { fontFamily: fontFamilies.sansMedium, fontSize: 13, lineHeight: 18, color: colors.textTertiary },
+  caption: { fontFamily: fontFamilies.sans, fontSize: 11, lineHeight: 14, color: colors.iconMuted },
+};
