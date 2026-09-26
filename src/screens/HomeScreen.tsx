@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -6,13 +5,13 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Wordmark from '../components/brand/Wordmark';
 import { IconName } from '../components/Icon';
 import AlertBanner, { BannerAction } from '../components/home/AlertBanner';
-import DayForecastList, { DayForecast } from '../components/home/DayForecastList';
-import MoodChips from '../components/home/MoodChips';
+import DayTiles, { DayForecast } from '../components/home/DayTiles';
+import PassedCyclesCard from '../components/home/PassedCyclesCard';
 import PhaseCard from '../components/home/PhaseCard';
-import { IconButton, ScreenTitle, ScrollScreen, SectionHeader, SegmentedControl, SkyHeader } from '../components/ui';
+import { IconButton, ScreenTitle, ScrollScreen, SectionHeader, SkyHeader } from '../components/ui';
 import { addDays, formatRelativeDay } from '../domain/dateMath';
-import { getDayStatus } from '../domain/forecast';
-import { getDayChips, getHomeWeather, STORM_INCOMING_DAYS } from '../domain/weather';
+import { getCurrentCycleSummary, getDayStatus, getPassedCycles } from '../domain/forecast';
+import { getHomeWeather, STORM_INCOMING_DAYS } from '../domain/weather';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { MainTabsParamList } from '../navigation/TabNavigator';
@@ -25,11 +24,7 @@ type HomeNavigation = CompositeNavigationProp<
   NativeStackNavigationProp<RootStackParamList>
 >;
 
-type Range = '3' | '10';
-const RANGE_OPTIONS: { value: Range; label: string }[] = [
-  { value: '3', label: '3 days' },
-  { value: '10', label: '10 days' },
-];
+const FORECAST_DAYS = 3;
 
 function pluralDays(count: number): string {
   return count === 1 ? '1 day' : `${count} days`;
@@ -41,7 +36,6 @@ export default function HomeScreen() {
   const confirmPeriodStarted = useCycleStore((s) => s.confirmPeriodStarted);
   const confirmPeriodStopped = useCycleStore((s) => s.confirmPeriodStopped);
   const todayPageBlank = useLogStore((s) => (today ? !s.logsByDate[today.todayISO] : false));
-  const [range, setRange] = useState<Range>('3');
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
   if (!today) return null;
@@ -81,7 +75,7 @@ export default function HomeScreen() {
     bannerMessage = daily.content.skyMood;
   }
 
-  const days: DayForecast[] = Array.from({ length: Number(range) }, (_, i) => {
+  const days: DayForecast[] = Array.from({ length: FORECAST_DAYS }, (_, i) => {
     const date = addDays(todayISO, i);
     const dayStatus = i === 0 ? status : getDayStatus(settings, currentCycle, history, date, todayISO).status;
     return { date, label: formatRelativeDay(date, todayISO), weather: getHomeWeather(dayStatus) };
@@ -103,24 +97,22 @@ export default function HomeScreen() {
         />
       </View>
 
-      <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} showDot />
+      <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} />
 
       <View style={styles.banner}>
         <AlertBanner icon={bannerIcon} message={bannerMessage} action={bannerAction} />
       </View>
 
-      <View style={styles.group}>
-        <SectionHeader
-          label={range === '3' ? 'Next 3 Days' : 'Next 10 Days'}
-          right={<SegmentedControl options={RANGE_OPTIONS} value={range} onChange={setRange} />}
-        />
-        <DayForecastList days={days} />
-      </View>
+      <DayTiles days={days} />
 
-      <MoodChips chips={getDayChips(status)} />
+      <PassedCyclesCard
+        current={getCurrentCycleSummary(currentCycle, todayISO)}
+        passed={getPassedCycles(settings, currentCycle, history)}
+        onSeeAll={() => navigation.navigate('PassedCycles')}
+      />
 
       <View style={styles.group}>
-        <SectionHeader variant="section" label="Today's forecast" />
+        <SectionHeader label="Today's forecast" />
         <PhaseCard
           seasonName={today.seasonName}
           phaseLabel={today.phaseLabel}
@@ -134,6 +126,6 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  banner: { marginTop: spacing.section }, // lets the sky show between the title and the banner
+  banner: { marginTop: spacing.section, marginBottom: -spacing.sm }, // sky shows above, tiles sit close below
   group: { gap: spacing.md },
 });

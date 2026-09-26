@@ -1,4 +1,3 @@
-import { DAY_CHIP_WORDS } from '../content/dayChips';
 import { CycleStatus } from './cycleStatus';
 
 // Names from the Orage icon set (src/components/icons/manifest.json).
@@ -64,20 +63,4 @@ export function getDayWeather(status: CycleStatus): DayWeather {
 export function getHomeWeather(status: CycleStatus): DayWeather {
   const { icon, homeLabel } = WEATHER[getWeatherKey(status)];
   return { icon, label: homeLabel };
-}
-
-export type ChipKind = 'energy' | 'focus' | 'mood';
-
-export interface DayChip {
-  kind: ChipKind;
-  word: string;
-}
-
-export function getDayChips(status: CycleStatus): DayChip[] {
-  const [energy, focus, mood] = DAY_CHIP_WORDS[getWeatherKey(status)];
-  return [
-    { kind: 'energy', word: energy },
-    { kind: 'focus', word: focus },
-    { kind: 'mood', word: mood },
-  ];
 }

@@ -188,46 +188,52 @@ export function getMonthForecast(
   return groups;
 }
 
-export interface PassedWindow {
-  startDate: string;
-  endDate: string;
-  lengthDays: number;
+export interface PassedCycle {
+  startDate: string; // storm start
+  endDate: string; // storm end (confirmed, or assumed from the average length)
+  stormDays: number;
   cycleLength: number; // gap to the next cycle's start
+  sunnyPeak?: string; // middle day of the estimated sunny peak (ovulation window)
 }
 
-// Storm windows and sunny peaks of every finished cycle, newest first.
-export function getPassedCycles(
-  settings: CycleSettings,
-  currentCycle: CurrentCycle,
-  history: CycleRecord[]
-): { storms: PassedWindow[]; sunnyPeaks: PassedWindow[] } {
+// Every finished cycle, newest first, with its storm window and estimated sunny peak.
+export function getPassedCycles(settings: CycleSettings, currentCycle: CurrentCycle, history: CycleRecord[]): PassedCycle[] {
   const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
   const cycles = getPastCycles(history, currentCycle, averages.periodLength);
 
-  const storms = cycles.map((c) => ({
-    startDate: c.start,
-    endDate: c.end,
-    lengthDays: daysBetween(c.start, c.end) + 1,
-    cycleLength: c.cycleLength,
-  }));
-
-  const sunnyPeaks: PassedWindow[] = [];
-  for (const c of cycles) {
-    const peakDays: string[] = [];
-    for (let date = c.start; date < c.nextStart; date = addDays(date, 1)) {
-      if (getStatusPhase(pastCycleStatus(c, averages.variationWindow, date).status) === 'ovulation') {
-        peakDays.push(date);
+  return cycles
+    .map((c) => {
+      const peakDays: string[] = [];
+      for (let date = c.start; date < c.nextStart; date = addDays(date, 1)) {
+        if (getStatusPhase(pastCycleStatus(c, averages.variationWindow, date).status) === 'ovulation') {
+          peakDays.push(date);
+        }
       }
-    }
-    if (peakDays.length > 0) {
-      sunnyPeaks.push({
-        startDate: peakDays[0],
-        endDate: peakDays[peakDays.length - 1],
-        lengthDays: peakDays.length,
+      return {
+        startDate: c.start,
+        endDate: c.end,
+        stormDays: daysBetween(c.start, c.end) + 1,
         cycleLength: c.cycleLength,
-      });
-    }
-  }
+        sunnyPeak: peakDays.length > 0 ? peakDays[Math.floor((peakDays.length - 1) / 2)] : undefined,
+      };
+    })
+    .reverse();
+}
 
-  return { storms: storms.reverse(), sunnyPeaks: sunnyPeaks.reverse() };
+export interface CurrentCycleSummary {
+  startDate: string;
+  endDate?: string; // undefined while the storm is still under way
+  stormDays: number; // so far, while under way
+  cycleDay: number;
+}
+
+export function getCurrentCycleSummary(currentCycle: CurrentCycle, todayISO: string): CurrentCycleSummary {
+  const cycleDay = daysBetween(currentCycle.periodStartDate, todayISO) + 1;
+  const end = currentCycle.periodEndDate;
+  return {
+    startDate: currentCycle.periodStartDate,
+    endDate: end,
+    stormDays: end ? daysBetween(currentCycle.periodStartDate, end) + 1 : cycleDay,
+    cycleDay,
+  };
 }

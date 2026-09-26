@@ -23,10 +23,10 @@ export const colors = {
   divider: palette.hairline,
   badge: palette.hairline,
   badgeText: palette.slate,
+  badgeCurrent: '#fbeccd', // warm cream "Current" badge on the ongoing cycle
   accent: palette.sunDot,
   grabber: palette.grabber,
   journalButton: 'rgba(255, 255, 255, 0.55)', // sits on the sky, reads as #e0f4fb
-  chipGlow: 'rgba(255, 244, 214, 0.9)', // soft warm halo behind mood chips (#fcf1d7)
 
   // Season: tinted trait chips (energy · focus · mood) and Eat / Move / Plan icon tiles.
   tabUnderline: palette.sunDot, // active section tab

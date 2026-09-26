@@ -1,5 +1,5 @@
 import { CurrentCycle, CycleRecord, CycleSettings } from '../types';
-import { getDayStatus, getMonthForecast, getPassedCycles, getStatusPhase } from '../forecast';
+import { getCurrentCycleSummary, getDayStatus, getMonthForecast, getPassedCycles, getStatusPhase } from '../forecast';
 
 const fallback: CycleSettings = { averageCycleLength: 28, averagePeriodLength: 5 };
 
@@ -156,19 +156,38 @@ describe('getPassedCycles', () => {
   const currentCycle: CurrentCycle = { periodStartDate: '2026-02-26' };
 
   it('lists storm windows newest first, with the gap to the next start', () => {
-    expect(getPassedCycles(fallback, currentCycle, history).storms).toEqual([
-      { startDate: '2026-01-29', endDate: '2026-02-02', lengthDays: 5, cycleLength: 28 },
-      { startDate: '2026-01-01', endDate: '2026-01-04', lengthDays: 4, cycleLength: 28 },
+    expect(getPassedCycles(fallback, currentCycle, history)).toMatchObject([
+      { startDate: '2026-01-29', endDate: '2026-02-02', stormDays: 5, cycleLength: 28 },
+      { startDate: '2026-01-01', endDate: '2026-01-04', stormDays: 4, cycleLength: 28 },
     ]);
   });
 
-  it('finds the sunny peak of each passed cycle', () => {
-    const { sunnyPeaks } = getPassedCycles(fallback, currentCycle, history);
-    expect(sunnyPeaks).toHaveLength(2);
-    expect(sunnyPeaks[1]).toEqual({ startDate: '2026-01-13', endDate: '2026-01-15', lengthDays: 3, cycleLength: 28 });
+  it('puts the sunny peak on the middle day of the ovulation window', () => {
+    // Jan 1 cycle: ovulation window Jan 13–15.
+    expect(getPassedCycles(fallback, currentCycle, history)[1].sunnyPeak).toBe('2026-01-14');
   });
 
   it('is empty with no history', () => {
-    expect(getPassedCycles(fallback, currentCycle, [])).toEqual({ storms: [], sunnyPeaks: [] });
+    expect(getPassedCycles(fallback, currentCycle, [])).toEqual([]);
+  });
+});
+
+describe('getCurrentCycleSummary', () => {
+  it('counts storm days so far while the storm is under way', () => {
+    expect(getCurrentCycleSummary({ periodStartDate: '2026-03-01' }, '2026-03-03')).toEqual({
+      startDate: '2026-03-01',
+      endDate: undefined,
+      stormDays: 3,
+      cycleDay: 3,
+    });
+  });
+
+  it('uses the confirmed storm length once it stopped', () => {
+    expect(getCurrentCycleSummary({ periodStartDate: '2026-03-01', periodEndDate: '2026-03-05' }, '2026-03-10')).toEqual({
+      startDate: '2026-03-01',
+      endDate: '2026-03-05',
+      stormDays: 5,
+      cycleDay: 10,
+    });
   });
 });

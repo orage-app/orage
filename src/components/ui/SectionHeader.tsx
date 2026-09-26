@@ -12,7 +12,7 @@ interface SectionHeaderProps {
 export default function SectionHeader({ label, variant = 'label', right, inset = false }: SectionHeaderProps) {
   return (
     <View style={[styles.row, inset && styles.inset]}>
-      <Text style={[typography[variant], variant === 'label' && right ? styles.labelWithControl : null]}>{label}</Text>
+      <Text style={[typography[variant], variant === 'label' && styles.labelLarge]}>{label}</Text>
       {right}
     </View>
   );
@@ -21,5 +21,5 @@ export default function SectionHeader({ label, variant = 'label', right, inset =
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   inset: { paddingHorizontal: spacing.lg },
-  labelWithControl: { fontSize: typography.body.fontSize },
+  labelLarge: { fontSize: typography.body.fontSize },
 });

@@ -5,7 +5,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getEffectiveAverages } from '../domain/cycleStats';
 import { daysBetween, formatMonthDay, formatWeekdayDay, MONTH_NAMES, parseISODate, toISODate } from '../domain/dateMath';
-import { ForecastDay, getMonthForecast, getPassedCycles, PassedWindow, PhaseGroup } from '../domain/forecast';
+import { ForecastDay, getMonthForecast, PhaseGroup } from '../domain/forecast';
 import { canOpenJournal } from '../domain/journal';
 import { getPhaseLabel } from '../domain/phaseContent';
 import { WeatherIcon } from '../domain/weather';
@@ -64,7 +64,6 @@ export default function ForecastScreen() {
 
   const todayISO = toISODate(new Date());
   const [shownMonth, setShownMonth] = useState<MonthKey>(() => monthOf(todayISO));
-  const [passedTab, setPassedTab] = useState<'storms' | 'sunnyPeaks'>('storms');
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
   if (!settings || !currentCycle) return null;
@@ -72,8 +71,6 @@ export default function ForecastScreen() {
   const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
   const cycleDayNumber = daysBetween(currentCycle.periodStartDate, todayISO) + 1;
   const groups = getMonthForecast(settings, currentCycle, history, shownMonth.year, shownMonth.month, todayISO);
-  const passed = getPassedCycles(settings, currentCycle, history);
-  const passedRows = passed[passedTab];
 
   // Months before the first recorded cycle show cycles estimated from the averages.
   const firstRecordedMonth = monthOf(history[0]?.periodStartDate ?? currentCycle.periodStartDate);
@@ -142,35 +139,6 @@ export default function ForecastScreen() {
         </View>
       ))}
 
-      <View style={styles.group}>
-        <View style={styles.passedHeader}>
-          <Text style={typography.label}>Passed cycles</Text>
-          <View style={styles.segmentTrack}>
-            <Segment label="Storms" selected={passedTab === 'storms'} onPress={() => setPassedTab('storms')} />
-            <Segment
-              label="Sunny peaks"
-              selected={passedTab === 'sunnyPeaks'}
-              onPress={() => setPassedTab('sunnyPeaks')}
-            />
-          </View>
-        </View>
-        <View style={styles.card}>
-          {passedRows.length === 0 ? (
-            <View style={styles.row}>
-              <Text style={[typography.body, styles.secondaryText]}>No passed cycles yet.</Text>
-            </View>
-          ) : (
-            passedRows.map((window, i) => (
-              <PassedRow
-                key={window.startDate}
-                window={window}
-                icon={passedTab === 'storms' ? 'cloud-lightning' : 'sun'}
-                isLast={i === passedRows.length - 1}
-              />
-            ))
-          )}
-        </View>
-      </View>
     </ScrollView>
   );
 }
@@ -192,31 +160,6 @@ function DayRow({ day, isLast, canOpen, onPress }: DayRowProps) {
       <Text style={[typography.body, styles.phaseCell]}>{getPhaseLabel(day.phase)}</Text>
       <Text style={styles.iconCell}>{WEATHER_GLYPHS[day.weather.icon]}</Text>
       <Text style={[typography.body, styles.secondaryText, styles.labelCell]}>{day.weather.label}</Text>
-    </Pressable>
-  );
-}
-
-function PassedRow({ window, icon, isLast }: { window: PassedWindow; icon: WeatherIcon; isLast: boolean }) {
-  return (
-    <View style={[styles.row, styles.passedRow, !isLast && styles.rowDivider]}>
-      <Text style={styles.passedIcon}>{WEATHER_GLYPHS[icon]}</Text>
-      <View style={styles.passedText}>
-        <Text style={typography.bodyStrong}>
-          {formatMonthDay(window.startDate)} – {formatMonthDay(window.endDate)}
-        </Text>
-        <Text style={typography.label}>{window.lengthDays === 1 ? '1 day' : `${window.lengthDays} days`}</Text>
-      </View>
-      <View style={styles.badge}>
-        <Text style={[typography.bodyStrong, styles.badgeText]}>{window.cycleLength}d cycle</Text>
-      </View>
-    </View>
-  );
-}
-
-function Segment({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable style={[styles.segment, selected && styles.segmentSelected]} onPress={onPress}>
-      <Text style={selected ? typography.bodyStrong : [typography.body, styles.secondaryText]}>{label}</Text>
     </Pressable>
   );
 }
@@ -257,23 +200,4 @@ const styles = StyleSheet.create({
   phaseCell: { width: '30%', color: colors.textTertiary },
   iconCell: { width: '12%', fontSize: sizes.iconMd, textAlign: 'center' },
   labelCell: { flex: 1, textAlign: 'right' },
-  passedHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  segmentTrack: {
-    flexDirection: 'row',
-    padding: 3,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surfaceTranslucent,
-  },
-  segment: { paddingHorizontal: spacing.md, paddingVertical: 2, borderRadius: radii.pill },
-  segmentSelected: { backgroundColor: colors.surfaceSolid },
-  passedRow: { minHeight: 58, gap: spacing.md },
-  passedIcon: { fontSize: sizes.iconMd },
-  passedText: { flex: 1 },
-  badge: {
-    paddingVertical: 6,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.pill,
-    backgroundColor: colors.badge,
-  },
-  badgeText: { color: colors.badgeText },
 });
