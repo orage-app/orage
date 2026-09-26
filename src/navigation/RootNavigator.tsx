@@ -4,6 +4,7 @@ import { useCycleStore } from '../store/cycleStore';
 import OnboardingScreen from '../screens/onboarding/OnboardingScreen';
 import JournalScreen from '../screens/JournalScreen';
 import TabNavigator from './TabNavigator';
+import { radii } from '../theme';
 
 export type RootStackParamList = {
   Onboarding: undefined;
@@ -25,7 +26,12 @@ export default function RootNavigator() {
             <Stack.Screen
               name="Journal"
               component={JournalScreen}
-              options={{ presentation: 'modal' }}
+              options={{
+                // Native bottom sheet: drag it down to dismiss, like any mobile sheet.
+                presentation: 'formSheet',
+                sheetAllowedDetents: [0.94],
+                sheetCornerRadius: radii.sheet,
+              }}
             />
           </>
         ) : (

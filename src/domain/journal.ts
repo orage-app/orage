@@ -5,15 +5,24 @@ import { getDayWeather } from './weather';
 
 export const MAX_MOODS = 4;
 
-// A journal page is written for today only, and locked once saved.
-// 'write': today, nothing saved yet. 'read': a saved or skipped page.
-// 'empty': a past day nobody wrote about. 'future': a day that hasn't come yet.
-export type JournalMode = 'write' | 'read' | 'empty' | 'future';
+// The journal holds today plus every past day that has a page (written or skipped).
+// Days nobody wrote about, and days still to come, can't be opened.
+export function canOpenJournal(dateISO: string, todayISO: string, hasLog: boolean): boolean {
+  return dateISO === todayISO || (dateISO < todayISO && hasLog);
+}
 
-export function getJournalMode(dateISO: string, todayISO: string, log: DayLog | undefined): JournalMode {
-  if (dateISO > todayISO) return 'future';
-  if (log) return 'read';
-  return dateISO === todayISO ? 'write' : 'empty';
+// Journal days in order, oldest first, always ending on today.
+export function getJournalDays(loggedDates: string[], todayISO: string): string[] {
+  const past = loggedDates.filter((date) => date < todayISO);
+  return [...new Set(past)].sort().concat(todayISO);
+}
+
+// The journal days on either side of a date, for the page arrows.
+export function getNeighbourJournalDays(days: string[], dateISO: string): { previous?: string; next?: string } {
+  return {
+    previous: days.filter((d) => d < dateISO).at(-1),
+    next: days.find((d) => d > dateISO),
+  };
 }
 
 // Adds the mood, or removes it if already picked. Past the limit, nothing changes.

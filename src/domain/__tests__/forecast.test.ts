@@ -132,21 +132,18 @@ describe('getMonthForecast', () => {
     expect(groups.reduce((sum, g) => sum + g.days.length, 0)).toBe(31);
   });
 
-  it('marks today and only lets today and past days open the journal', () => {
+  it('marks today', () => {
     const days = groups.flatMap((g) => g.days);
     expect(days.filter((d) => d.isToday).map((d) => d.date)).toEqual(['2026-03-10']);
-    expect(days.find((d) => d.date === '2026-03-10')?.canJournal).toBe(true);
-    expect(days.find((d) => d.date === '2026-03-11')?.canJournal).toBe(false);
   });
 
   it('attaches weather to each day', () => {
     expect(groups[0].days[0].weather).toEqual({ icon: 'cloud-lightning', label: 'Heavy storm' });
   });
 
-  it('splits estimated cycles from recorded ones and keeps past days tappable', () => {
+  it('splits estimated cycles from recorded ones', () => {
     const february = getMonthForecast(fallback, currentCycle, [], 2026, 2, '2026-03-10');
     expect(february.every((g) => g.isEstimated)).toBe(true);
-    expect(february.flatMap((g) => g.days).every((d) => d.canJournal)).toBe(true);
     expect(groups.every((g) => !g.isEstimated)).toBe(true);
   });
 });

@@ -11,6 +11,8 @@ interface LogStore {
   getLog: (date: string) => DayLog | undefined;
   setLog: (log: DayLog) => void;
   clearLog: (date: string) => void;
+  addLogs: (logs: DayLog[]) => void;
+  clearAllLogs: () => void;
 }
 
 export const useLogStore = create<LogStore>((set, get) => ({
@@ -26,5 +28,15 @@ export const useLogStore = create<LogStore>((set, get) => ({
     delete next[date];
     setJSON(DAY_LOGS_KEY, next);
     set({ logsByDate: next });
+  },
+  addLogs: (logs) => {
+    const next = { ...get().logsByDate };
+    for (const log of logs) next[log.date] = log;
+    setJSON(DAY_LOGS_KEY, next);
+    set({ logsByDate: next });
+  },
+  clearAllLogs: () => {
+    setJSON(DAY_LOGS_KEY, {});
+    set({ logsByDate: {} });
   },
 }));

@@ -2,35 +2,64 @@ import { CycleStatus } from '../cycleStatus';
 import {
   buildDayLog,
   buildSkippedLog,
-  getJournalMode,
+  canOpenJournal,
+  getJournalDays,
+  getNeighbourJournalDays,
   getSkyChoices,
   MAX_MOODS,
   SKY_CHOICE_COUNT,
   toggleMood,
 } from '../journal';
 
-describe('getJournalMode', () => {
+describe('canOpenJournal', () => {
   const today = '2026-06-10';
 
-  it('writes today when nothing is saved yet', () => {
-    expect(getJournalMode(today, today, undefined)).toBe('write');
+  it('always opens today', () => {
+    expect(canOpenJournal(today, today, false)).toBe(true);
+    expect(canOpenJournal(today, today, true)).toBe(true);
   });
 
-  it('reads a saved page, including today once confirmed', () => {
-    expect(getJournalMode(today, today, { date: today, mood: ['sun'] })).toBe('read');
-    expect(getJournalMode('2026-06-09', today, { date: '2026-06-09', notes: 'calm' })).toBe('read');
+  it('opens a past day only if it has a page', () => {
+    expect(canOpenJournal('2026-06-09', today, true)).toBe(true);
+    expect(canOpenJournal('2026-06-09', today, false)).toBe(false);
   });
 
-  it('reads a skipped page', () => {
-    expect(getJournalMode(today, today, buildSkippedLog(today))).toBe('read');
+  it('never opens a day still to come', () => {
+    expect(canOpenJournal('2026-06-11', today, true)).toBe(false);
+    expect(canOpenJournal('2026-06-11', today, false)).toBe(false);
+  });
+});
+
+describe('getJournalDays', () => {
+  const today = '2026-06-10';
+
+  it('sorts past pages and ends on today', () => {
+    expect(getJournalDays(['2026-06-08', '2026-05-30'], today)).toEqual(['2026-05-30', '2026-06-08', today]);
   });
 
-  it('never writes a past day: it stays empty', () => {
-    expect(getJournalMode('2026-06-09', today, undefined)).toBe('empty');
+  it("holds just today when nothing was written before", () => {
+    expect(getJournalDays([], today)).toEqual([today]);
   });
 
-  it('marks days after today as not come yet', () => {
-    expect(getJournalMode('2026-06-11', today, undefined)).toBe('future');
+  it("doesn't repeat today when today already has a page", () => {
+    expect(getJournalDays(['2026-06-01', today], today)).toEqual(['2026-06-01', today]);
+  });
+
+  it('drops pages dated after today', () => {
+    expect(getJournalDays(['2026-06-12'], today)).toEqual([today]);
+  });
+});
+
+describe('getNeighbourJournalDays', () => {
+  const days = ['2026-05-30', '2026-06-08', '2026-06-10'];
+
+  it('skips the days without a page', () => {
+    expect(getNeighbourJournalDays(days, '2026-06-08')).toEqual({ previous: '2026-05-30', next: '2026-06-10' });
+  });
+
+  it('has no previous before the first page and no next after today', () => {
+    expect(getNeighbourJournalDays(days, '2026-05-30').previous).toBeUndefined();
+    expect(getNeighbourJournalDays(days, '2026-06-10').next).toBeUndefined();
   });
 });
 

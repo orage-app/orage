@@ -6,10 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getEffectiveAverages } from '../domain/cycleStats';
 import { daysBetween, formatMonthDay, formatWeekdayDay, MONTH_NAMES, parseISODate, toISODate } from '../domain/dateMath';
 import { ForecastDay, getMonthForecast, getPassedCycles, PassedWindow, PhaseGroup } from '../domain/forecast';
+import { canOpenJournal } from '../domain/journal';
 import { getPhaseLabel } from '../domain/phaseContent';
 import { WeatherIcon } from '../domain/weather';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
+import { useLogStore } from '../store/logStore';
 import { colors, radii, sizes, spacing, typography } from '../theme';
 
 const MONTHS_AHEAD = 3;
@@ -58,6 +60,7 @@ export default function ForecastScreen() {
   const settings = useCycleStore((s) => s.settings);
   const currentCycle = useCycleStore((s) => s.currentCycle);
   const history = useCycleStore((s) => s.history);
+  const logsByDate = useLogStore((s) => s.logsByDate);
 
   const todayISO = toISODate(new Date());
   const [shownMonth, setShownMonth] = useState<MonthKey>(() => monthOf(todayISO));
@@ -131,6 +134,7 @@ export default function ForecastScreen() {
                 key={day.date}
                 day={day}
                 isLast={i === group.days.length - 1}
+                canOpen={canOpenJournal(day.date, todayISO, !!logsByDate[day.date])}
                 onPress={() => navigation.navigate('Journal', { date: day.date })}
               />
             ))}
@@ -171,9 +175,16 @@ export default function ForecastScreen() {
   );
 }
 
-function DayRow({ day, isLast, onPress }: { day: ForecastDay; isLast: boolean; onPress: () => void }) {
+interface DayRowProps {
+  day: ForecastDay;
+  isLast: boolean;
+  canOpen: boolean; // today, or a past day with a journal page
+  onPress: () => void;
+}
+
+function DayRow({ day, isLast, canOpen, onPress }: DayRowProps) {
   return (
-    <Pressable style={[styles.row, !isLast && styles.rowDivider]} disabled={!day.canJournal} onPress={onPress}>
+    <Pressable style={[styles.row, !isLast && styles.rowDivider]} disabled={!canOpen} onPress={onPress}>
       <View style={styles.dayCell}>
         <Text style={typography.body}>{formatWeekdayDay(day.date)}</Text>
         {day.isToday && <View style={styles.todayDot} />}

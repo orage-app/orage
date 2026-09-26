@@ -1,18 +1,20 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { NavigationAction, RouteProp, useNavigation, usePreventRemove, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ConfirmCard from '../components/journal/ConfirmCard';
 import HandButton from '../components/journal/HandButton';
 import { MoodCluster, MoodRow, MoodSlots } from '../components/journal/MoodBubbles';
 import PaperPage from '../components/journal/PaperPage';
 import SkyPolaroid from '../components/journal/SkyPolaroid';
-import { addDays, formatFullMonthDay, formatLongDate, toISODate } from '../domain/dateMath';
+import { formatFullMonthDay, formatLongDate, toISODate } from '../domain/dateMath';
 import { getCycleStatus } from '../domain/cycleStatus';
 import {
   buildDayLog,
   buildSkippedLog,
-  getJournalMode,
+  canOpenJournal,
+  getJournalDays,
+  getNeighbourJournalDays,
   getSkyChoices,
   JournalDraft,
   MAX_MOODS,
@@ -27,28 +29,59 @@ import { useLogStore } from '../store/logStore';
 import { colors, radii, sizes, spacing, typography } from '../theme';
 
 type JournalRouteProp = RouteProp<RootStackParamList, 'Journal'>;
-type Step = 'sky' | 'mood' | 'note';
-type Confirming = 'save' | 'skip' | null;
+const STEPS = ['intro', 'sky', 'mood', 'note'] as const;
+type Step = (typeof STEPS)[number];
+type Confirming = 'save' | 'skip' | 'leave' | null;
 
 const EMPTY_DRAFT: JournalDraft = { mood: [], notes: '' };
+
+const CONFIRM_COPY: Record<Exclude<Confirming, null>, { message: string; confirmLabel: string }> = {
+  save: { message: 'Save this page for today?', confirmLabel: 'Save' },
+  skip: { message: "Let today's page rest?", confirmLabel: 'Let it rest' },
+  leave: { message: 'Close without saving this page?', confirmLabel: 'Close' },
+};
+
+function hasDraft(draft: JournalDraft): boolean {
+  return !!draft.sky || draft.mood.length > 0 || draft.notes.trim().length > 0;
+}
 
 export default function JournalScreen() {
   const route = useRoute<JournalRouteProp>();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const todayISO = toISODate(new Date());
-  const [date, setDate] = useState(route.params?.date ?? todayISO);
-  const log = useLogStore((s) => s.logsByDate[date]);
+  const logsByDate = useLogStore((s) => s.logsByDate);
   const setLog = useLogStore((s) => s.setLog);
+  // Only today and past pages open; anything else falls back to today.
+  const [date, setDate] = useState(() => {
+    const requested = route.params?.date ?? todayISO;
+    return canOpenJournal(requested, todayISO, !!logsByDate[requested]) ? requested : todayISO;
+  });
+  const log = logsByDate[date];
 
-  const [step, setStep] = useState<Step>('sky');
+  const [step, setStep] = useState<Step>('intro');
+  const goToStep = (delta: number) => setStep(STEPS[STEPS.indexOf(step) + delta]);
   const [draft, setDraft] = useState<JournalDraft>(EMPTY_DRAFT);
   const [confirming, setConfirming] = useState<Confirming>(null);
 
-  const mode = getJournalMode(date, todayISO, log);
+  // Today without a page is written; every other open day already has one.
+  const mode = log ? 'read' : 'write';
+  const neighbours = getNeighbourJournalDays(getJournalDays(Object.keys(logsByDate), todayISO), date);
   const close = () => navigation.goBack();
 
+  // Nothing is saved until "Finish journaling", so leaving mid-page (Close, back, swipe) asks first.
+  const pendingLeave = useRef<NavigationAction | null>(null);
+  usePreventRemove(mode === 'write' && hasDraft(draft), ({ data }) => {
+    pendingLeave.current = data.action;
+    setConfirming('leave');
+  });
+
   const confirm = () => {
+    if (confirming === 'leave') {
+      setConfirming(null);
+      if (pendingLeave.current) navigation.dispatch(pendingLeave.current);
+      return;
+    }
     setLog(confirming === 'skip' ? buildSkippedLog(date) : buildDayLog(date, draft));
     setConfirming(null);
   };
@@ -58,15 +91,18 @@ export default function JournalScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.section },
+          { paddingBottom: insets.bottom + spacing.section },
         ]}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
-        {mode === 'write' ? (
-          step !== 'sky' && <BackLink onPress={() => setStep(step === 'note' ? 'mood' : 'sky')} />
+        {mode === 'write' && step !== 'intro' ? (
+          <View style={styles.navRow}>
+            <TextLink label="← Back" onPress={() => goToStep(-1)} />
+            <TextLink label="Close" onPress={close} />
+          </View>
         ) : (
-          <DayNav date={date} todayISO={todayISO} onChange={setDate} />
+          <DayNav {...neighbours} onChange={setDate} onClose={close} />
         )}
 
         <Text style={[typography.cardTitle, styles.date]}>{formatLongDate(date)}</Text>
@@ -77,16 +113,14 @@ export default function JournalScreen() {
             draft={draft}
             todayISO={todayISO}
             onDraftChange={setDraft}
-            onNext={() => setStep(step === 'sky' ? 'mood' : 'note')}
+            onNext={() => goToStep(1)}
             onFinish={() => setConfirming('save')}
             onSkip={() => setConfirming('skip')}
           />
         )}
-        {mode === 'read' && log && <ReadPage log={log} />}
-        {mode === 'empty' && <Text style={[typography.hand, styles.pageNote]}>Nothing was written on this page.</Text>}
-        {mode === 'future' && <Text style={[typography.hand, styles.pageNote]}>This page hasn't come yet.</Text>}
+        {log && <ReadPage log={log} />}
 
-        {mode !== 'write' && (
+        {mode === 'read' && (
           <View style={styles.footer}>
             <HandButton label="Close" tone="quiet" onPress={close} />
           </View>
@@ -95,8 +129,8 @@ export default function JournalScreen() {
 
       <ConfirmCard
         visible={confirming !== null}
-        message={confirming === 'skip' ? "Let today's page rest?" : 'Save this page for today?'}
-        confirmLabel={confirming === 'skip' ? 'Let it rest' : 'Save'}
+        message={confirming ? CONFIRM_COPY[confirming].message : ''}
+        confirmLabel={confirming ? CONFIRM_COPY[confirming].confirmLabel : ''}
         onConfirm={confirm}
         onCancel={() => setConfirming(null)}
       />
@@ -104,27 +138,32 @@ export default function JournalScreen() {
   );
 }
 
-function BackLink({ onPress }: { onPress: () => void }) {
+function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.navRow} hitSlop={spacing.sm}>
-      <Text style={typography.handButton}>← Back</Text>
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={spacing.sm}>
+      <Text style={typography.handButton}>{label}</Text>
     </Pressable>
   );
 }
 
-// "← June 9    June 11 →", no further than today.
-function DayNav({ date, todayISO, onChange }: { date: string; todayISO: string; onChange: (date: string) => void }) {
-  const previous = addDays(date, -1);
-  const next = addDays(date, 1);
+
+interface DayNavProps {
+  previous?: string;
+  next?: string;
+  onChange: (date: string) => void;
+  onClose: () => void;
+}
+
+// "← June 9    June 11 →": jumps between pages that exist, up to today, where "Close" takes
+// the arrow's place.
+function DayNav({ previous, next, onChange, onClose }: DayNavProps) {
   return (
     <View style={styles.navRow}>
-      <Pressable accessibilityRole="button" onPress={() => onChange(previous)} hitSlop={spacing.sm}>
-        <Text style={typography.handButton}>← {formatFullMonthDay(previous)}</Text>
-      </Pressable>
-      {next <= todayISO && (
-        <Pressable accessibilityRole="button" onPress={() => onChange(next)} hitSlop={spacing.sm}>
-          <Text style={typography.handButton}>{formatFullMonthDay(next)} →</Text>
-        </Pressable>
+      {previous ? <TextLink label={`← ${formatFullMonthDay(previous)}`} onPress={() => onChange(previous)} /> : <View />}
+      {next ? (
+        <TextLink label={`${formatFullMonthDay(next)} →`} onPress={() => onChange(next)} />
+      ) : (
+        <TextLink label="Close" onPress={onClose} />
       )}
     </View>
   );
@@ -141,16 +180,23 @@ interface WritePageProps {
 }
 
 function WritePage({ step, draft, todayISO, onDraftChange, onNext, onFinish, onSkip }: WritePageProps) {
-  if (step === 'sky') {
+  if (step === 'intro') {
     return (
-      <SkyStep
-        todayISO={todayISO}
-        sky={draft.sky}
-        onPick={(sky) => onDraftChange({ ...draft, sky })}
-        onNext={onNext}
-        onSkip={onSkip}
-      />
+      <View style={styles.intro}>
+        <Text style={[typography.prompt, styles.centered]}>How do you feel today?</Text>
+        <Text style={[typography.body, styles.hint, styles.centered]}>
+          Pick a sky, a few moods and some words for today - or let the page rest.
+        </Text>
+        <View style={styles.introActions}>
+          <HandButton label="Start journaling" onPress={onNext} />
+          <HandButton label="I don't feel journaling today" tone="quiet" onPress={onSkip} />
+        </View>
+      </View>
     );
+  }
+
+  if (step === 'sky') {
+    return <SkyStep todayISO={todayISO} sky={draft.sky} onPick={(sky) => onDraftChange({ ...draft, sky })} onNext={onNext} />;
   }
 
   return (
@@ -197,10 +243,9 @@ interface SkyStepProps {
   sky: JournalSky | undefined;
   onPick: (sky: JournalSky | undefined) => void;
   onNext: () => void;
-  onSkip: () => void;
 }
 
-function SkyStep({ todayISO, sky, onPick, onNext, onSkip }: SkyStepProps) {
+function SkyStep({ todayISO, sky, onPick, onNext }: SkyStepProps) {
   const { width } = useWindowDimensions();
   const settings = useCycleStore((s) => s.settings);
   const currentCycle = useCycleStore((s) => s.currentCycle);
@@ -253,13 +298,11 @@ function SkyStep({ todayISO, sky, onPick, onNext, onSkip }: SkyStepProps) {
         })}
       </View>
 
-      <View style={styles.footer}>
-        {sky ? (
+      {sky && (
+        <View style={styles.footer}>
           <HandButton label="Next step" onPress={onNext} />
-        ) : (
-          <HandButton label="I don't feel journaling today" tone="quiet" onPress={onSkip} />
-        )}
-      </View>
+        </View>
+      )}
     </>
   );
 }
@@ -288,11 +331,15 @@ function ReadPage({ log }: { log: DayLog }) {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: sizes.screenGutter, flexGrow: 1 },
+  content: { paddingHorizontal: sizes.screenGutter, paddingTop: spacing.xxl, flexGrow: 1 },
   navRow: { flexDirection: 'row', justifyContent: 'space-between', minHeight: sizes.paperLineGap },
   date: { textAlign: 'center', marginTop: spacing.sm, marginBottom: spacing.xxl },
   prompt: { marginTop: spacing.section, marginBottom: spacing.md },
   hint: { color: colors.textTertiary, marginBottom: spacing.xl },
+  centered: { textAlign: 'center' },
+  // The opening page sits in the middle of the sheet, below the date.
+  intro: { flex: 1, justifyContent: 'center', gap: spacing.md, paddingBottom: spacing.section * 2 },
+  introActions: { alignItems: 'center', gap: spacing.lg, marginTop: spacing.lg },
   pageNote: { textAlign: 'center', marginTop: spacing.section },
   skySpot: { alignItems: 'center', minHeight: sizes.skyFrame, justifyContent: 'center', marginBottom: spacing.section },
   skyFrame: {

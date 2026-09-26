@@ -134,7 +134,6 @@ export interface ForecastDay {
   phase: ForecastPhase;
   weather: DayWeather;
   isToday: boolean;
-  canJournal: boolean; // only today and past days can be written about
 }
 
 export interface PhaseGroup {
@@ -169,7 +168,6 @@ export function getMonthForecast(
       phase,
       weather: getDayWeather(dayStatus.status),
       isToday: date === todayISO,
-      canJournal: date <= todayISO,
     };
 
     const current = groups[groups.length - 1];
