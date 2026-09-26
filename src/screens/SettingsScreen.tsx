@@ -7,6 +7,7 @@ import { getCycleStatus } from '../domain/cycleStatus';
 import { addDays, daysBetween, formatMonthDay, parseISODate, toISODate } from '../domain/dateMath';
 import { getPhaseContent, getPhaseLabel, getSeasonDay } from '../domain/phaseContent';
 import { clampDate, clampLength, getStormStartBounds, LengthKind, LENGTH_BOUNDS } from '../domain/settings';
+import IconGallery from '../dev/IconGallery';
 import { buildSampleJournal, SAMPLE_DAYS } from '../dev/journalSeed';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
@@ -150,6 +151,7 @@ export default function SettingsScreen() {
       <Text style={[typography.caption, styles.version]}>Orage v{appConfig.expo.version}</Text>
 
       {__DEV__ && <JournalDevTools />}
+      {__DEV__ && <IconGallery />}
     </ScrollView>
   );
 }

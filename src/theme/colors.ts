@@ -48,18 +48,68 @@ export const colors = {
   handInkFaint: 'rgba(166, 151, 151, 0.5)', // handwriting placeholder
   handAccent: '#5f958d', // "Next step" / "Finish journaling" outline + text
   scrim: 'rgba(15, 23, 42, 0.25)', // behind the confirm card
+
+  // Bottom sheets, toggles, destructive rows.
+  sheetTint: 'rgba(232, 237, 245, 0.96)', // "Passed cycles" and banner sheets
+  toggleOn: '#5f958d', // = handAccent, as in the settings mockup
+  toggleOff: '#e5e7eb',
+  caution: '#a8674e', // muted clay: "Delete my data", form errors (no red, see tone rules)
+  pressedOverlay: 'rgba(15, 23, 42, 0.04)',
 } as const;
 
+export type Season = 'winter' | 'spring' | 'summer' | 'autumn' | 'between';
+
+// White veil over the sky art so ink text stays readable; stronger on the darker storm skies.
+export const skyVeil: Record<Season, string> = {
+  winter: 'rgba(255, 255, 255, 0.5)',
+  spring: 'rgba(255, 255, 255, 0.28)',
+  summer: 'rgba(255, 255, 255, 0.28)',
+  autumn: 'rgba(255, 255, 255, 0.35)',
+  between: 'rgba(255, 255, 255, 0.4)',
+};
+
 // Full-screen background gradients, top -> bottom. Use with expo-linear-gradient.
-export const gradients = {
-  // Home, spring sky: blue at top, blush in the middle, warm cream, peach at the bottom.
-  homeSpring: {
+// Season gradients follow the same structure: cool at the top, warm and pale in the middle,
+// soft at the bottom. Only spring comes from a mockup; the others take the palette of their skies.
+const seasonGradients = {
+  // Spring sky: blue at top, blush in the middle, warm cream, peach at the bottom.
+  spring: {
     colors: ['#b6dbf2', '#ddeef8', '#fbf3f2', '#fdf4de', '#f9edd7', '#fce6e3'],
     locations: [0, 0.12, 0.35, 0.55, 0.7, 1],
   },
+  // Winter (storm days): grey-blue, misty, a pale warm glow low down.
+  winter: {
+    colors: ['#a9b9ca', '#cdd7e2', '#eceff3', '#f4efea', '#efe8e6', '#e4e3ea'],
+    locations: [0, 0.12, 0.35, 0.55, 0.7, 1],
+  },
+  // Summer: clear blue into warm gold.
+  summer: {
+    colors: ['#b3d6ee', '#dcecf5', '#fcf4e4', '#fdecc8', '#fbe3bb', '#f8dcc6'],
+    locations: [0, 0.12, 0.35, 0.55, 0.7, 1],
+  },
+  // Autumn: lilac dusk into amber and rose.
+  autumn: {
+    colors: ['#c4c3de', '#e0dbea', '#f8ebe6', '#f8e2cf', '#f3d8c6', '#eed0cc'],
+    locations: [0, 0.12, 0.35, 0.55, 0.7, 1],
+  },
+  // Between seasons (storm overdue): soft overcast.
+  between: {
+    colors: ['#c3ccd6', '#dde2e8', '#f1f0ef', '#f2ede8', '#ebe6e4', '#e2e0e5'],
+    locations: [0, 0.12, 0.35, 0.55, 0.7, 1],
+  },
+} as const;
+
+export const gradients = {
+  season: seasonGradients,
+  homeSpring: seasonGradients.spring,
   // Forecast: near-white fading to lavender-blue.
   forecast: {
     colors: ['#fefdfe', '#fcf8fb', '#f6eff5', '#dae1ec', '#c3d2e6'],
+    locations: [0, 0.25, 0.5, 0.75, 1],
+  },
+  // Settings: near-white into lavender, like the settings mockup.
+  settings: {
+    colors: ['#fdfcfd', '#f8f4f8', '#eeedf4', '#dce2ec', '#c9d4e4'],
     locations: [0, 0.25, 0.5, 0.75, 1],
   },
 } as const;

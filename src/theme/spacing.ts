@@ -43,6 +43,19 @@ export const sizes = {
   moodSlot: 60, // empty circle a mood goes into
   moodBubble: 56, // white bubble holding a mood icon
   moodGlyph: 26,
+  // Shell
+  skyHeaderHeight: 340, // sky art band behind Home / Season headers
+  skyFadeHeight: 140, // bottom part of the band that fades into the gradient
+  tabBarWidth: 320,
+  tabBarBottomInset: 16, // gap between the floating tab bar and the bottom safe area
+  screenBottomPadding: 110, // keeps content clear of the floating tab bar
+  accentDot: 8,
+  todayDot: 6,
+  segmentPadding: 3,
+  monthSwitcherHeight: 40,
+  passedRowHeight: 58,
+  wordmarkHeight: 36,
+  toggle: { width: 50, height: 30 },
 } as const;
 
 export const shadows = {

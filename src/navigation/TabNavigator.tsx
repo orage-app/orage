@@ -3,6 +3,7 @@ import HomeScreen from '../screens/HomeScreen';
 import ForecastScreen from '../screens/ForecastScreen';
 import SeasonScreen from '../screens/SeasonScreen';
 import SettingsScreen from '../screens/SettingsScreen';
+import FloatingTabBar from './FloatingTabBar';
 
 export type MainTabsParamList = {
   Home: undefined;
@@ -15,7 +16,10 @@ const Tab = createBottomTabNavigator<MainTabsParamList>();
 
 export default function TabNavigator() {
   return (
-    <Tab.Navigator screenOptions={{ headerShown: false }}>
+    <Tab.Navigator
+      tabBar={(props) => <FloatingTabBar {...props} />}
+      screenOptions={{ headerShown: false }}
+    >
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Forecast" component={ForecastScreen} />
       <Tab.Screen name="Season" component={SeasonScreen} />
