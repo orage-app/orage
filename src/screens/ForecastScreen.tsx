@@ -1,38 +1,25 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ForecastDayRow from '../components/forecast/ForecastDayRow';
+import MonthSwitcher, { MonthKey } from '../components/forecast/MonthSwitcher';
+import { Card, Divider, ScreenTitle, ScrollScreen } from '../components/ui';
 import { getEffectiveAverages } from '../domain/cycleStats';
-import { daysBetween, formatMonthDay, formatWeekdayDay, MONTH_NAMES, parseISODate, toISODate } from '../domain/dateMath';
-import { ForecastDay, getMonthForecast, PhaseGroup } from '../domain/forecast';
+import { daysBetween, formatMonthDay, MONTH_NAMES, parseISODate, toISODate } from '../domain/dateMath';
+import { getMonthForecast, PhaseGroup } from '../domain/forecast';
 import { canOpenJournal } from '../domain/journal';
 import { getPhaseLabel } from '../domain/phaseContent';
-import { WeatherIcon } from '../domain/weather';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
-import { colors, radii, sizes, spacing, typography } from '../theme';
+import { durations, gradients, spacing, typography } from '../theme';
 
 const MONTHS_AHEAD = 3;
 const MONTHS_BACK = 12;
 
-// Placeholder glyphs until the Lucide icons land in the polish pass.
-const WEATHER_GLYPHS: Record<WeatherIcon, string> = {
-  'cloud-lightning': '⛈',
-  'cloud-drizzle': '🌧',
-  sunrise: '🌅',
-  sun: '☀️',
-  'cloud-sun': '⛅',
-  cloud: '☁️',
-};
-
 type ForecastNavigation = NativeStackNavigationProp<RootStackParamList>;
-
-interface MonthKey {
-  year: number;
-  month: number; // 1-12
-}
 
 function monthOf(dateISO: string): MonthKey {
   const date = parseISODate(dateISO);
@@ -56,14 +43,26 @@ function groupLabel(group: PhaseGroup): string {
 
 export default function ForecastScreen() {
   const navigation = useNavigation<ForecastNavigation>();
-  const insets = useSafeAreaInsets();
   const settings = useCycleStore((s) => s.settings);
   const currentCycle = useCycleStore((s) => s.currentCycle);
   const history = useCycleStore((s) => s.history);
   const logsByDate = useLogStore((s) => s.logsByDate);
 
   const todayISO = toISODate(new Date());
-  const [shownMonth, setShownMonth] = useState<MonthKey>(() => monthOf(todayISO));
+  const thisMonth = monthOf(todayISO);
+  const [shownMonth, setShownMonth] = useState<MonthKey>(thisMonth);
+  const [direction, setDirection] = useState<-1 | 1>(1); // which side the next month slides in from
+
+  // Opening the tab (or coming back to this month) scrolls to the group holding today.
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollToToday = useRef(true);
+  const layout = useRef<{ monthY?: number; todayGroupY?: number }>({});
+  const tryScrollToToday = () => {
+    const { monthY, todayGroupY } = layout.current;
+    if (!scrollToToday.current || monthY === undefined || todayGroupY === undefined) return;
+    scrollToToday.current = false;
+    scrollRef.current?.scrollTo({ y: monthY + todayGroupY - spacing.xxl, animated: true });
+  };
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
   if (!settings || !currentCycle) return null;
@@ -74,130 +73,84 @@ export default function ForecastScreen() {
 
   // Months before the first recorded cycle show cycles estimated from the averages.
   const firstRecordedMonth = monthOf(history[0]?.periodStartDate ?? currentCycle.periodStartDate);
-  const backLimit = shiftMonth(monthOf(todayISO), -MONTHS_BACK);
+  const backLimit = shiftMonth(thisMonth, -MONTHS_BACK);
   const earliestMonth = monthIndex(firstRecordedMonth) < monthIndex(backLimit) ? firstRecordedMonth : backLimit;
-  const latestMonth = shiftMonth(monthOf(todayISO), MONTHS_AHEAD);
+  const latestMonth = shiftMonth(thisMonth, MONTHS_AHEAD);
   const previousMonth = shiftMonth(shownMonth, -1);
   const nextMonth = shiftMonth(shownMonth, 1);
-  const canGoBack = monthIndex(previousMonth) >= monthIndex(earliestMonth);
-  const canGoForward = monthIndex(nextMonth) <= monthIndex(latestMonth);
+  const isCurrentMonth = monthIndex(shownMonth) === monthIndex(thisMonth);
+
+  const showMonth = (month: MonthKey, towards: -1 | 1) => {
+    setDirection(towards);
+    setShownMonth(month);
+    layout.current = {};
+    scrollToToday.current = monthIndex(month) === monthIndex(thisMonth);
+    if (!scrollToToday.current) scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
+  const entering = (direction === 1 ? FadeInRight : FadeInLeft).duration(durations.base);
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.sm }]}
-    >
-      <View style={styles.header}>
-        <Text style={typography.title}>{averages.cycleLength}-Day Forecast</Text>
-        <Text style={typography.label}>
-          Cycle started {formatMonthDay(currentCycle.periodStartDate)} · Day {cycleDayNumber} of {averages.cycleLength}
-        </Text>
-      </View>
+    <ScrollScreen ref={scrollRef} gradient={gradients.forecast}>
+      <ScreenTitle
+        title={`${averages.cycleLength}-Day Forecast`}
+        subtitle={`Cycle started ${formatMonthDay(currentCycle.periodStartDate)} · Day ${cycleDayNumber} of ${averages.cycleLength}`}
+      />
 
-      <View style={styles.monthSwitcher}>
-        <Pressable
-          style={styles.monthArrow}
-          disabled={!canGoBack}
-          onPress={() => setShownMonth(previousMonth)}
-        >
-          <Text style={[typography.body, styles.secondaryText, !canGoBack && styles.hidden]}>
-            ← {MONTH_NAMES[previousMonth.month - 1].slice(0, 3)}
-          </Text>
-        </Pressable>
-        <View style={styles.monthCurrent}>
-          <Text style={typography.bodyStrong}>
-            {MONTH_NAMES[shownMonth.month - 1]} {shownMonth.year}
-          </Text>
-        </View>
-        <Pressable
-          style={[styles.monthArrow, styles.monthArrowRight]}
-          disabled={!canGoForward}
-          onPress={() => setShownMonth(nextMonth)}
-        >
-          <Text style={[typography.body, styles.secondaryText, !canGoForward && styles.hidden]}>
-            {MONTH_NAMES[nextMonth.month - 1].slice(0, 3)} →
-          </Text>
-        </Pressable>
-      </View>
+      <MonthSwitcher
+        shown={shownMonth}
+        previous={monthIndex(previousMonth) >= monthIndex(earliestMonth) ? previousMonth : undefined}
+        next={monthIndex(nextMonth) <= monthIndex(latestMonth) ? nextMonth : undefined}
+        isCurrent={isCurrentMonth}
+        onChange={showMonth}
+        onToday={() => showMonth(thisMonth, monthIndex(thisMonth) > monthIndex(shownMonth) ? 1 : -1)}
+      />
 
-      <Text style={typography.cardTitle}>{MONTH_NAMES[shownMonth.month - 1]}</Text>
+      {/* Keyed by month, so each month slides in from the side it came from. */}
+      <Animated.View
+        key={monthIndex(shownMonth)}
+        entering={entering}
+        style={styles.month}
+        onLayout={(e) => {
+          layout.current.monthY = e.nativeEvent.layout.y;
+          tryScrollToToday();
+        }}
+      >
+        <Text style={typography.cardTitle}>{MONTH_NAMES[shownMonth.month - 1]}</Text>
 
-      {groups.map((group) => (
-        <View key={group.days[0].date} style={styles.group}>
-          <Text style={typography.label}>{groupLabel(group)}</Text>
-          <View style={styles.card}>
-            {group.days.map((day, i) => (
-              <DayRow
-                key={day.date}
-                day={day}
-                isLast={i === group.days.length - 1}
-                canOpen={canOpenJournal(day.date, todayISO, !!logsByDate[day.date])}
-                onPress={() => navigation.navigate('Journal', { date: day.date })}
-              />
-            ))}
+        {groups.map((group) => (
+          <View
+            key={group.days[0].date}
+            style={styles.group}
+            onLayout={(e) => {
+              if (!group.days.some((d) => d.isToday)) return;
+              layout.current.todayGroupY = e.nativeEvent.layout.y;
+              tryScrollToToday();
+            }}
+          >
+            <Text style={[typography.label, styles.groupLabel]}>{groupLabel(group)}</Text>
+            <Card>
+              {group.days.map((day, i) => (
+                <View key={day.date}>
+                  {i > 0 && <Divider inset={false} />}
+                  <ForecastDayRow
+                    day={day}
+                    hasPage={!!logsByDate[day.date]}
+                    canOpen={canOpenJournal(day.date, todayISO, !!logsByDate[day.date])}
+                    onPress={() => navigation.navigate('Journal', { date: day.date })}
+                  />
+                </View>
+              ))}
+            </Card>
           </View>
-        </View>
-      ))}
-
-    </ScrollView>
-  );
-}
-
-interface DayRowProps {
-  day: ForecastDay;
-  isLast: boolean;
-  canOpen: boolean; // today, or a past day with a journal page
-  onPress: () => void;
-}
-
-function DayRow({ day, isLast, canOpen, onPress }: DayRowProps) {
-  return (
-    <Pressable style={[styles.row, !isLast && styles.rowDivider]} disabled={!canOpen} onPress={onPress}>
-      <View style={styles.dayCell}>
-        <Text style={typography.body}>{formatWeekdayDay(day.date)}</Text>
-        {day.isToday && <View style={styles.todayDot} />}
-      </View>
-      <Text style={[typography.body, styles.phaseCell]}>{getPhaseLabel(day.phase)}</Text>
-      <Text style={styles.iconCell}>{WEATHER_GLYPHS[day.weather.icon]}</Text>
-      <Text style={[typography.body, styles.secondaryText, styles.labelCell]}>{day.weather.label}</Text>
-    </Pressable>
+        ))}
+      </Animated.View>
+    </ScrollScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { gap: spacing.xxl, paddingHorizontal: sizes.screenGutter, paddingBottom: spacing.section },
-  header: { gap: spacing.xs },
-  secondaryText: { color: colors.textSecondary },
-  hidden: { opacity: 0 },
-  monthSwitcher: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 40,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surfaceTranslucent,
-    paddingHorizontal: spacing.xs,
-  },
-  monthArrow: { flex: 1, paddingHorizontal: spacing.md },
-  monthArrowRight: { alignItems: 'flex-end' },
-  monthCurrent: {
-    paddingVertical: spacing.xs + 2,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surfaceSolid,
-  },
+  month: { gap: spacing.xxl },
   group: { gap: spacing.md },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: sizes.rowHeight,
-    paddingHorizontal: spacing.lg,
-  },
-  rowDivider: { borderBottomWidth: sizes.hairline, borderBottomColor: colors.divider },
-  dayCell: { width: '26%', flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
-  todayDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent },
-  phaseCell: { width: '30%', color: colors.textTertiary },
-  iconCell: { width: '12%', fontSize: sizes.iconMd, textAlign: 'center' },
-  labelCell: { flex: 1, textAlign: 'right' },
+  groupLabel: { fontSize: typography.body.fontSize },
 });

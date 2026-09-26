@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, Ref } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,14 +29,16 @@ interface ScrollScreenProps {
   backdrop?: ReactNode;
   topPadding?: number;
   children: ReactNode;
+  ref?: Ref<ScrollView>;
 }
 
 // A tab screen: gradient, safe-area top padding, gutter, and room for the floating tab bar.
-export function ScrollScreen({ gradient, backdrop, topPadding = spacing.section, children }: ScrollScreenProps) {
+export function ScrollScreen({ gradient, backdrop, topPadding = spacing.section, children, ref }: ScrollScreenProps) {
   const insets = useSafeAreaInsets();
   return (
     <ScreenBackground gradient={gradient}>
       <ScrollView
+        ref={ref}
         style={styles.fill}
         contentContainerStyle={[
           styles.content,
