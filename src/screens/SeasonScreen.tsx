@@ -1,136 +1,125 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getEffectiveAverages } from '../domain/cycleStats';
-import { getCycleStatus } from '../domain/cycleStatus';
-import { daysBetween, toISODate } from '../domain/dateMath';
-import { getDailyPhaseContent, getPhaseLabel, getSeasonDay, getStageLabel } from '../domain/phaseContent';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import Icon, { IconName } from '../components/Icon';
+import {
+  Card,
+  Chip,
+  IconTile,
+  PressableScale,
+  RowList,
+  ScreenTitle,
+  ScrollScreen,
+  SectionHeader,
+  SkyHeader,
+  UnderlineTabs,
+} from '../components/ui';
+import { getStageLabel } from '../domain/phaseContent';
 import { PhaseTip, PhaseTraitKind } from '../domain/types';
-import { useCycleStore } from '../store/cycleStore';
-import { colors, radii, sizes, spacing, typography } from '../theme';
+import { useTodayStatus } from '../hooks/useTodayStatus';
+import { colors, durations, radii, sizes, spacing, typography } from '../theme';
 
 type Section = 'overview' | 'eat' | 'move' | 'plan';
 type TipSection = Exclude<Section, 'overview'>;
 
-const SECTIONS: { key: Section; label: string }[] = [
-  { key: 'overview', label: 'Overview' },
-  { key: 'eat', label: 'Eat' },
-  { key: 'move', label: 'Move' },
-  { key: 'plan', label: 'Plan' },
+const SECTIONS: { value: Section; label: string }[] = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'eat', label: 'Eat' },
+  { value: 'move', label: 'Move' },
+  { value: 'plan', label: 'Plan' },
 ];
 
-// Placeholder glyphs until the Lucide icons land in the polish pass.
-const TRAIT_STYLE: Record<PhaseTraitKind, { glyph: string; background: string }> = {
-  energy: { glyph: '⚡', background: colors.chipEnergy },
-  focus: { glyph: '🧠', background: colors.chipFocus },
-  mood: { glyph: '💬', background: colors.chipMood },
+const TRAIT_STYLE: Record<PhaseTraitKind, { icon: IconName; background: string }> = {
+  energy: { icon: 'zap', background: colors.chipEnergy },
+  focus: { icon: 'lightbulb', background: colors.chipFocus },
+  mood: { icon: 'smile', background: colors.chipMood },
 };
 
-const TIP_STYLE: Record<TipSection, { title: string; glyph: string; tile: string; icon: string }> = {
-  eat: { title: 'Eat', glyph: '🍴', tile: colors.tileEat, icon: colors.tileEatIcon },
-  move: { title: 'Move', glyph: '〰', tile: colors.tileMove, icon: colors.tileMoveIcon },
-  plan: { title: 'Plan', glyph: '📅', tile: colors.tilePlan, icon: colors.tilePlanIcon },
+const TIP_STYLE: Record<TipSection, { title: string; icon: IconName; tile: string; color: string }> = {
+  eat: { title: 'Eat', icon: 'utensils', tile: colors.tileEat, color: colors.tileEatIcon },
+  move: { title: 'Move', icon: 'activity', tile: colors.tileMove, color: colors.tileMoveIcon },
+  plan: { title: 'Plan', icon: 'calendar', tile: colors.tilePlan, color: colors.tilePlanIcon },
 };
+
+function SectionIcon({ section }: { section: TipSection }) {
+  const { icon, tile, color } = TIP_STYLE[section];
+  return <IconTile icon={icon} background={tile} color={color} />;
+}
 
 export default function SeasonScreen() {
-  const insets = useSafeAreaInsets();
-  const settings = useCycleStore((s) => s.settings);
-  const currentCycle = useCycleStore((s) => s.currentCycle);
-  const history = useCycleStore((s) => s.history);
+  const today = useTodayStatus();
   const [section, setSection] = useState<Section>('overview');
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
-  if (!settings || !currentCycle) return null;
-
-  const todayISO = toISODate(new Date());
-  const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
-  const status = getCycleStatus(settings, currentCycle, history);
-  const season = getSeasonDay(status, averages.periodLength);
-  const daily = getDailyPhaseContent(season.phase, season.dayWithinPhase, season.stage);
+  if (!today) return null;
+  const { daily } = today;
   const { content } = daily;
-
-  const cycleDayNumber = daysBetween(currentCycle.periodStartDate, todayISO) + 1;
-  const dayText =
-    cycleDayNumber <= averages.cycleLength ? `Day ${cycleDayNumber} of ${averages.cycleLength}` : `Day ${cycleDayNumber}`;
-
   const todaysTips: Record<TipSection, PhaseTip> = { eat: daily.eatTip, move: daily.moveTip, plan: daily.planTip };
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.section }]}
+    <ScrollScreen
+      gradient={today.gradient}
+      backdrop={
+        <SkyHeader
+          referenceDay={today.status.referenceDay}
+          season={today.seasonKey}
+          gradient={today.gradient}
+          height={sizes.skyHeaderHeightShort}
+        />
+      }
     >
-      <View style={styles.header}>
-        <Text style={typography.display}>{season.betweenSeasons ? 'Between seasons' : content.displayName}</Text>
-        <View style={styles.subtitleRow}>
-          <Text style={[typography.label, styles.subtitle]}>
-            {getPhaseLabel(season.phase)}  -  {dayText}
-          </Text>
-          <View style={styles.accentDot} />
-        </View>
-      </View>
+      <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} showDot />
 
       <View style={styles.tabs}>
-        {SECTIONS.map(({ key, label }) => {
-          const active = key === section;
-          return (
-            <Pressable key={key} style={styles.tab} onPress={() => setSection(key)}>
-              <Text style={[typography.body, active ? styles.tabActive : styles.tabInactive]}>{label}</Text>
-              <View style={[styles.tabUnderline, !active && styles.hidden]} />
-            </Pressable>
-          );
-        })}
+        <UnderlineTabs options={SECTIONS} value={section} onChange={setSection} />
       </View>
 
-      {section === 'overview' ? (
-        <>
-          <View style={styles.block}>
-            <Text style={typography.label}>
-              What's happening · {getStageLabel(season.stage, content.displayName)}
-            </Text>
-            <Text style={[typography.body, styles.secondaryText]}>{content.overview.summary}</Text>
-            <Text style={[typography.body, styles.secondaryText]}>{daily.overviewText}</Text>
-          </View>
+      {/* Keyed by section so each tab fades in when picked. */}
+      <Animated.View key={section} entering={FadeIn.duration(durations.base)} style={styles.body}>
+        {section === 'overview' ? (
+          <>
+            <View style={styles.group}>
+              <SectionHeader label={`What's happening · ${getStageLabel(today.season.stage, content.displayName)}`} />
+              <Text style={[typography.body, styles.secondaryText]}>{content.overview.summary}</Text>
+              <Text style={[typography.body, styles.secondaryText]}>{daily.overviewText}</Text>
+            </View>
 
-          <View style={styles.chips}>
-            {content.traits.map((trait) => (
-              <View key={trait.id} style={[styles.chip, { backgroundColor: TRAIT_STYLE[trait.kind].background }]}>
-                <Text style={styles.chipGlyph}>{TRAIT_STYLE[trait.kind].glyph}</Text>
-                <Text style={typography.bodyStrong}>{trait.label}</Text>
-              </View>
-            ))}
-          </View>
+            <View style={styles.chips}>
+              {content.traits.map((trait) => (
+                <Chip
+                  key={trait.id}
+                  icon={TRAIT_STYLE[trait.kind].icon}
+                  label={trait.label}
+                  background={TRAIT_STYLE[trait.kind].background}
+                />
+              ))}
+            </View>
 
-          <View style={styles.tipCards}>
-            {(Object.keys(TIP_STYLE) as TipSection[]).map((key) => (
-              <Pressable key={key} style={[styles.card, styles.tipCard]} onPress={() => setSection(key)}>
-                <IconTile section={key} />
-                <View style={styles.tipText}>
-                  <Text style={typography.bodyStrong}>{TIP_STYLE[key].title}</Text>
-                  <Text style={[typography.body, styles.secondaryText]}>{todaysTips[key].text}</Text>
-                </View>
-                <Text style={[typography.body, styles.chevron]}>›</Text>
-              </Pressable>
-            ))}
-          </View>
-        </>
-      ) : (
-        <TipSectionView
-          section={section}
-          today={todaysTips[section]}
-          allTips={content[section]}
-        />
-      )}
-    </ScrollView>
-  );
-}
-
-function IconTile({ section }: { section: TipSection }) {
-  const { glyph, tile, icon } = TIP_STYLE[section];
-  return (
-    <View style={[styles.iconTile, { backgroundColor: tile }]}>
-      <Text style={[styles.tileGlyph, { color: icon }]}>{glyph}</Text>
-    </View>
+            <View style={styles.group}>
+              {(Object.keys(TIP_STYLE) as TipSection[]).map((key) => (
+                <PressableScale
+                  key={key}
+                  style={styles.tipCard}
+                  onPress={() => setSection(key)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${TIP_STYLE[key].title}: ${todaysTips[key].text}`}
+                  accessibilityHint={`Opens the ${TIP_STYLE[key].title} tab`}
+                >
+                  <SectionIcon section={key} />
+                  <View style={styles.tipText}>
+                    <Text style={typography.bodyStrong}>{TIP_STYLE[key].title}</Text>
+                    <Text style={[typography.body, styles.secondaryText]}>{todaysTips[key].text}</Text>
+                  </View>
+                  <Icon name="chevron-right" size={sizes.iconSm} color={colors.textTertiary} />
+                </PressableScale>
+              ))}
+            </View>
+          </>
+        ) : (
+          <TipSectionView section={section} today={todaysTips[section]} allTips={content[section]} />
+        )}
+      </Animated.View>
+    </ScrollScreen>
   );
 }
 
@@ -148,27 +137,31 @@ function TipSectionView({ section, today, allTips }: TipSectionViewProps) {
   return (
     <>
       <View style={styles.group}>
-        <Text style={typography.label}>Today</Text>
-        <View style={[styles.card, styles.todayCard]}>
-          <IconTile section={section} />
+        <SectionHeader label="Today" />
+        <Card style={styles.todayCard}>
+          <SectionIcon section={section} />
           <View style={styles.tipText}>
             <Text style={typography.bodyStrong}>{today.text}</Text>
             <Text style={[typography.body, styles.secondaryText]}>{today.detail}</Text>
           </View>
-        </View>
+        </Card>
       </View>
 
       {others.length > 0 && (
         <View style={styles.group}>
-          <Text style={typography.label}>Also this season</Text>
-          <View style={styles.card}>
-            {others.map((tip, i) => (
-              <View key={tip.id} style={[styles.otherRow, i < others.length - 1 && styles.rowDivider]}>
-                <Text style={typography.bodyStrong}>{tip.text}</Text>
-                <Text style={[typography.body, styles.secondaryText]}>{tip.detail}</Text>
-              </View>
-            ))}
-          </View>
+          <SectionHeader label="Also this season" />
+          <Card>
+            <RowList
+              items={others}
+              keyOf={(tip) => tip.id}
+              render={(tip) => (
+                <View style={styles.otherRow}>
+                  <Text style={typography.bodyStrong}>{tip.text}</Text>
+                  <Text style={[typography.body, styles.secondaryText]}>{tip.detail}</Text>
+                </View>
+              )}
+            />
+          </Card>
         </View>
       )}
     </>
@@ -176,50 +169,20 @@ function TipSectionView({ section, today, allTips }: TipSectionViewProps) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { gap: spacing.xxl, paddingHorizontal: sizes.screenGutter, paddingBottom: 110 },
-  header: { gap: spacing.xs },
-  subtitleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  subtitle: { fontSize: 15 },
-  accentDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
+  tabs: { marginTop: spacing.section }, // below the sky, as in the mockup
+  body: { gap: spacing.xxl },
+  group: { gap: spacing.md },
   secondaryText: { color: colors.textSecondary },
-  hidden: { opacity: 0 },
-  tabs: { flexDirection: 'row', gap: spacing.xxl, marginTop: spacing.lg },
-  tab: { gap: spacing.sm },
-  tabActive: { color: colors.textPrimary },
-  tabInactive: { color: colors.textTertiary },
-  tabUnderline: {
-    width: sizes.tabUnderline.width,
-    height: sizes.tabUnderline.height,
-    borderRadius: radii.pill,
-    backgroundColor: colors.tabUnderline,
-  },
-  block: { gap: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: {
+  tipCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs + 2,
-    height: sizes.chipHeight,
-    paddingHorizontal: spacing.md + 2,
-    borderRadius: radii.pill,
+    gap: spacing.lg,
+    padding: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radii.card,
   },
-  chipGlyph: { fontSize: sizes.iconSm },
-  tipCards: { gap: spacing.md },
-  card: { backgroundColor: colors.surface, borderRadius: radii.card },
-  tipCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.md },
   todayCard: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.lg, padding: spacing.lg },
-  tipText: { flex: 1, gap: 2 },
-  chevron: { color: colors.textTertiary, fontSize: sizes.iconMd },
-  iconTile: {
-    width: sizes.iconTile,
-    height: sizes.iconTile,
-    borderRadius: radii.sketch,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tileGlyph: { fontSize: sizes.iconMd },
-  group: { gap: spacing.md },
-  otherRow: { gap: 2, paddingVertical: spacing.md + 2, paddingHorizontal: spacing.lg },
-  rowDivider: { borderBottomWidth: sizes.hairline, borderBottomColor: colors.divider },
+  tipText: { flex: 1, gap: spacing.xs / 2 },
+  otherRow: { gap: spacing.xs / 2, paddingVertical: spacing.md + spacing.xs / 2, paddingHorizontal: spacing.lg },
 });

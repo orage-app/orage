@@ -11,6 +11,7 @@ interface UnderlineTabsProps<T extends string> {
 }
 
 // Plain text tabs with a short sun-orange bar sliding under the active one (Season sections).
+// Inactive tabs use textSecondary, not the paler grey, since they sit on the sky art.
 export default function UnderlineTabs<T extends string>({ options, value, onChange }: UnderlineTabsProps<T>) {
   const [layouts, setLayouts] = useState<Record<string, LayoutRectangle>>({});
   const x = useSharedValue(-1);
@@ -44,7 +45,7 @@ export default function UnderlineTabs<T extends string>({ options, value, onChan
               onChange(option.value);
             }}
           >
-            <Text style={[typography.body, { color: active ? colors.textPrimary : colors.textTertiary }]}>
+            <Text style={[typography.body, { color: active ? colors.textPrimary : colors.textSecondary }]}>
               {option.label}
             </Text>
           </Pressable>

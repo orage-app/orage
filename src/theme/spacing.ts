@@ -45,6 +45,7 @@ export const sizes = {
   moodGlyph: 26,
   // Shell
   skyHeaderHeight: 340, // sky art band behind Home / Season headers
+  skyHeaderHeightShort: 260, // Season: fades out above its section text so it stays readable on dark skies
   skyFadeHeight: 140, // bottom part of the band that fades into the gradient
   tabBarWidth: 320,
   tabBarBottomInset: 16, // gap between the floating tab bar and the bottom safe area

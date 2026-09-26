@@ -10,14 +10,15 @@ interface SkyHeaderProps {
   referenceDay: number;
   season: Season;
   gradient: Gradient; // the screen's background, so the sky fades into it
+  height?: number; // band height below the safe area
 }
 
 // Today's watercolor sky painted behind a screen header: full-bleed, veiled so ink text reads on
 // dark skies, and fading out into the background gradient. Place it first inside a ScrollScreen.
-export default function SkyHeader({ referenceDay, season, gradient }: SkyHeaderProps) {
+export default function SkyHeader({ referenceDay, season, gradient, height: bandHeight = sizes.skyHeaderHeight }: SkyHeaderProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  const height = insets.top + sizes.skyHeaderHeight;
+  const height = insets.top + bandHeight;
   const source = getIllustrationForDate(toISODate(new Date()), referenceDay);
   const fadeTo = gradientColorAt(gradient, height / windowHeight);
 
