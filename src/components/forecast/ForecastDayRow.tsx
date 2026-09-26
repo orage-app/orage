@@ -1,7 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { formatWeekdayDay } from '../../domain/dateMath';
 import { ForecastDay } from '../../domain/forecast';
-import { getPhaseLabel } from '../../domain/phaseContent';
 import { colors, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
 import { AccentDot, cardStyles, PressableScale } from '../ui';
@@ -13,22 +12,23 @@ interface ForecastDayRowProps {
   onPress: () => void;
 }
 
-// [Sun 1 •] [Menstrual] [icon] [Heavy storm]. Today and days with a page open the journal.
+// [Sat 26] [• or notebook] [icon] ……… [Storm incoming]. Fixed columns, so every row lines up.
+// The phase isn't repeated here: the group header above names it.
 export default function ForecastDayRow({ day, hasPage, canOpen, onPress }: ForecastDayRowProps) {
   const content = (
     <>
-      <View style={styles.dayCell}>
-        <Text style={typography.body}>{formatWeekdayDay(day.date)}</Text>
-        {day.isToday && <AccentDot size={sizes.todayDot} />}
-        {hasPage && !day.isToday && <Icon name="notebook" size={sizes.iconSm - spacing.xs} color={colors.iconMuted} />}
+      <Text style={[typography.body, styles.date]}>{formatWeekdayDay(day.date)}</Text>
+      <View style={styles.mark}>
+        {day.isToday ? (
+          <AccentDot size={sizes.todayDot} />
+        ) : (
+          hasPage && <Icon name="notebook" size={sizes.iconSm - spacing.xs} color={colors.iconMuted} />
+        )}
       </View>
-      <Text style={[typography.body, styles.phaseCell]} numberOfLines={1}>
-        {getPhaseLabel(day.phase)}
-      </Text>
-      <View style={styles.iconCell}>
+      <View style={styles.icon}>
         <Icon name={day.weather.icon} />
       </View>
-      <Text style={[typography.body, styles.labelCell]} numberOfLines={1}>
+      <Text style={[typography.body, styles.label]} numberOfLines={1}>
         {day.weather.label}
       </Text>
     </>
@@ -49,10 +49,9 @@ export default function ForecastDayRow({ day, hasPage, canOpen, onPress }: Forec
 }
 
 const styles = StyleSheet.create({
-  // Fixed columns keep the icons aligned; the weather word takes the rest, right-aligned.
-  row: { gap: spacing.xs },
-  dayCell: { width: sizes.forecastDayColumn, flexDirection: 'row', alignItems: 'center', gap: spacing.xs + spacing.xs / 2 },
-  phaseCell: { width: sizes.forecastPhaseColumn, color: colors.textTertiary },
-  iconCell: { width: sizes.iconLg + spacing.sm, alignItems: 'center' },
-  labelCell: { flex: 1, textAlign: 'right', color: colors.textSecondary },
+  row: { gap: 0 },
+  date: { width: sizes.forecastDateColumn },
+  mark: { width: sizes.forecastMarkColumn, alignItems: 'center' },
+  icon: { width: sizes.iconLg + spacing.xl, alignItems: 'center' },
+  label: { flex: 1, textAlign: 'right', color: colors.textSecondary },
 });

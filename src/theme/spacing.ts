@@ -54,8 +54,8 @@ export const sizes = {
   segmentPadding: 3,
   monthSwitcherHeight: 40,
   passedRowHeight: 58,
-  forecastDayColumn: 78, // "Wed 23 •" in the Forecast rows
-  forecastPhaseColumn: 84, // "Menstrual", "Follicular"
+  forecastDateColumn: 60, // "Wed 23" in the Forecast rows
+  forecastMarkColumn: 20, // today dot or journal-page mark
   wordmarkHeight: 36,
   toggle: { width: 50, height: 30 },
 } as const;

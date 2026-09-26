@@ -10,7 +10,7 @@ import { getEffectiveAverages } from '../domain/cycleStats';
 import { daysBetween, formatMonthDay, MONTH_NAMES, parseISODate, toISODate } from '../domain/dateMath';
 import { getMonthForecast, PhaseGroup } from '../domain/forecast';
 import { canOpenJournal } from '../domain/journal';
-import { getPhaseLabel } from '../domain/phaseContent';
+import { getPhaseContent, getPhaseLabel } from '../domain/phaseContent';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
@@ -38,7 +38,9 @@ function monthIndex({ year, month }: MonthKey): number {
 function groupLabel(group: PhaseGroup): string {
   const [first, last] = group.cycleDayRange;
   const days = first === last ? `Day ${first}` : `Days ${first}–${last}`;
-  return `${getPhaseLabel(group.phase)} · ${days}${group.isEstimated ? ' · estimated' : ''}`;
+  // Season first, the clinical name only as the quiet second word ("Autumn · Luteal · Days 17–28").
+  const name = group.phase === 'late' ? getPhaseLabel('late') : `${getPhaseContent(group.phase).displayName} · ${getPhaseLabel(group.phase)}`;
+  return `${name} · ${days}${group.isEstimated ? ' · estimated' : ''}`;
 }
 
 export default function ForecastScreen() {
