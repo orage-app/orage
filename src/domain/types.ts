@@ -50,6 +50,15 @@ export interface PhaseTip {
   detail: string;
 }
 
+export type PhaseTraitKind = 'energy' | 'focus' | 'mood';
+
+// A short word pair describing the season, shown as a chip ("Rising energy").
+export interface PhaseTrait {
+  id: string;
+  kind: PhaseTraitKind;
+  label: string;
+}
+
 export interface PhaseContent {
   phase: Phase;
   season: Season;
@@ -57,6 +66,7 @@ export interface PhaseContent {
   clinicalName: string; // e.g. "Menstrual Phase"
   skyMood: string;
   overview: PhaseOverview;
+  traits: PhaseTrait[]; // energy · focus · mood
   eat: PhaseTip[];
   move: PhaseTip[];
   plan: PhaseTip[];

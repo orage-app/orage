@@ -28,6 +28,18 @@ export const colors = {
   journalButton: 'rgba(255, 255, 255, 0.55)', // sits on the sky, reads as #e0f4fb
   chipGlow: 'rgba(255, 244, 214, 0.9)', // soft warm halo behind mood chips (#fcf1d7)
 
+  // Season: tinted trait chips (energy · focus · mood) and Eat / Move / Plan icon tiles.
+  tabUnderline: palette.sunDot, // active section tab
+  chipEnergy: '#fbeccd',
+  chipFocus: '#efe7e0',
+  chipMood: '#e6e8d1',
+  tileEat: '#f0f4eb',
+  tileEatIcon: '#4d7c0f',
+  tileMove: '#ecf0fc',
+  tileMoveIcon: '#1d4ed8',
+  tilePlan: '#f4effe',
+  tilePlanIcon: '#7c3aed',
+
   // Journal: a lined notebook page with pencil-like strokes.
   paper: '#f8fbfe', // page background
   paperLine: '#eceff2', // ruled lines

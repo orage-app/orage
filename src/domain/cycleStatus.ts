@@ -37,7 +37,7 @@ export type CycleStatus =
     }
   | { kind: 'late'; daysLate: number; referenceDay: number };
 
-function getStage(dayWithinPhase: number, phaseLengthInDays: number): PhaseStage {
+export function getStage(dayWithinPhase: number, phaseLengthInDays: number): PhaseStage {
   const fraction = phaseLengthInDays <= 1 ? 0 : (dayWithinPhase - 1) / (phaseLengthInDays - 1);
   return fraction < 1 / 3 ? 'early' : fraction < 2 / 3 ? 'mid' : 'late';
 }

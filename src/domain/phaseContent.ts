@@ -1,5 +1,5 @@
 import { PHASE_CONTENT } from '../content/phaseContent.data';
-import { PhaseStage } from './cycleStatus';
+import { CycleStatus, getStage, PhaseStage } from './cycleStatus';
 import { Phase, PhaseContent, PhaseTip } from './types';
 
 function getTipForDay(tips: PhaseTip[], dayWithinPhase: number): PhaseTip {
@@ -33,4 +33,36 @@ export function getDailyPhaseContent(phase: Phase, dayWithinPhase: number, stage
 // "Menstrual", "Follicular", … or "Between seasons" once the storm is overdue.
 export function getPhaseLabel(phase: Phase | 'late'): string {
   return phase === 'late' ? 'Between seasons' : getPhaseContent(phase).clinicalName.replace(/ Phase$/, '');
+}
+
+// The season a day belongs to, with the stage and day count the Season screen needs.
+// A storm is Winter; an overdue storm stays at the end of Autumn ("Between seasons").
+export interface SeasonDay {
+  phase: Phase;
+  dayWithinPhase: number;
+  stage: PhaseStage;
+  betweenSeasons: boolean;
+}
+
+export function getSeasonDay(status: CycleStatus, stormLength: number): SeasonDay {
+  switch (status.kind) {
+    case 'cycle':
+      return { phase: status.phase, dayWithinPhase: status.dayWithinPhase, stage: status.stage, betweenSeasons: false };
+    case 'period':
+      return {
+        phase: 'menstrual',
+        dayWithinPhase: status.dayOfPeriod,
+        stage: status.overdue ? 'late' : getStage(status.dayOfPeriod, stormLength),
+        betweenSeasons: false,
+      };
+    case 'late':
+      // daysLate keeps the tips rotating day to day while waiting.
+      return { phase: 'luteal', dayWithinPhase: status.daysLate, stage: 'late', betweenSeasons: true };
+  }
+}
+
+// "Early spring", "Mid autumn", …
+export function getStageLabel(stage: PhaseStage, displayName: string): string {
+  const prefix = stage === 'early' ? 'Early' : stage === 'mid' ? 'Mid' : 'Late';
+  return `${prefix} ${displayName.toLowerCase()}`;
 }

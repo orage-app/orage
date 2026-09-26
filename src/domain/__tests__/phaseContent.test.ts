@@ -1,4 +1,6 @@
-import { getDailyPhaseContent, getPhaseContent, getPhaseLabel } from '../phaseContent';
+import source from '../../content/phaseContent.source.json';
+import { CycleStatus } from '../cycleStatus';
+import { getDailyPhaseContent, getPhaseContent, getPhaseLabel, getSeasonDay, getStageLabel } from '../phaseContent';
 import { Phase } from '../types';
 
 describe('getPhaseContent', () => {
@@ -47,5 +49,65 @@ describe('getPhaseLabel', () => {
 
   it('names the overdue state without a phase', () => {
     expect(getPhaseLabel('late')).toBe('Between seasons');
+  });
+});
+
+describe('getSeasonDay', () => {
+  it('passes a cycle day through unchanged', () => {
+    const status: CycleStatus = {
+      kind: 'cycle',
+      phase: 'follicular',
+      dayWithinPhase: 3,
+      phaseLengthInDays: 8,
+      stage: 'early',
+      daysUntilExpectedPeriod: 18,
+      referenceDay: 8,
+    };
+    expect(getSeasonDay(status, 5)).toEqual({ phase: 'follicular', dayWithinPhase: 3, stage: 'early', betweenSeasons: false });
+  });
+
+  it('makes a storm day Winter, staged across the usual storm length', () => {
+    const storm = (dayOfPeriod: number, overdue = false): CycleStatus => ({
+      kind: 'period',
+      dayOfPeriod,
+      overdue,
+      referenceDay: Math.min(dayOfPeriod, 5),
+    });
+    expect(getSeasonDay(storm(1), 5)).toMatchObject({ phase: 'menstrual', dayWithinPhase: 1, stage: 'early' });
+    expect(getSeasonDay(storm(3), 5).stage).toBe('mid');
+    expect(getSeasonDay(storm(5), 5).stage).toBe('late');
+    expect(getSeasonDay(storm(7, true), 5)).toMatchObject({ stage: 'late', betweenSeasons: false });
+  });
+
+  it('keeps an overdue storm at the end of Autumn, rotating tips daily', () => {
+    const day1 = getSeasonDay({ kind: 'late', daysLate: 1, referenceDay: 29 }, 5);
+    const day2 = getSeasonDay({ kind: 'late', daysLate: 2, referenceDay: 30 }, 5);
+    expect(day1).toEqual({ phase: 'luteal', dayWithinPhase: 1, stage: 'late', betweenSeasons: true });
+    expect(getDailyPhaseContent(day2.phase, day2.dayWithinPhase, day2.stage).eatTip).not.toEqual(
+      getDailyPhaseContent(day1.phase, day1.dayWithinPhase, day1.stage).eatTip
+    );
+  });
+});
+
+describe('getStageLabel', () => {
+  it('reads as a point in the season', () => {
+    expect(getStageLabel('early', 'Spring')).toBe('Early spring');
+    expect(getStageLabel('mid', 'Autumn')).toBe('Mid autumn');
+    expect(getStageLabel('late', 'Winter')).toBe('Late winter');
+  });
+});
+
+describe('phase content copy', () => {
+  it('has one energy, focus and mood trait per season', () => {
+    for (const phase of ['menstrual', 'follicular', 'ovulation', 'luteal'] as const) {
+      expect(getPhaseContent(phase).traits.map((t) => t.kind)).toEqual(['energy', 'focus', 'mood']);
+    }
+  });
+
+  it('keeps to weather and season words (clinical names aside)', () => {
+    const { phases } = source as { phases: { clinicalName: string }[] };
+    const copy = JSON.stringify(phases.map(({ clinicalName, ...rest }) => rest));
+    const banned = /\b(period|flow|blood|bleed\w*|menstruat\w*|uter\w*|cramp\w*|pms|estrogen|progesterone|hormon\w*|ovar\w*|egg|pregnan\w*|spotting)\b/i;
+    expect(copy).not.toMatch(banned);
   });
 });
