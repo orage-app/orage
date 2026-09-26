@@ -1,0 +1,19 @@
+import { buildExport } from '../domain/settings';
+import { toISODate } from '../domain/dateMath';
+import { useCycleStore } from './cycleStore';
+import { shareExport } from './exportData';
+import { useLogStore } from './logStore';
+
+// Wipes everything Orage keeps on this device; the app returns to onboarding.
+export function clearAllData(): void {
+  useLogStore.getState().clearAllLogs();
+  useCycleStore.getState().clearAll();
+}
+
+export function exportAllData(): Promise<void> {
+  const { settings, currentCycle, history } = useCycleStore.getState();
+  const { logsByDate } = useLogStore.getState();
+  const now = new Date();
+  const data = buildExport(settings, currentCycle, history, logsByDate, now.toISOString());
+  return shareExport(data, `orage-export-${toISODate(now)}.json`);
+}

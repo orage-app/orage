@@ -13,6 +13,7 @@ interface CycleStore {
   completeOnboarding: (settings: CycleSettings, currentCycle: CurrentCycle) => void;
   setSettings: (settings: CycleSettings) => void;
   confirmPeriodStarted: (date: string) => void;
+  setCurrentPeriodStart: (date: string) => void; // correct the current storm's start (Settings)
   confirmPeriodStopped: (date: string) => void;
   clearAll: () => void;
 }
@@ -41,6 +42,15 @@ export const useCycleStore = create<CycleStore>((set, get) => ({
     setJSON(HISTORY_KEY, nextHistory);
     setJSON(CURRENT_CYCLE_KEY, nextCurrentCycle);
     set({ history: nextHistory, currentCycle: nextCurrentCycle });
+  },
+
+  setCurrentPeriodStart: (date) => {
+    const { currentCycle } = get();
+    if (!currentCycle) return;
+    const nextCurrentCycle: CurrentCycle = { ...currentCycle, periodStartDate: date };
+
+    setJSON(CURRENT_CYCLE_KEY, nextCurrentCycle);
+    set({ currentCycle: nextCurrentCycle });
   },
 
   confirmPeriodStopped: (date) => {
