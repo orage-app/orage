@@ -31,7 +31,7 @@ describe('getCycleStatus — cycle (period confirmed stopped)', () => {
       dayWithinPhase: 1,
       phaseLengthInDays: 8,
       stage: 'early',
-      daysUntilExpectedPeriod: 22,
+      daysUntilExpectedPeriod: 23,
       referenceDay: 6,
     });
   });
@@ -44,7 +44,7 @@ describe('getCycleStatus — cycle (period confirmed stopped)', () => {
       dayWithinPhase: 4,
       phaseLengthInDays: 8,
       stage: 'mid',
-      daysUntilExpectedPeriod: 19,
+      daysUntilExpectedPeriod: 20,
       referenceDay: 9,
     });
   });
@@ -57,7 +57,7 @@ describe('getCycleStatus — cycle (period confirmed stopped)', () => {
       dayWithinPhase: 2,
       phaseLengthInDays: 3,
       stage: 'mid',
-      daysUntilExpectedPeriod: 13,
+      daysUntilExpectedPeriod: 14,
       referenceDay: 15,
     });
   });
@@ -70,7 +70,7 @@ describe('getCycleStatus — cycle (period confirmed stopped)', () => {
       dayWithinPhase: 12,
       phaseLengthInDays: 12,
       stage: 'late',
-      daysUntilExpectedPeriod: 0,
+      daysUntilExpectedPeriod: 1, // the storm is expected tomorrow, on day 29
       referenceDay: 28,
     });
   });

@@ -90,7 +90,8 @@ export function getStatusForCycleDay(averages: CycleAverages, currentCycle: Curr
     if (recoveryDayNumber <= cursor + phaseLengthInDays || isLast) {
       const dayWithinPhase = recoveryDayNumber - cursor;
       const stage = getStage(dayWithinPhase, phaseLengthInDays);
-      const daysUntilExpectedPeriod = Math.max(averages.cycleLength - cycleDayNumber, 0);
+      // The next storm is expected on day cycleLength + 1 (day 1 of the next cycle).
+      const daysUntilExpectedPeriod = Math.max(averages.cycleLength + 1 - cycleDayNumber, 0);
 
       const progressWithinPhase = phaseLengthInDays <= 1 ? 0 : (dayWithinPhase - 1) / (phaseLengthInDays - 1);
       const referenceDay = artStartDay + getIllustrationIndex(progressWithinPhase, artDayCount);

@@ -77,7 +77,7 @@ describe('getDayStatus — past cycles', () => {
     // 31-day cycle: day 31 is the last luteal day, not a projected storm.
     const lastDay = dayOn(currentCycle, '2026-01-31', '2026-02-02', history)!;
     expect(lastDay).toMatchObject({ cycleStartDate: '2026-01-01', cycleDay: 31 });
-    expect(lastDay.status).toMatchObject({ kind: 'cycle', phase: 'luteal', daysUntilExpectedPeriod: 0 });
+    expect(lastDay.status).toMatchObject({ kind: 'cycle', phase: 'luteal', daysUntilExpectedPeriod: 1 }); // next storm on Feb 1
   });
 
   it('assumes an average storm length when the end was never confirmed', () => {
