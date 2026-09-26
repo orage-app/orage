@@ -1,0 +1,235 @@
+import { CurrentCycle, CycleRecord, CycleSettings, Phase } from './types';
+import { addDays, daysBetween, toISODate } from './dateMath';
+import { getEffectiveAverages } from './cycleStats';
+import { CycleAverages, CycleStatus, getStatusForCycleDay } from './cycleStatus';
+import { DayWeather, getDayWeather } from './weather';
+
+export type ForecastPhase = Phase | 'late';
+
+export interface DayStatus {
+  status: CycleStatus;
+  cycleDay: number; // 1-indexed day within the cycle the date belongs to
+  cycleStartDate: string;
+  isEstimated: boolean; // before the first recorded cycle, projected back from the averages
+}
+
+export function getStatusPhase(status: CycleStatus): ForecastPhase {
+  if (status.kind === 'period') return 'menstrual';
+  if (status.kind === 'late') return 'late';
+  return status.phase;
+}
+
+// Status of a date inside a cycle whose storm window [start, end] is known (actual or projected).
+// getStatusForCycleDay treats a cycle with an end date as already past its storm, so days up to
+// and including the end are passed without one.
+function statusInCycle(averages: CycleAverages, start: string, end: string, dateISO: string): DayStatus {
+  const cycle: CurrentCycle = dateISO <= end ? { periodStartDate: start } : { periodStartDate: start, periodEndDate: end };
+  return {
+    status: getStatusForCycleDay(averages, cycle, dateISO),
+    cycleDay: daysBetween(start, dateISO) + 1,
+    cycleStartDate: start,
+    isEstimated: false,
+  };
+}
+
+function lastDayBefore(end: string | undefined, start: string, periodLength: number, nextStart: string): string {
+  const projected = end ?? addDays(start, periodLength - 1);
+  const lastPossible = addDays(nextStart, -1);
+  return projected < lastPossible ? projected : lastPossible;
+}
+
+interface PastCycle {
+  start: string;
+  end: string;
+  nextStart: string;
+  cycleLength: number;
+}
+
+function getPastCycles(history: CycleRecord[], currentCycle: CurrentCycle, periodLength: number): PastCycle[] {
+  return history.map((record, i) => {
+    const nextStart = history[i + 1]?.periodStartDate ?? currentCycle.periodStartDate;
+    return {
+      start: record.periodStartDate,
+      end: lastDayBefore(record.periodEndDate, record.periodStartDate, periodLength, nextStart),
+      nextStart,
+      cycleLength: daysBetween(record.periodStartDate, nextStart),
+    };
+  });
+}
+
+function pastCycleStatus(cycle: PastCycle, variationWindow: number, dateISO: string): DayStatus {
+  const averages: CycleAverages = {
+    cycleLength: cycle.cycleLength,
+    periodLength: daysBetween(cycle.start, cycle.end) + 1,
+    variationWindow,
+  };
+  return statusInCycle(averages, cycle.start, cycle.end, dateISO);
+}
+
+// Status of any date: past cycles use their real lengths, the current cycle uses what's been
+// confirmed so far, and future cycles are projected every average cycle length. Before the
+// first recorded cycle, cycles are estimated backwards the same way.
+export function getDayStatus(
+  settings: CycleSettings,
+  currentCycle: CurrentCycle,
+  history: CycleRecord[],
+  dateISO: string,
+  todayISO: string = toISODate(new Date())
+): DayStatus {
+  const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
+  const currentStart = currentCycle.periodStartDate;
+
+  const firstStart = history[0]?.periodStartDate ?? currentStart;
+  if (dateISO < firstStart) {
+    const cyclesBack = Math.ceil(daysBetween(dateISO, firstStart) / averages.cycleLength);
+    const start = addDays(firstStart, -cyclesBack * averages.cycleLength);
+    const estimated = statusInCycle(averages, start, addDays(start, averages.periodLength - 1), dateISO);
+    return { ...estimated, isEstimated: true };
+  }
+
+  if (dateISO < currentStart) {
+    const cycle = getPastCycles(history, currentCycle, averages.periodLength).find(
+      (c) => c.start <= dateISO && dateISO < c.nextStart
+    ) as PastCycle; // history is contiguous from firstStart up to currentStart
+    return pastCycleStatus(cycle, averages.variationWindow, dateISO);
+  }
+
+  const cycleDay = daysBetween(currentStart, dateISO) + 1;
+
+  // Today and earlier in the current cycle: exactly what has been confirmed.
+  if (dateISO <= todayISO) {
+    const status = currentCycle.periodEndDate
+      ? statusInCycle(averages, currentStart, currentCycle.periodEndDate, dateISO).status
+      : getStatusForCycleDay(averages, currentCycle, dateISO);
+    return { status, cycleDay, cycleStartDate: currentStart, isEstimated: false };
+  }
+
+  // Already past the usual window: the next storm can't be placed, so no cycles are projected.
+  if (getStatusForCycleDay(averages, currentCycle, todayISO).kind === 'late') {
+    return {
+      status: getStatusForCycleDay(averages, currentCycle, dateISO),
+      cycleDay,
+      cycleStartDate: currentStart,
+      isEstimated: false,
+    };
+  }
+
+  const expectedEnd = addDays(currentStart, averages.periodLength - 1);
+  const currentEnd = currentCycle.periodEndDate ?? (expectedEnd > todayISO ? expectedEnd : todayISO);
+  const expectedNextStart = addDays(currentStart, averages.cycleLength);
+  const tomorrow = addDays(todayISO, 1);
+  const firstProjectedStart = expectedNextStart > tomorrow ? expectedNextStart : tomorrow;
+
+  if (dateISO < firstProjectedStart) {
+    return statusInCycle(averages, currentStart, currentEnd, dateISO);
+  }
+
+  const cyclesAhead = Math.floor(daysBetween(firstProjectedStart, dateISO) / averages.cycleLength);
+  const start = addDays(firstProjectedStart, cyclesAhead * averages.cycleLength);
+  return statusInCycle(averages, start, addDays(start, averages.periodLength - 1), dateISO);
+}
+
+export interface ForecastDay {
+  date: string;
+  phase: ForecastPhase;
+  weather: DayWeather;
+  isToday: boolean;
+  canJournal: boolean; // only today and past days can be written about
+}
+
+export interface PhaseGroup {
+  phase: ForecastPhase;
+  cycleDayRange: [number, number];
+  isEstimated: boolean;
+  days: ForecastDay[];
+}
+
+// One group per run of consecutive days sharing a phase within the same cycle.
+// month is 1-12.
+export function getMonthForecast(
+  settings: CycleSettings,
+  currentCycle: CurrentCycle,
+  history: CycleRecord[],
+  year: number,
+  month: number,
+  todayISO: string = toISODate(new Date())
+): PhaseGroup[] {
+  const groups: PhaseGroup[] = [];
+  let lastCycleStart: string | null = null;
+  const firstDay = toISODate(new Date(Date.UTC(year, month - 1, 1)));
+  const dayCount = new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+  for (let i = 0; i < dayCount; i++) {
+    const date = addDays(firstDay, i);
+    const dayStatus = getDayStatus(settings, currentCycle, history, date, todayISO);
+
+    const phase = getStatusPhase(dayStatus.status);
+    const day: ForecastDay = {
+      date,
+      phase,
+      weather: getDayWeather(dayStatus.status),
+      isToday: date === todayISO,
+      canJournal: date <= todayISO,
+    };
+
+    const current = groups[groups.length - 1];
+    if (current && current.phase === phase && lastCycleStart === dayStatus.cycleStartDate) {
+      current.days.push(day);
+      current.cycleDayRange[1] = dayStatus.cycleDay;
+    } else {
+      groups.push({
+        phase,
+        cycleDayRange: [dayStatus.cycleDay, dayStatus.cycleDay],
+        isEstimated: dayStatus.isEstimated,
+        days: [day],
+      });
+    }
+    lastCycleStart = dayStatus.cycleStartDate;
+  }
+
+  return groups;
+}
+
+export interface PassedWindow {
+  startDate: string;
+  endDate: string;
+  lengthDays: number;
+  cycleLength: number; // gap to the next cycle's start
+}
+
+// Storm windows and sunny peaks of every finished cycle, newest first.
+export function getPassedCycles(
+  settings: CycleSettings,
+  currentCycle: CurrentCycle,
+  history: CycleRecord[]
+): { storms: PassedWindow[]; sunnyPeaks: PassedWindow[] } {
+  const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
+  const cycles = getPastCycles(history, currentCycle, averages.periodLength);
+
+  const storms = cycles.map((c) => ({
+    startDate: c.start,
+    endDate: c.end,
+    lengthDays: daysBetween(c.start, c.end) + 1,
+    cycleLength: c.cycleLength,
+  }));
+
+  const sunnyPeaks: PassedWindow[] = [];
+  for (const c of cycles) {
+    const peakDays: string[] = [];
+    for (let date = c.start; date < c.nextStart; date = addDays(date, 1)) {
+      if (getStatusPhase(pastCycleStatus(c, averages.variationWindow, date).status) === 'ovulation') {
+        peakDays.push(date);
+      }
+    }
+    if (peakDays.length > 0) {
+      sunnyPeaks.push({
+        startDate: peakDays[0],
+        endDate: peakDays[peakDays.length - 1],
+        lengthDays: peakDays.length,
+        cycleLength: c.cycleLength,
+      });
+    }
+  }
+
+  return { storms: storms.reverse(), sunnyPeaks: sunnyPeaks.reverse() };
+}

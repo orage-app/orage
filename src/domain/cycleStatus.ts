@@ -1,6 +1,6 @@
 import { CurrentCycle, CycleRecord, CycleSettings, Phase } from './types';
 import { daysBetween, toISODate } from './dateMath';
-import { getEffectiveAverages } from './cycleStats';
+import { EffectiveAverages, getEffectiveAverages } from './cycleStats';
 import { getIllustrationIndex } from './gradient';
 
 export type PhaseStage = 'early' | 'mid' | 'late';
@@ -42,14 +42,21 @@ function getStage(dayWithinPhase: number, phaseLengthInDays: number): PhaseStage
   return fraction < 1 / 3 ? 'early' : fraction < 2 / 3 ? 'mid' : 'late';
 }
 
+export type CycleAverages = Pick<EffectiveAverages, 'cycleLength' | 'periodLength' | 'variationWindow'>;
+
 export function getCycleStatus(
   settings: CycleSettings,
   currentCycle: CurrentCycle,
   history: CycleRecord[],
   today: Date = new Date()
 ): CycleStatus {
-  const todayISO = toISODate(today);
   const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
+  return getStatusForCycleDay(averages, currentCycle, toISODate(today));
+}
+
+// Status of one date within a given cycle, with the averages passed in so callers can
+// project past or future cycles using their own lengths.
+export function getStatusForCycleDay(averages: CycleAverages, currentCycle: CurrentCycle, todayISO: string): CycleStatus {
   const cycleDayNumber = daysBetween(currentCycle.periodStartDate, todayISO) + 1; // 1-indexed
 
   if (!currentCycle.periodEndDate) {

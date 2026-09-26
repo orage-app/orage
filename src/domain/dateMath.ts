@@ -18,3 +18,22 @@ export function addDays(dateISO: string, days: number): string {
   date.setUTCDate(date.getUTCDate() + days);
   return toISODate(date);
 }
+
+export const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+// "Jun 1"
+export function formatMonthDay(dateISO: string): string {
+  const date = parseISODate(dateISO);
+  return `${MONTH_NAMES[date.getUTCMonth()].slice(0, 3)} ${date.getUTCDate()}`;
+}
+
+// "Sun 1"
+export function formatWeekdayDay(dateISO: string): string {
+  const date = parseISODate(dateISO);
+  return `${WEEKDAY_SHORT[date.getUTCDay()]} ${date.getUTCDate()}`;
+}
