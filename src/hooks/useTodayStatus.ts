@@ -1,0 +1,46 @@
+import { getEffectiveAverages } from '../domain/cycleStats';
+import { getCycleStatus } from '../domain/cycleStatus';
+import { daysBetween, toISODate } from '../domain/dateMath';
+import { getDailyPhaseContent, getPhaseLabel, getSeasonDay } from '../domain/phaseContent';
+import { useCycleStore } from '../store/cycleStore';
+import { gradients, Season } from '../theme';
+
+// Everything the season-led screens (Home, Season) show about today.
+// Returns null until onboarding has set settings and a current cycle.
+export function useTodayStatus() {
+  const settings = useCycleStore((s) => s.settings);
+  const currentCycle = useCycleStore((s) => s.currentCycle);
+  const history = useCycleStore((s) => s.history);
+  if (!settings || !currentCycle) return null;
+
+  const todayISO = toISODate(new Date());
+  const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
+  const status = getCycleStatus(settings, currentCycle, history);
+  const season = getSeasonDay(status, averages.periodLength);
+  const daily = getDailyPhaseContent(season.phase, season.dayWithinPhase, season.stage);
+
+  const cycleDayNumber = daysBetween(currentCycle.periodStartDate, todayISO) + 1;
+  // Past the usual length there's no "of 28" to count towards.
+  const dayText =
+    cycleDayNumber <= averages.cycleLength ? `Day ${cycleDayNumber} of ${averages.cycleLength}` : `Day ${cycleDayNumber}`;
+  const phaseLabel = getPhaseLabel(season.phase);
+  const seasonKey: Season = season.betweenSeasons ? 'between' : daily.content.season;
+
+  return {
+    settings,
+    currentCycle,
+    history,
+    todayISO,
+    averages,
+    status,
+    season,
+    daily,
+    seasonName: season.betweenSeasons ? 'Between seasons' : daily.content.displayName,
+    phaseLabel,
+    subtitle: `${phaseLabel}  -  ${dayText}`,
+    seasonKey,
+    gradient: gradients.season[seasonKey],
+  };
+}
+
+export type TodayStatus = NonNullable<ReturnType<typeof useTodayStatus>>;

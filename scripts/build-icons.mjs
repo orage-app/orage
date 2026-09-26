@@ -11,7 +11,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const ICONS_DIR = path.join(ROOT, 'assets/icons');
 const MANIFEST = path.join(ROOT, 'src/components/icons/manifest.json');
 const OUTPUT = path.join(ROOT, 'src/components/icons/glyphs.generated.ts');
-const CANVAS = 200;
+const CANVAS = 170; // fits the used icons (most are 140–165 units); larger ones take a scale override
 
 const round = (n) => Math.round(n * 100) / 100;
 

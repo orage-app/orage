@@ -40,6 +40,15 @@ export function formatWeekdayDay(dateISO: string): string {
 
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+// Home forecast rows: "Today", "Tomorrow", the weekday name within the week, then "Sun 12".
+export function formatRelativeDay(dateISO: string, todayISO: string): string {
+  const offset = daysBetween(todayISO, dateISO);
+  if (offset === 0) return 'Today';
+  if (offset === 1) return 'Tomorrow';
+  if (offset > 1 && offset < 7) return WEEKDAY_NAMES[parseISODate(dateISO).getUTCDay()];
+  return formatWeekdayDay(dateISO);
+}
+
 // "Tuesday, June 10"
 export function formatLongDate(dateISO: string): string {
   const date = parseISODate(dateISO);

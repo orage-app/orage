@@ -15,3 +15,4 @@ export { default as SegmentedControl } from './SegmentedControl';
 export { default as SkyHeader } from './SkyHeader';
 export { default as Stepper } from './Stepper';
 export { default as UnderlineTabs } from './UnderlineTabs';
+export { default as SheetModal, sheetStyles } from './SheetModal';

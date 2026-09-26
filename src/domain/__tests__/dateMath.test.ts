@@ -1,4 +1,4 @@
-import { addDays, daysBetween, formatFullMonthDay, formatLongDate, parseISODate, toISODate } from '../dateMath';
+import { addDays, daysBetween, formatFullMonthDay, formatLongDate, formatRelativeDay, parseISODate, toISODate } from '../dateMath';
 
 describe('parseISODate', () => {
   it('parses an ISO date as UTC midnight', () => {
@@ -64,5 +64,19 @@ describe('formatLongDate', () => {
 describe('formatFullMonthDay', () => {
   it('spells out the month', () => {
     expect(formatFullMonthDay('2025-06-09')).toBe('June 9');
+  });
+});
+
+describe('formatRelativeDay', () => {
+  // 2025-06-10 is a Tuesday.
+  it.each([
+    ['2025-06-10', 'Today'],
+    ['2025-06-11', 'Tomorrow'],
+    ['2025-06-12', 'Thursday'],
+    ['2025-06-16', 'Monday'],
+    ['2025-06-17', 'Tue 17'],
+    ['2025-06-19', 'Thu 19'],
+  ])('%s → %s', (date, label) => {
+    expect(formatRelativeDay(date, '2025-06-10')).toBe(label);
   });
 });

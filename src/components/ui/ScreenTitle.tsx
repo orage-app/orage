@@ -17,7 +17,7 @@ export default function ScreenTitle({ title, subtitle, variant = 'title', showDo
       </Text>
       {subtitle && (
         <View style={styles.subtitleRow}>
-          <Text style={[typography.label, styles.subtitle]}>{subtitle}</Text>
+          <Text style={[typography.label, styles.subtitle, variant === 'display' && styles.onSky]}>{subtitle}</Text>
           {showDot && <AccentDot />}
         </View>
       )}
@@ -29,4 +29,6 @@ const styles = StyleSheet.create({
   header: { gap: spacing.xs },
   subtitleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   subtitle: { fontSize: typography.body.fontSize, color: colors.textTertiary },
+  // The display title sits on the sky art, where the pale grey would get lost.
+  onSky: { color: colors.textSecondary },
 });

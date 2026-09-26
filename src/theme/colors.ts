@@ -61,7 +61,7 @@ export type Season = 'winter' | 'spring' | 'summer' | 'autumn' | 'between';
 
 // White veil over the sky art so ink text stays readable; stronger on the darker storm skies.
 export const skyVeil: Record<Season, string> = {
-  winter: 'rgba(255, 255, 255, 0.5)',
+  winter: 'rgba(255, 255, 255, 0.6)',
   spring: 'rgba(255, 255, 255, 0.28)',
   summer: 'rgba(255, 255, 255, 0.28)',
   autumn: 'rgba(255, 255, 255, 0.35)',

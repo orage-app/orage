@@ -1,17 +1,35 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import SkyIllustration from '../components/SkyIllustration';
-import { getCycleStatus } from '../domain/cycleStatus';
-import { daysBetween, toISODate } from '../domain/dateMath';
-import { getPhaseContent } from '../domain/phaseContent';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Wordmark from '../components/brand/Wordmark';
+import { IconName } from '../components/Icon';
+import AlertBanner, { BannerAction } from '../components/home/AlertBanner';
+import DayForecastList, { DayForecast } from '../components/home/DayForecastList';
+import MoodChips from '../components/home/MoodChips';
+import PhaseCard from '../components/home/PhaseCard';
+import { IconButton, ScreenTitle, ScrollScreen, SectionHeader, SegmentedControl, SkyHeader } from '../components/ui';
+import { addDays, formatRelativeDay } from '../domain/dateMath';
+import { getDayStatus } from '../domain/forecast';
+import { getDayChips, getHomeWeather, STORM_INCOMING_DAYS } from '../domain/weather';
+import { useTodayStatus } from '../hooks/useTodayStatus';
 import { RootStackParamList } from '../navigation/RootNavigator';
+import { MainTabsParamList } from '../navigation/TabNavigator';
 import { useCycleStore } from '../store/cycleStore';
+import { useLogStore } from '../store/logStore';
+import { spacing } from '../theme';
 
-const APPROACHING_DAYS = 3;
+type HomeNavigation = CompositeNavigationProp<
+  BottomTabNavigationProp<MainTabsParamList, 'Home'>,
+  NativeStackNavigationProp<RootStackParamList>
+>;
 
-type HomeNavigation = NativeStackNavigationProp<RootStackParamList>;
+type Range = '3' | '10';
+const RANGE_OPTIONS: { value: Range; label: string }[] = [
+  { value: '3', label: '3 days' },
+  { value: '10', label: '10 days' },
+];
 
 function pluralDays(count: number): string {
   return count === 1 ? '1 day' : `${count} days`;
@@ -19,136 +37,103 @@ function pluralDays(count: number): string {
 
 export default function HomeScreen() {
   const navigation = useNavigation<HomeNavigation>();
-  const insets = useSafeAreaInsets();
-  const settings = useCycleStore((s) => s.settings);
-  const currentCycle = useCycleStore((s) => s.currentCycle);
-  const history = useCycleStore((s) => s.history);
+  const today = useTodayStatus();
   const confirmPeriodStarted = useCycleStore((s) => s.confirmPeriodStarted);
   const confirmPeriodStopped = useCycleStore((s) => s.confirmPeriodStopped);
+  const todayPageBlank = useLogStore((s) => (today ? !s.logsByDate[today.todayISO] : false));
+  const [range, setRange] = useState<Range>('3');
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
-  if (!settings || !currentCycle) return null;
+  if (!today) return null;
+  const { status, todayISO, settings, currentCycle, history, daily } = today;
 
-  const status = getCycleStatus(settings, currentCycle, history);
-  const todayISO = toISODate(new Date());
-  const cycleDayNumber = daysBetween(currentCycle.periodStartDate, todayISO) + 1;
-
-  const phaseContent =
-    status.kind === 'period'
-      ? getPhaseContent('menstrual')
-      : status.kind === 'cycle'
-        ? getPhaseContent(status.phase)
-        : null; // 'late': the previous season is over, no current one
-
-  const confirmStartedAction = { label: 'It started', onPress: () => confirmPeriodStarted(todayISO) };
+  const startedAction: BannerAction = {
+    title: 'Has a storm started?',
+    hint: 'Confirm it started today. Your seasons and forecast will start over from today.',
+    confirmLabel: 'It started',
+    onConfirm: () => confirmPeriodStarted(todayISO),
+  };
 
   let bannerMessage: string;
-  let bannerAction: { label: string; onPress: () => void };
+  let bannerAction = startedAction;
+  let bannerIcon: IconName = getHomeWeather(status).icon;
 
   if (status.kind === 'period') {
-    bannerMessage = status.overdue
-      ? 'This storm is lasting longer than usual.'
-      : 'Storm under way — take it easy.';
-    bannerAction = { label: 'It stopped', onPress: () => confirmPeriodStopped(todayISO) };
+    bannerMessage = status.overdue ? 'This storm is lasting longer than usual.' : 'Storm under way — take it easy.';
+    bannerIcon = 'cloud-lightning';
+    bannerAction = {
+      title: 'Has the storm passed?',
+      hint: 'Confirm it stopped today, so the forecast learns how long your storms last.',
+      confirmLabel: 'It stopped',
+      onConfirm: () => confirmPeriodStopped(todayISO),
+    };
   } else if (status.kind === 'late') {
     bannerMessage = `Still waiting — ${pluralDays(status.daysLate)} past the usual window.`;
-    bannerAction = confirmStartedAction;
+    bannerIcon = 'cloud';
   } else if (status.daysUntilExpectedPeriod === 0) {
     bannerMessage = 'A storm is expected today.';
-    bannerAction = confirmStartedAction;
-  } else if (status.daysUntilExpectedPeriod <= APPROACHING_DAYS) {
+    bannerIcon = 'cloud-lightning';
+  } else if (status.daysUntilExpectedPeriod <= STORM_INCOMING_DAYS) {
     bannerMessage = `Storm expected in ~${pluralDays(status.daysUntilExpectedPeriod)}.`;
-    bannerAction = confirmStartedAction;
+    bannerIcon = 'cloud-lightning';
   } else {
     // Ordinary day: the authored sky-mood line is the phase-appropriate copy.
-    bannerMessage = phaseContent?.skyMood ?? '';
-    bannerAction = confirmStartedAction;
+    bannerMessage = daily.content.skyMood;
   }
 
-  const phaseTitle = phaseContent
-    ? `${phaseContent.displayName} — ${phaseContent.clinicalName}`
-    : 'Between seasons';
-
-  let phaseDetail: string;
-  if (status.kind === 'period') {
-    phaseDetail = `Storm day ${status.dayOfPeriod}${status.overdue ? ' — lasting longer than usual' : ''}`;
-  } else if (status.kind === 'cycle') {
-    phaseDetail = `Day ${status.dayWithinPhase} of ${status.phaseLengthInDays} in this phase`;
-  } else {
-    phaseDetail = 'The next storm will show up whenever it shows up.';
-  }
-
-  const forecastLine =
-    status.kind === 'cycle'
-      ? status.daysUntilExpectedPeriod === 0
-        ? 'Next storm expected today'
-        : `Next storm expected in ~${pluralDays(status.daysUntilExpectedPeriod)}`
-      : null;
+  const days: DayForecast[] = Array.from({ length: Number(range) }, (_, i) => {
+    const date = addDays(todayISO, i);
+    const dayStatus = i === 0 ? status : getDayStatus(settings, currentCycle, history, date, todayISO).status;
+    return { date, label: formatRelativeDay(date, todayISO), weather: getHomeWeather(dayStatus) };
+  });
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}
+    <ScrollScreen
+      gradient={today.gradient}
+      topPadding={spacing.xl}
+      backdrop={<SkyHeader referenceDay={status.referenceDay} season={today.seasonKey} gradient={today.gradient} />}
     >
+      <View style={styles.headerRow}>
+        <Wordmark />
+        <IconButton
+          icon="notebook"
+          label={todayPageBlank ? "Journal, today's page is still blank" : 'Journal'}
+          marker={todayPageBlank}
+          onPress={() => navigation.navigate('Journal', { date: todayISO })}
+        />
+      </View>
+
+      <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} showDot />
+
       <View style={styles.banner}>
-        <Text style={styles.bannerText}>{bannerMessage}</Text>
-        <Pressable style={styles.bannerAction} onPress={bannerAction.onPress}>
-          <Text style={styles.bannerActionText}>{bannerAction.label}</Text>
-        </Pressable>
+        <AlertBanner icon={bannerIcon} message={bannerMessage} action={bannerAction} />
       </View>
 
-      <SkyIllustration referenceDay={status.referenceDay} />
-
-      <View style={styles.info}>
-        <Text style={styles.cycleDay}>Cycle day {cycleDayNumber}</Text>
-        <Text style={styles.phaseTitle}>{phaseTitle}</Text>
-        <Text style={styles.phaseDetail}>{phaseDetail}</Text>
-        {forecastLine && <Text style={styles.phaseDetail}>{forecastLine}</Text>}
+      <View style={styles.group}>
+        <SectionHeader
+          label={range === '3' ? 'Next 3 Days' : 'Next 10 Days'}
+          right={<SegmentedControl options={RANGE_OPTIONS} value={range} onChange={setRange} />}
+        />
+        <DayForecastList days={days} />
       </View>
 
-      <Pressable
-        style={styles.logButton}
-        onPress={() => navigation.navigate('Journal', { date: todayISO })}
-      >
-        <Text style={styles.logButtonText}>Log today</Text>
-      </Pressable>
-    </ScrollView>
+      <MoodChips chips={getDayChips(status)} />
+
+      <View style={styles.group}>
+        <SectionHeader variant="section" label="Today's forecast" />
+        <PhaseCard
+          seasonName={today.seasonName}
+          phaseLabel={today.phaseLabel}
+          daily={daily}
+          onPress={() => navigation.navigate('Season')}
+        />
+      </View>
+    </ScrollScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { gap: 16, paddingBottom: 24 },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginHorizontal: 24,
-    backgroundColor: '#eef2f6',
-    borderWidth: 1,
-    borderColor: '#d8e0e8',
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-  },
-  bannerText: { flex: 1, fontSize: 14 },
-  bannerAction: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    backgroundColor: '#3a5a78',
-    borderRadius: 8,
-  },
-  bannerActionText: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  info: { gap: 4, marginHorizontal: 24 },
-  cycleDay: { fontSize: 13, color: '#888' },
-  phaseTitle: { fontSize: 20, fontWeight: '600' },
-  phaseDetail: { fontSize: 14, color: '#555' },
-  logButton: {
-    marginHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: '#3a5a78',
-    alignItems: 'center',
-  },
-  logButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  banner: { marginTop: spacing.section }, // lets the sky show between the title and the banner
+  group: { gap: spacing.md },
 });
