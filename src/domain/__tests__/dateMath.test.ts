@@ -1,4 +1,4 @@
-import { addDays, daysBetween, parseISODate, toISODate } from '../dateMath';
+import { addDays, daysBetween, formatFullMonthDay, formatLongDate, parseISODate, toISODate } from '../dateMath';
 
 describe('parseISODate', () => {
   it('parses an ISO date as UTC midnight', () => {
@@ -52,5 +52,17 @@ describe('addDays', () => {
 
   it('returns the same date for an offset of 0', () => {
     expect(addDays('2026-03-05', 0)).toBe('2026-03-05');
+  });
+});
+
+describe('formatLongDate', () => {
+  it('spells out the weekday, month and day', () => {
+    expect(formatLongDate('2025-06-10')).toBe('Tuesday, June 10');
+  });
+});
+
+describe('formatFullMonthDay', () => {
+  it('spells out the month', () => {
+    expect(formatFullMonthDay('2025-06-09')).toBe('June 9');
   });
 });

@@ -25,7 +25,7 @@ export default function RootNavigator() {
             <Stack.Screen
               name="Journal"
               component={JournalScreen}
-              options={{ presentation: 'modal', headerShown: true, title: 'Journal' }}
+              options={{ presentation: 'modal' }}
             />
           </>
         ) : (

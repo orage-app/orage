@@ -29,3 +29,8 @@ export function getDailyPhaseContent(phase: Phase, dayWithinPhase: number, stage
     planTip: getTipForDay(content.plan, dayWithinPhase),
   };
 }
+
+// "Menstrual", "Follicular", … or "Between seasons" once the storm is overdue.
+export function getPhaseLabel(phase: Phase | 'late'): string {
+  return phase === 'late' ? 'Between seasons' : getPhaseContent(phase).clinicalName.replace(/ Phase$/, '');
+}

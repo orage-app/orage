@@ -17,12 +17,22 @@ export interface CycleRecord {
 
 export type FlowIntensity = 'spotting' | 'light' | 'medium' | 'heavy';
 
+// The sky picked on a journal page, with the caption it was shown with.
+export interface JournalSky {
+  referenceDay: number; // illustration reference day
+  variant: number; // index among that day's illustration variants
+  phase: Phase | 'late';
+  weather: string; // e.g. "Storm"
+}
+
 export interface DayLog {
   date: string; // ISO date, primary key
-  flow?: FlowIntensity;
-  mood?: string[];
-  symptoms?: string[];
+  sky?: JournalSky;
+  mood?: string[]; // mood icon ids (src/content/moodIcons.ts), at most 4
   notes?: string;
+  skipped?: boolean; // "I don't feel journaling today"
+  flow?: FlowIntensity; // not collected by the journal yet
+  symptoms?: string[]; // not collected by the journal yet
 }
 
 export type Season = 'winter' | 'spring' | 'summer' | 'autumn';

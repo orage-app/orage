@@ -27,6 +27,15 @@ export const colors = {
   grabber: palette.grabber,
   journalButton: 'rgba(255, 255, 255, 0.55)', // sits on the sky, reads as #e0f4fb
   chipGlow: 'rgba(255, 244, 214, 0.9)', // soft warm halo behind mood chips (#fcf1d7)
+
+  // Journal: a lined notebook page with pencil-like strokes.
+  paper: '#f8fbfe', // page background
+  paperLine: '#eceff2', // ruled lines
+  sketch: '#e5e1da', // hand-drawn outlines: sky frame, empty mood circles, skip button
+  handInk: '#a69797', // handwriting, mood icons, day arrows
+  handInkFaint: 'rgba(166, 151, 151, 0.5)', // handwriting placeholder
+  handAccent: '#5f958d', // "Next step" / "Finish journaling" outline + text
+  scrim: 'rgba(15, 23, 42, 0.25)', // behind the confirm card
 } as const;
 
 // Full-screen background gradients, top -> bottom. Use with expo-linear-gradient.

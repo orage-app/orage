@@ -37,3 +37,17 @@ export function formatWeekdayDay(dateISO: string): string {
   const date = parseISODate(dateISO);
   return `${WEEKDAY_SHORT[date.getUTCDay()]} ${date.getUTCDate()}`;
 }
+
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+// "Tuesday, June 10"
+export function formatLongDate(dateISO: string): string {
+  const date = parseISODate(dateISO);
+  return `${WEEKDAY_NAMES[date.getUTCDay()]}, ${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCDate()}`;
+}
+
+// "June 10"
+export function formatFullMonthDay(dateISO: string): string {
+  const date = parseISODate(dateISO);
+  return `${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCDate()}`;
+}

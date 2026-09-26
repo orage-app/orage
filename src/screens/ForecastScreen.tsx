@@ -5,8 +5,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getEffectiveAverages } from '../domain/cycleStats';
 import { daysBetween, formatMonthDay, formatWeekdayDay, MONTH_NAMES, parseISODate, toISODate } from '../domain/dateMath';
-import { ForecastDay, ForecastPhase, getMonthForecast, getPassedCycles, PassedWindow, PhaseGroup } from '../domain/forecast';
-import { getPhaseContent } from '../domain/phaseContent';
+import { ForecastDay, getMonthForecast, getPassedCycles, PassedWindow, PhaseGroup } from '../domain/forecast';
+import { getPhaseLabel } from '../domain/phaseContent';
 import { WeatherIcon } from '../domain/weather';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
@@ -46,14 +46,10 @@ function monthIndex({ year, month }: MonthKey): number {
   return year * 12 + month;
 }
 
-function phaseName(phase: ForecastPhase): string {
-  return phase === 'late' ? 'Between seasons' : getPhaseContent(phase).clinicalName.replace(/ Phase$/, '');
-}
-
 function groupLabel(group: PhaseGroup): string {
   const [first, last] = group.cycleDayRange;
   const days = first === last ? `Day ${first}` : `Days ${first}–${last}`;
-  return `${phaseName(group.phase)} · ${days}${group.isEstimated ? ' · estimated' : ''}`;
+  return `${getPhaseLabel(group.phase)} · ${days}${group.isEstimated ? ' · estimated' : ''}`;
 }
 
 export default function ForecastScreen() {
@@ -182,7 +178,7 @@ function DayRow({ day, isLast, onPress }: { day: ForecastDay; isLast: boolean; o
         <Text style={typography.body}>{formatWeekdayDay(day.date)}</Text>
         {day.isToday && <View style={styles.todayDot} />}
       </View>
-      <Text style={[typography.body, styles.phaseCell]}>{phaseName(day.phase)}</Text>
+      <Text style={[typography.body, styles.phaseCell]}>{getPhaseLabel(day.phase)}</Text>
       <Text style={styles.iconCell}>{WEATHER_GLYPHS[day.weather.icon]}</Text>
       <Text style={[typography.body, styles.secondaryText, styles.labelCell]}>{day.weather.label}</Text>
     </Pressable>

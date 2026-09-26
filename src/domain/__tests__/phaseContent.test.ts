@@ -1,4 +1,4 @@
-import { getDailyPhaseContent, getPhaseContent } from '../phaseContent';
+import { getDailyPhaseContent, getPhaseContent, getPhaseLabel } from '../phaseContent';
 import { Phase } from '../types';
 
 describe('getPhaseContent', () => {
@@ -37,5 +37,15 @@ describe('getDailyPhaseContent', () => {
     const day1 = getDailyPhaseContent('luteal', 1, 'early');
     const day6 = getDailyPhaseContent('luteal', 6, 'mid');
     expect(day6.eatTip).toEqual(day1.eatTip);
+  });
+});
+
+describe('getPhaseLabel', () => {
+  it('drops the word "Phase" from the clinical name', () => {
+    expect(getPhaseLabel('follicular')).toBe('Follicular');
+  });
+
+  it('names the overdue state without a phase', () => {
+    expect(getPhaseLabel('late')).toBe('Between seasons');
   });
 });

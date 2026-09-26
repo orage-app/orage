@@ -65,3 +65,18 @@ export function getIllustrationForDate(date: string, referenceDay: number): Imag
   const index = getPersistedVariantIndex(date, referenceDay, variants.length);
   return variants[index];
 }
+
+// Index of the variant getIllustrationForDate shows for this date, so it can be saved.
+export function getIllustrationVariantForDate(date: string, referenceDay: number): number {
+  const count = ILLUSTRATIONS[referenceDay]?.length ?? 0;
+  return count > 1 ? getPersistedVariantIndex(date, referenceDay, count) : 0;
+}
+
+// A specific variant, e.g. the sky saved on a journal page. Falls back to the first one.
+export function getIllustration(referenceDay: number, variant: number): ImageSourcePropType {
+  const variants = ILLUSTRATIONS[referenceDay];
+  if (!variants || variants.length === 0) {
+    throw new Error(`No illustration registered for reference day ${referenceDay}`);
+  }
+  return variants[variant] ?? variants[0];
+}

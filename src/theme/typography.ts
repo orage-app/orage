@@ -7,6 +7,9 @@ import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { colors } from './colors';
 
+// Pecita (SIL OFL, pecita.eu): connected handwriting, bundled in assets/fonts.
+const Pecita = require('../../assets/fonts/Pecita.otf');
+
 // Each weight is its own family with custom fonts: pick the family, never set fontWeight
 // (on Android, fontWeight on a custom family silently falls back to the system font).
 export const fontFamilies = {
@@ -15,6 +18,7 @@ export const fontFamilies = {
   sans: 'Inter_400Regular',
   sansMedium: 'Inter_500Medium',
   sansSemiBold: 'Inter_600SemiBold',
+  hand: 'Pecita',
 } as const;
 
 // Passed to useFonts() in App.tsx; keys must match fontFamilies values.
@@ -24,6 +28,7 @@ export const fontAssets = {
   Inter_400Regular,
   Inter_500Medium,
   Inter_600SemiBold,
+  Pecita,
 };
 
 type Role =
@@ -34,7 +39,10 @@ type Role =
   | 'body'
   | 'bodyStrong'
   | 'label'
-  | 'caption';
+  | 'caption'
+  | 'prompt'
+  | 'hand'
+  | 'handButton';
 
 export const typography: Record<Role, TextStyle> = {
   display: { fontFamily: fontFamilies.serif, fontSize: 40, lineHeight: 46, color: colors.textPrimary },
@@ -45,4 +53,8 @@ export const typography: Record<Role, TextStyle> = {
   bodyStrong: { fontFamily: fontFamilies.sansSemiBold, fontSize: 14, lineHeight: 20, color: colors.textPrimary },
   label: { fontFamily: fontFamilies.sansMedium, fontSize: 13, lineHeight: 18, color: colors.textTertiary },
   caption: { fontFamily: fontFamilies.sans, fontSize: 11, lineHeight: 14, color: colors.iconMuted },
+  // Journal
+  prompt: { fontFamily: fontFamilies.serif, fontSize: 17, lineHeight: 24, color: colors.textPrimary },
+  hand: { fontFamily: fontFamilies.hand, fontSize: 22, lineHeight: 34, color: colors.handInk },
+  handButton: { fontFamily: fontFamilies.hand, fontSize: 19, lineHeight: 26, color: colors.handInk },
 };

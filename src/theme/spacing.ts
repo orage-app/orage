@@ -14,6 +14,8 @@ export const radii = {
   card: 20,
   sheet: 24,
   pill: 999,
+  sketch: 14, // hand-drawn frame and sky cards
+  polaroid: 6,
 } as const;
 
 export const sizes = {
@@ -29,6 +31,14 @@ export const sizes = {
   iconLg: 24,
   hairline: 1,
   grabber: { width: 80, height: 4 },
+  // Journal
+  paperLineGap: 40, // distance between ruled lines
+  sketchStroke: 1.5,
+  skyFrame: 165, // empty "Place your sky here" frame
+  polaroid: 186, // width of the chosen-sky polaroid
+  moodSlot: 60, // empty circle a mood goes into
+  moodBubble: 56, // white bubble holding a mood icon
+  moodGlyph: 26,
 } as const;
 
 export const shadows = {
@@ -39,5 +49,13 @@ export const shadows = {
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
+  },
+  // Polaroid and mood bubbles lifting off the journal page.
+  paper: {
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
 } as const;
