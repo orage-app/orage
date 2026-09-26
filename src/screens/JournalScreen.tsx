@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { NavigationAction, RouteProp, useNavigation, usePreventRemove, useRoute } from '@react-navigation/native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { BottomSheetScrollView, BottomSheetTextInput } from '@gorhom/bottom-sheet';
+import { RouteProp, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ConfirmCard from '../components/journal/ConfirmCard';
 import HandButton from '../components/journal/HandButton';
 import { MoodCluster, MoodRow, MoodSlots } from '../components/journal/MoodBubbles';
 import PaperPage from '../components/journal/PaperPage';
 import SkyPolaroid from '../components/journal/SkyPolaroid';
+import { SheetHandle, SheetScreen } from '../components/ui';
 import { formatFullMonthDay, formatLongDate, toISODate } from '../domain/dateMath';
 import { getCycleStatus } from '../domain/cycleStatus';
 import {
@@ -47,7 +49,6 @@ function hasDraft(draft: JournalDraft): boolean {
 
 export default function JournalScreen() {
   const route = useRoute<JournalRouteProp>();
-  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const todayISO = toISODate(new Date());
   const logsByDate = useLogStore((s) => s.logsByDate);
@@ -67,19 +68,13 @@ export default function JournalScreen() {
   // Today without a page is written; every other open day already has one.
   const mode = log ? 'read' : 'write';
   const neighbours = getNeighbourJournalDays(getJournalDays(Object.keys(logsByDate), todayISO), date);
-  const close = () => navigation.goBack();
-
-  // Nothing is saved until "Finish journaling", so leaving mid-page (Close, back, swipe) asks first.
-  const pendingLeave = useRef<NavigationAction | null>(null);
-  usePreventRemove(mode === 'write' && hasDraft(draft), ({ data }) => {
-    pendingLeave.current = data.action;
-    setConfirming('leave');
-  });
+  const sheet = useRef<SheetHandle>(null);
+  const close = () => sheet.current?.close();
 
   const confirm = () => {
     if (confirming === 'leave') {
       setConfirming(null);
-      if (pendingLeave.current) navigation.dispatch(pendingLeave.current);
+      sheet.current?.forceClose();
       return;
     }
     setLog(confirming === 'skip' ? buildSkippedLog(date) : buildDayLog(date, draft));
@@ -87,54 +82,59 @@ export default function JournalScreen() {
   };
 
   return (
-    <PaperPage>
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: insets.bottom + spacing.section },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
-        {mode === 'write' && step !== 'intro' ? (
-          <View style={styles.navRow}>
-            <TextLink label="← Back" onPress={() => goToStep(-1)} />
-            <TextLink label="Close" onPress={close} />
-          </View>
-        ) : (
-          <DayNav {...neighbours} onChange={setDate} onClose={close} />
-        )}
+    // Nothing is saved until "Finish journaling", so leaving mid-page (Close, back, drag) asks first.
+    <SheetScreen
+      ref={sheet}
+      snapPoints={['94%']}
+      backgroundColor={colors.paper}
+      canClose={!(mode === 'write' && hasDraft(draft))}
+      onBlockedClose={() => setConfirming('leave')}
+    >
+      <PaperPage>
+        <BottomSheetScrollView
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}
+          keyboardShouldPersistTaps="handled"
+        >
+          {mode === 'write' && step !== 'intro' ? (
+            <View style={styles.navRow}>
+              <TextLink label="← Back" onPress={() => goToStep(-1)} />
+              <TextLink label="Close" onPress={close} />
+            </View>
+          ) : (
+            <DayNav {...neighbours} onChange={setDate} onClose={close} />
+          )}
 
-        <Text style={[typography.cardTitle, styles.date]}>{formatLongDate(date)}</Text>
+          <Text style={[typography.cardTitle, styles.date]}>{formatLongDate(date)}</Text>
 
-        {mode === 'write' && (
-          <WritePage
-            step={step}
-            draft={draft}
-            todayISO={todayISO}
-            onDraftChange={setDraft}
-            onNext={() => goToStep(1)}
-            onFinish={() => setConfirming('save')}
-            onSkip={() => setConfirming('skip')}
-          />
-        )}
-        {log && <ReadPage log={log} />}
+          {mode === 'write' && (
+            <WritePage
+              step={step}
+              draft={draft}
+              todayISO={todayISO}
+              onDraftChange={setDraft}
+              onNext={() => goToStep(1)}
+              onFinish={() => setConfirming('save')}
+              onSkip={() => setConfirming('skip')}
+            />
+          )}
+          {log && <ReadPage log={log} />}
 
-        {mode === 'read' && (
-          <View style={styles.footer}>
-            <HandButton label="Close" tone="quiet" onPress={close} />
-          </View>
-        )}
-      </ScrollView>
+          {mode === 'read' && (
+            <View style={styles.footer}>
+              <HandButton label="Close" tone="quiet" onPress={close} />
+            </View>
+          )}
+        </BottomSheetScrollView>
 
-      <ConfirmCard
-        visible={confirming !== null}
-        message={confirming ? CONFIRM_COPY[confirming].message : ''}
-        confirmLabel={confirming ? CONFIRM_COPY[confirming].confirmLabel : ''}
-        onConfirm={confirm}
-        onCancel={() => setConfirming(null)}
-      />
-    </PaperPage>
+        <ConfirmCard
+          visible={confirming !== null}
+          message={confirming ? CONFIRM_COPY[confirming].message : ''}
+          confirmLabel={confirming ? CONFIRM_COPY[confirming].confirmLabel : ''}
+          onConfirm={confirm}
+          onCancel={() => setConfirming(null)}
+        />
+      </PaperPage>
+    </SheetScreen>
   );
 }
 
@@ -220,7 +220,7 @@ function WritePage({ step, draft, todayISO, onDraftChange, onNext, onFinish, onS
           {draft.mood.length > 0 && <MoodRow moods={draft.mood} />}
           <Text style={[typography.prompt, styles.prompt]}>Write something about today:</Text>
           <Text style={[typography.body, styles.hint]}>Optional - write as much or as little as you want.</Text>
-          <TextInput
+          <BottomSheetTextInput
             style={[typography.hand, styles.noteInput]}
             value={draft.notes}
             onChangeText={(notes) => onDraftChange({ ...draft, notes })}
@@ -331,7 +331,7 @@ function ReadPage({ log }: { log: DayLog }) {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: sizes.screenGutter, paddingTop: spacing.xxl, flexGrow: 1 },
+  content: { paddingHorizontal: sizes.screenGutter, paddingTop: spacing.sm, flexGrow: 1 },
   navRow: { flexDirection: 'row', justifyContent: 'space-between', minHeight: sizes.paperLineGap },
   date: { textAlign: 'center', marginTop: spacing.sm, marginBottom: spacing.xxl },
   prompt: { marginTop: spacing.section, marginBottom: spacing.md },

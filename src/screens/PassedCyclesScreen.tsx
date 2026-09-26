@@ -1,13 +1,14 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CurrentCycleRow, PassedCycleRow } from '../components/cycles/CycleRow';
-import { Card, Divider, EmptyState } from '../components/ui';
+import { Card, Divider, EmptyState, SheetScreen } from '../components/ui';
 import { toISODate } from '../domain/dateMath';
 import { getCurrentCycleSummary, getPassedCycles } from '../domain/forecast';
 import { useCycleStore } from '../store/cycleStore';
 import { colors, sizes, spacing, typography } from '../theme';
 
-// Native bottom sheet from Home's "See all": every cycle, newest first.
+// Bottom sheet from Home's "See all": every cycle, newest first. Opens at about half height.
 export default function PassedCyclesScreen() {
   const insets = useSafeAreaInsets();
   const settings = useCycleStore((s) => s.settings);
@@ -18,11 +19,8 @@ export default function PassedCyclesScreen() {
   const passed = getPassedCycles(settings, currentCycle, history);
 
   return (
-    <View style={styles.sheet}>
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}
-        nestedScrollEnabled
-      >
+    <SheetScreen snapPoints={['55%', '94%']}>
+      <BottomSheetScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
         <Text style={[typography.label, styles.title]} accessibilityRole="header">
           Passed cycles
         </Text>
@@ -39,14 +37,13 @@ export default function PassedCyclesScreen() {
         {passed.length > 0 && (
           <Text style={[typography.label, styles.note]}>Sunny peak dates are estimated from each cycle's length.</Text>
         )}
-      </ScrollView>
-    </View>
+      </BottomSheetScrollView>
+    </SheetScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1, backgroundColor: colors.sheetTint },
-  content: { gap: spacing.md, paddingHorizontal: sizes.screenGutter, paddingTop: spacing.xxl + spacing.sm },
+  content: { gap: spacing.md, paddingHorizontal: sizes.screenGutter, paddingTop: spacing.sm },
   title: { fontSize: typography.body.fontSize },
   note: { textAlign: 'center', paddingHorizontal: spacing.lg },
 });

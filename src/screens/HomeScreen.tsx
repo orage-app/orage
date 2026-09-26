@@ -97,7 +97,7 @@ export default function HomeScreen() {
         />
       </View>
 
-      <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} />
+      <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} showDot />
 
       <View style={styles.banner}>
         <AlertBanner icon={bannerIcon} message={bannerMessage} action={bannerAction} />

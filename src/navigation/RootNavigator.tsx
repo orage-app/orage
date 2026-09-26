@@ -5,7 +5,7 @@ import OnboardingScreen from '../screens/onboarding/OnboardingScreen';
 import JournalScreen from '../screens/JournalScreen';
 import PassedCyclesScreen from '../screens/PassedCyclesScreen';
 import TabNavigator from './TabNavigator';
-import { radii } from '../theme';
+import { NativeStackNavigationOptions } from '@react-navigation/native-stack';
 
 export type RootStackParamList = {
   Onboarding: undefined;
@@ -16,6 +16,14 @@ export type RootStackParamList = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+// Routes drawn as a bottom sheet (SheetScreen) over the current screen: the route itself is
+// transparent and doesn't animate; the sheet slides up and down on its own.
+const SHEET_ROUTE: NativeStackNavigationOptions = {
+  presentation: 'transparentModal',
+  animation: 'none',
+  contentStyle: { backgroundColor: 'transparent' },
+};
+
 export default function RootNavigator() {
   const hasOnboarded = useCycleStore((state) => state.currentCycle !== null);
 
@@ -25,27 +33,8 @@ export default function RootNavigator() {
         {hasOnboarded ? (
           <>
             <Stack.Screen name="MainTabs" component={TabNavigator} />
-            <Stack.Screen
-              name="Journal"
-              component={JournalScreen}
-              options={{
-                // Native bottom sheet: drag it down to dismiss, like any mobile sheet.
-                presentation: 'formSheet',
-                sheetAllowedDetents: [0.94],
-                sheetCornerRadius: radii.sheet,
-              }}
-            />
-            <Stack.Screen
-              name="PassedCycles"
-              component={PassedCyclesScreen}
-              options={{
-                // Opens at about half height over Home, drag up for the full history.
-                presentation: 'formSheet',
-                sheetAllowedDetents: [0.55, 0.94],
-                sheetGrabberVisible: true,
-                sheetCornerRadius: radii.sheet,
-              }}
-            />
+            <Stack.Screen name="Journal" component={JournalScreen} options={SHEET_ROUTE} />
+            <Stack.Screen name="PassedCycles" component={PassedCyclesScreen} options={SHEET_ROUTE} />
           </>
         ) : (
           <Stack.Screen name="Onboarding" component={OnboardingScreen} />
