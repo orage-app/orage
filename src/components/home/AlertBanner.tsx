@@ -1,33 +1,21 @@
-import { useRef } from 'react';
+import { ReactNode, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { colors, radii, sizes, spacing, typography } from '../../theme';
 import Icon, { IconName } from '../Icon';
-import { Button, haptics, PressableScale, SheetModal } from '../ui';
-
-export interface BannerAction {
-  title: string; // sheet heading, e.g. "Has a storm started?"
-  hint: string;
-  confirmLabel: string; // "It started"
-  onConfirm: () => void;
-}
+import { PressableScale, SheetModal } from '../ui';
 
 interface AlertBannerProps {
   icon: IconName;
   message: string;
-  action: BannerAction;
+  // The "Update" sheet's content (StormSheet); close() dismisses the sheet.
+  renderSheet: (close: () => void) => ReactNode;
 }
 
 // Rounded pill under the season title: today's sky news, with "Update ›" opening a small sheet
 // that confirms a storm started or stopped (a tap on the banner alone never changes anything).
-export default function AlertBanner({ icon, message, action }: AlertBannerProps) {
+export default function AlertBanner({ icon, message, renderSheet }: AlertBannerProps) {
   const sheetRef = useRef<BottomSheetModal>(null);
-
-  const confirm = () => {
-    haptics.success();
-    action.onConfirm();
-    sheetRef.current?.dismiss();
-  };
 
   return (
     <>
@@ -49,14 +37,7 @@ export default function AlertBanner({ icon, message, action }: AlertBannerProps)
         </View>
       </PressableScale>
 
-      <SheetModal sheetRef={sheetRef}>
-        <View style={styles.sheetText}>
-          <Text style={typography.cardTitle}>{action.title}</Text>
-          <Text style={[typography.body, styles.hint]}>{action.hint}</Text>
-        </View>
-        <Button label={action.confirmLabel} onPress={confirm} />
-        <Button variant="link" label="Not now" onPress={() => sheetRef.current?.dismiss()} />
-      </SheetModal>
+      <SheetModal sheetRef={sheetRef}>{renderSheet(() => sheetRef.current?.dismiss())}</SheetModal>
     </>
   );
 }
@@ -75,6 +56,4 @@ const styles = StyleSheet.create({
   message: { flex: 1 },
   action: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs / 2 },
   actionText: { fontFamily: typography.label.fontFamily, color: colors.textSecondary },
-  sheetText: { gap: spacing.sm },
-  hint: { color: colors.textSecondary },
 });

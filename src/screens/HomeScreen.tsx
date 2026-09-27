@@ -4,10 +4,11 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Wordmark from '../components/brand/Wordmark';
 import { IconName } from '../components/Icon';
-import AlertBanner, { BannerAction } from '../components/home/AlertBanner';
+import AlertBanner from '../components/home/AlertBanner';
 import DayTiles, { DayForecast } from '../components/home/DayTiles';
 import PassedCyclesCard from '../components/home/PassedCyclesCard';
 import PhaseCard from '../components/home/PhaseCard';
+import StormSheet from '../components/home/StormSheet';
 import { IconButton, ScreenTitle, ScrollScreen, SectionHeader, SkyHeader } from '../components/ui';
 import { addDays, formatRelativeDay } from '../domain/dateMath';
 import { getCurrentCycleSummary, getDayStatus, getPassedCycles } from '../domain/forecast';
@@ -15,7 +16,6 @@ import { getHomeWeather, STORM_INCOMING_DAYS } from '../domain/weather';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { MainTabsParamList } from '../navigation/TabNavigator';
-import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
 import { spacing } from '../theme';
 
@@ -33,34 +33,18 @@ function pluralDays(count: number): string {
 export default function HomeScreen() {
   const navigation = useNavigation<HomeNavigation>();
   const today = useTodayStatus();
-  const confirmPeriodStarted = useCycleStore((s) => s.confirmPeriodStarted);
-  const confirmPeriodStopped = useCycleStore((s) => s.confirmPeriodStopped);
   const todayPageBlank = useLogStore((s) => (today ? !s.logsByDate[today.todayISO] : false));
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
   if (!today) return null;
   const { status, todayISO, settings, currentCycle, history, daily } = today;
 
-  const startedAction: BannerAction = {
-    title: 'Has a storm started?',
-    hint: 'Confirm it started today. Your seasons and forecast will start over from today.',
-    confirmLabel: 'It started',
-    onConfirm: () => confirmPeriodStarted(todayISO),
-  };
-
   let bannerMessage: string;
-  let bannerAction = startedAction;
   let bannerIcon: IconName = getHomeWeather(status).icon;
 
   if (status.kind === 'period') {
     bannerMessage = status.overdue ? 'This storm is lasting longer than usual.' : 'Storm under way — take it easy.';
     bannerIcon = 'cloud-lightning';
-    bannerAction = {
-      title: 'Has the storm passed?',
-      hint: 'Confirm it stopped today, so the forecast learns how long your storms last.',
-      confirmLabel: 'It stopped',
-      onConfirm: () => confirmPeriodStopped(todayISO),
-    };
   } else if (status.kind === 'late') {
     bannerMessage = `Still waiting — ${pluralDays(status.daysLate)} past the usual window.`;
     bannerIcon = 'cloud';
@@ -100,7 +84,11 @@ export default function HomeScreen() {
       <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} showDot />
 
       <View style={styles.banner}>
-        <AlertBanner icon={bannerIcon} message={bannerMessage} action={bannerAction} />
+        <AlertBanner
+          icon={bannerIcon}
+          message={bannerMessage}
+          renderSheet={(close) => <StormSheet currentCycle={currentCycle} todayISO={todayISO} onClose={close} />}
+        />
       </View>
 
       <DayTiles days={days} />

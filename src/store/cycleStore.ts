@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { CycleLog, endStorm, reopenStorm, repairCycleLog, startStorm, StormResult } from '../domain/stormLog';
 import { CurrentCycle, CycleRecord, CycleSettings } from '../domain/types';
 import { getJSON, removeKey, setJSON } from './storage';
 
@@ -12,60 +13,76 @@ interface CycleStore {
   history: CycleRecord[];
   completeOnboarding: (settings: CycleSettings, currentCycle: CurrentCycle) => void;
   setSettings: (settings: CycleSettings) => void;
-  confirmPeriodStarted: (date: string) => void;
+  // Storm log changes follow the rules in domain/stormLog; each returns false if it was refused.
+  confirmPeriodStarted: (date: string, todayISO: string) => boolean;
+  confirmPeriodStopped: (date: string, todayISO: string) => boolean;
+  reopenStorm: () => boolean; // "It wasn't over"
   setCurrentPeriodStart: (date: string) => void; // correct the current storm's start (Settings)
-  confirmPeriodStopped: (date: string) => void;
   clearAll: () => void;
 }
 
-export const useCycleStore = create<CycleStore>((set, get) => ({
-  settings: getJSON<CycleSettings>(SETTINGS_KEY) ?? null,
-  currentCycle: getJSON<CurrentCycle>(CURRENT_CYCLE_KEY) ?? null,
-  history: getJSON<CycleRecord[]>(HISTORY_KEY) ?? [],
+// Reads the saved cycles, repairing logs saved before the storm rules existed (e.g. several
+// cycles starting on the same day), and writes the repair back so it runs once.
+function loadCycleLog(): { currentCycle: CurrentCycle | null; history: CycleRecord[] } {
+  const currentCycle = getJSON<CurrentCycle>(CURRENT_CYCLE_KEY) ?? null;
+  const history = getJSON<CycleRecord[]>(HISTORY_KEY) ?? [];
+  if (!currentCycle) return { currentCycle, history };
 
-  completeOnboarding: (settings, currentCycle) => {
-    setJSON(SETTINGS_KEY, settings);
-    setJSON(CURRENT_CYCLE_KEY, currentCycle);
-    set({ settings, currentCycle });
-  },
+  const saved: CycleLog = { currentCycle, history };
+  const repaired = repairCycleLog(saved);
+  if (repaired !== saved) {
+    setJSON(HISTORY_KEY, repaired.history);
+    setJSON(CURRENT_CYCLE_KEY, repaired.currentCycle);
+  }
+  return repaired;
+}
 
-  setSettings: (settings) => {
-    setJSON(SETTINGS_KEY, settings);
-    set({ settings });
-  },
-
-  confirmPeriodStarted: (date) => {
+export const useCycleStore = create<CycleStore>((set, get) => {
+  const applyStormChange = (change: (log: CycleLog) => StormResult): boolean => {
     const { currentCycle, history } = get();
-    const nextHistory = currentCycle ? [...history, currentCycle as CycleRecord] : history;
-    const nextCurrentCycle: CurrentCycle = { periodStartDate: date };
+    if (!currentCycle) return false;
+    const result = change({ currentCycle, history });
+    if (!result.ok) return false;
 
-    setJSON(HISTORY_KEY, nextHistory);
-    setJSON(CURRENT_CYCLE_KEY, nextCurrentCycle);
-    set({ history: nextHistory, currentCycle: nextCurrentCycle });
-  },
+    setJSON(HISTORY_KEY, result.log.history);
+    setJSON(CURRENT_CYCLE_KEY, result.log.currentCycle);
+    set(result.log);
+    return true;
+  };
 
-  setCurrentPeriodStart: (date) => {
-    const { currentCycle } = get();
-    if (!currentCycle) return;
-    const nextCurrentCycle: CurrentCycle = { ...currentCycle, periodStartDate: date };
+  return {
+    settings: getJSON<CycleSettings>(SETTINGS_KEY) ?? null,
+    ...loadCycleLog(),
 
-    setJSON(CURRENT_CYCLE_KEY, nextCurrentCycle);
-    set({ currentCycle: nextCurrentCycle });
-  },
+    completeOnboarding: (settings, currentCycle) => {
+      setJSON(SETTINGS_KEY, settings);
+      setJSON(CURRENT_CYCLE_KEY, currentCycle);
+      set({ settings, currentCycle });
+    },
 
-  confirmPeriodStopped: (date) => {
-    const { currentCycle } = get();
-    if (!currentCycle) return;
-    const nextCurrentCycle: CurrentCycle = { ...currentCycle, periodEndDate: date };
+    setSettings: (settings) => {
+      setJSON(SETTINGS_KEY, settings);
+      set({ settings });
+    },
 
-    setJSON(CURRENT_CYCLE_KEY, nextCurrentCycle);
-    set({ currentCycle: nextCurrentCycle });
-  },
+    confirmPeriodStarted: (date, todayISO) => applyStormChange((log) => startStorm(log, date, todayISO)),
+    confirmPeriodStopped: (date, todayISO) => applyStormChange((log) => endStorm(log, date, todayISO)),
+    reopenStorm: () => applyStormChange(reopenStorm),
 
-  clearAll: () => {
-    removeKey(SETTINGS_KEY);
-    removeKey(CURRENT_CYCLE_KEY);
-    removeKey(HISTORY_KEY);
-    set({ settings: null, currentCycle: null, history: [] });
-  },
-}));
+    setCurrentPeriodStart: (date) => {
+      const { currentCycle } = get();
+      if (!currentCycle) return;
+      const nextCurrentCycle: CurrentCycle = { ...currentCycle, periodStartDate: date };
+
+      setJSON(CURRENT_CYCLE_KEY, nextCurrentCycle);
+      set({ currentCycle: nextCurrentCycle });
+    },
+
+    clearAll: () => {
+      removeKey(SETTINGS_KEY);
+      removeKey(CURRENT_CYCLE_KEY);
+      removeKey(HISTORY_KEY);
+      set({ settings: null, currentCycle: null, history: [] });
+    },
+  };
+});

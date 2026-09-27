@@ -3,11 +3,14 @@ import { daysBetween } from './dateMath';
 
 export const MIN_CYCLES_FOR_STATS = 3;
 
+// Gaps between consecutive starts. A gap of 0 days or less can't be a real cycle (the storm
+// rules in stormLog.ts prevent it), so it's skipped rather than dragging the average down.
 export function getCycleLengths(history: CycleRecord[], currentPeriodStartDate: string): number[] {
   const starts = [...history.map((c) => c.periodStartDate), currentPeriodStartDate];
   const lengths: number[] = [];
   for (let i = 0; i < starts.length - 1; i++) {
-    lengths.push(daysBetween(starts[i], starts[i + 1]));
+    const length = daysBetween(starts[i], starts[i + 1]);
+    if (length > 0) lengths.push(length);
   }
   return lengths;
 }
@@ -15,7 +18,8 @@ export function getCycleLengths(history: CycleRecord[], currentPeriodStartDate: 
 export function getPeriodLengths(history: CycleRecord[]): number[] {
   return history
     .filter((record): record is CycleRecord & { periodEndDate: string } => Boolean(record.periodEndDate))
-    .map((record) => daysBetween(record.periodStartDate, record.periodEndDate) + 1);
+    .map((record) => daysBetween(record.periodStartDate, record.periodEndDate) + 1)
+    .filter((length) => length > 0);
 }
 
 export interface LengthStats {
