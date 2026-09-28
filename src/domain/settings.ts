@@ -47,6 +47,7 @@ export interface OrageExport {
   currentCycle: CurrentCycle | null;
   history: CycleRecord[];
   journal: DayLog[];
+  lightRainDays: string[]; // days marked "Light rain" (not a storm)
 }
 
 export function buildExport(
@@ -54,8 +55,9 @@ export function buildExport(
   currentCycle: CurrentCycle | null,
   history: CycleRecord[],
   logsByDate: Record<string, DayLog>,
-  exportedAt: string
+  exportedAt: string,
+  lightRainDays: string[] = []
 ): OrageExport {
   const journal = Object.values(logsByDate).sort((a, b) => a.date.localeCompare(b.date));
-  return { app: 'orage', formatVersion: 1, exportedAt, settings, currentCycle, history, journal };
+  return { app: 'orage', formatVersion: 1, exportedAt, settings, currentCycle, history, journal, lightRainDays };
 }

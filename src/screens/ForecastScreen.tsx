@@ -49,6 +49,7 @@ export default function ForecastScreen() {
   const currentCycle = useCycleStore((s) => s.currentCycle);
   const history = useCycleStore((s) => s.history);
   const logsByDate = useLogStore((s) => s.logsByDate);
+  const lightRainDays = useLogStore((s) => s.lightRainDays);
 
   const todayISO = getTodayISO();
   const thisMonth = monthOf(todayISO);
@@ -71,7 +72,7 @@ export default function ForecastScreen() {
 
   const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
   const cycleDayNumber = daysBetween(currentCycle.periodStartDate, todayISO) + 1;
-  const groups = getMonthForecast(settings, currentCycle, history, shownMonth.year, shownMonth.month, todayISO);
+  const groups = getMonthForecast(settings, currentCycle, history, shownMonth.year, shownMonth.month, todayISO, lightRainDays);
 
   // Months before the first recorded cycle show cycles estimated from the averages.
   const firstRecordedMonth = monthOf(history[0]?.periodStartDate ?? currentCycle.periodStartDate);

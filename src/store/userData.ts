@@ -12,8 +12,8 @@ export function clearAllData(): void {
 
 export function exportAllData(): Promise<void> {
   const { settings, currentCycle, history } = useCycleStore.getState();
-  const { logsByDate } = useLogStore.getState();
+  const { logsByDate, lightRainDays } = useLogStore.getState();
   const now = new Date();
-  const data = buildExport(settings, currentCycle, history, logsByDate, now.toISOString());
+  const data = buildExport(settings, currentCycle, history, logsByDate, now.toISOString(), lightRainDays);
   return shareExport(data, `orage-export-${toLocalISODate(now)}.json`);
 }

@@ -56,12 +56,14 @@ describe('buildExport', () => {
       { periodStartDate: '2026-09-10' },
       [{ periodStartDate: '2026-08-12', periodEndDate: '2026-08-16' }],
       { '2026-09-25': { date: '2026-09-25', notes: 'b' }, '2026-09-20': { date: '2026-09-20', skipped: true } },
-      '2026-09-26T08:00:00.000Z'
+      '2026-09-26T08:00:00.000Z',
+      ['2026-09-22']
     );
     expect(data.app).toBe('orage');
     expect(data.formatVersion).toBe(1);
     expect(data.exportedAt).toBe('2026-09-26T08:00:00.000Z');
     expect(data.journal.map((log) => log.date)).toEqual(['2026-09-20', '2026-09-25']);
     expect(data.history).toHaveLength(1);
+    expect(data.lightRainDays).toEqual(['2026-09-22']);
   });
 });

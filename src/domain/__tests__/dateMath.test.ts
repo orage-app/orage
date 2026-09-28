@@ -4,6 +4,7 @@ import {
   formatFullMonthDay,
   formatLongDate,
   formatRelativeDay,
+  getMonthWeeks,
   getTodayISO,
   parseISODate,
   toISODate,
@@ -100,5 +101,20 @@ describe('formatRelativeDay', () => {
     ['2025-06-19', 'Thu 19'],
   ])('%s → %s', (date, label) => {
     expect(formatRelativeDay(date, '2025-06-10')).toBe(label);
+  });
+});
+
+describe('getMonthWeeks', () => {
+  it('lays a month out in Monday-first weeks', () => {
+    // September 2026 starts on a Tuesday and has 30 days.
+    const weeks = getMonthWeeks(2026, 9);
+    expect(weeks).toHaveLength(5);
+    expect(weeks[0]).toEqual([null, '2026-09-01', '2026-09-02', '2026-09-03', '2026-09-04', '2026-09-05', '2026-09-06']);
+    expect(weeks[4]).toEqual(['2026-09-28', '2026-09-29', '2026-09-30', null, null, null, null]);
+  });
+
+  it('handles a month starting on a Monday and leap Februaries', () => {
+    expect(getMonthWeeks(2026, 6)[0][0]).toBe('2026-06-01');
+    expect(getMonthWeeks(2028, 2).flat().filter(Boolean)).toHaveLength(29);
   });
 });

@@ -1,23 +1,17 @@
 import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
-import DateTimePicker, { DateTimePickerAndroid, DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { daysBetween, formatFullMonthDay, formatWeekdayDay, toLocalISODate } from '../../domain/dateMath';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { daysBetween, formatFullMonthDay, formatWeekdayDay } from '../../domain/dateMath';
 import { DateBounds } from '../../domain/settings';
 import { getRecentDays } from '../../domain/stormLog';
 import { sizes, spacing } from '../../theme';
 import { Chip, haptics, PressableScale } from '../ui';
+import StormCalendar from './StormCalendar';
 
 interface StormDayPickerProps {
   bounds: DateBounds; // only these days can be picked
   todayISO: string;
   value: string;
   onChange: (dateISO: string) => void;
-}
-
-// The picker works in local calendar days; the app's ISO dates are plain calendar days too.
-function toPickerDate(dateISO: string): Date {
-  const [year, month, day] = dateISO.split('-').map(Number);
-  return new Date(year, month - 1, day, 12);
 }
 
 function dayLabel(dateISO: string, todayISO: string): string {
@@ -27,10 +21,10 @@ function dayLabel(dateISO: string, todayISO: string): string {
   return formatWeekdayDay(dateISO);
 }
 
-// Update sheet: a row of the recent days a storm can be set to, plus "Other date…" for older
-// ones (native calendar; not on web).
+// Update sheet: a row of the recent days a storm can be set to, plus "Other date…" opening a
+// month calendar for older ones (the same Orage calendar on every platform).
 export default function StormDayPicker({ bounds, todayISO, value, onChange }: StormDayPickerProps) {
-  const [showIOSCalendar, setShowIOSCalendar] = useState(false);
+  const [showCalendar, setShowCalendar] = useState(false);
   const recent = getRecentDays(bounds);
   const olderPossible = !bounds.min || bounds.min < recent[recent.length - 1];
   const otherPicked = !recent.includes(value);
@@ -39,25 +33,6 @@ export default function StormDayPicker({ bounds, todayISO, value, onChange }: St
     if (dateISO === value) return;
     haptics.select();
     onChange(dateISO);
-  };
-
-  const pickerProps = {
-    value: toPickerDate(value),
-    mode: 'date' as const,
-    minimumDate: bounds.min ? toPickerDate(bounds.min) : undefined,
-    maximumDate: toPickerDate(bounds.max),
-  };
-
-  const onCalendarChange = (event: DateTimePickerEvent, date?: Date) => {
-    if (event.type === 'set' && date) pick(toLocalISODate(date));
-  };
-
-  const openCalendar = () => {
-    if (Platform.OS === 'android') {
-      DateTimePickerAndroid.open({ ...pickerProps, onChange: onCalendarChange });
-    } else {
-      setShowIOSCalendar((shown) => !shown);
-    }
   };
 
   return (
@@ -78,9 +53,9 @@ export default function StormDayPicker({ bounds, todayISO, value, onChange }: St
             <Chip label={dayLabel(dateISO, todayISO)} selected={dateISO === value} />
           </PressableScale>
         ))}
-        {Platform.OS !== 'web' && olderPossible && (
+        {olderPossible && (
           <PressableScale
-            onPress={openCalendar}
+            onPress={() => setShowCalendar((shown) => !shown)}
             accessibilityRole="button"
             accessibilityLabel={otherPicked ? `${formatFullMonthDay(value)}, pick another date` : 'Pick another date'}
           >
@@ -92,8 +67,16 @@ export default function StormDayPicker({ bounds, todayISO, value, onChange }: St
           </PressableScale>
         )}
       </ScrollView>
-      {Platform.OS === 'ios' && showIOSCalendar && (
-        <DateTimePicker {...pickerProps} display="inline" onChange={onCalendarChange} />
+      {showCalendar && (
+        <StormCalendar
+          bounds={bounds}
+          todayISO={todayISO}
+          value={value}
+          onChange={(dateISO) => {
+            pick(dateISO);
+            setShowCalendar(false);
+          }}
+        />
       )}
     </View>
   );

@@ -2,7 +2,7 @@ import { CurrentCycle, CycleRecord, CycleSettings, Phase } from './types';
 import { addDays, daysBetween, getTodayISO, toISODate } from './dateMath';
 import { getEffectiveAverages } from './cycleStats';
 import { CycleAverages, CycleStatus, getStatusForCycleDay } from './cycleStatus';
-import { DayWeather, getDayWeather } from './weather';
+import { DayWeather, getDayWeather, withLightRain } from './weather';
 
 export type ForecastPhase = Phase | 'late';
 
@@ -144,14 +144,15 @@ export interface PhaseGroup {
 }
 
 // One group per run of consecutive days sharing a phase within the same cycle.
-// month is 1-12.
+// month is 1-12. Days in lightRainDays read "Light rain" (storm days excepted).
 export function getMonthForecast(
   settings: CycleSettings,
   currentCycle: CurrentCycle,
   history: CycleRecord[],
   year: number,
   month: number,
-  todayISO: string = getTodayISO()
+  todayISO: string = getTodayISO(),
+  lightRainDays: string[] = []
 ): PhaseGroup[] {
   const groups: PhaseGroup[] = [];
   let lastCycleStart: string | null = null;
@@ -166,7 +167,7 @@ export function getMonthForecast(
     const day: ForecastDay = {
       date,
       phase,
-      weather: getDayWeather(dayStatus.status),
+      weather: withLightRain(getDayWeather(dayStatus.status), dayStatus.status, lightRainDays.includes(date)),
       isToday: date === todayISO,
     };
 

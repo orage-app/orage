@@ -3,6 +3,9 @@ import { DayLog } from '../domain/types';
 import { getJSON, setJSON } from './storage';
 
 const DAY_LOGS_KEY = 'dayLogs';
+// Days marked "Light rain" on Home's Update sheet. Kept apart from day logs: a day log is a
+// journal page, and this mark must not open, lock or be overwritten by one.
+const LIGHT_RAIN_KEY = 'lightRainDays';
 
 type DayLogsByDate = Record<string, DayLog>;
 
@@ -13,6 +16,8 @@ interface LogStore {
   clearLog: (date: string) => void;
   addLogs: (logs: DayLog[]) => void;
   clearAllLogs: () => void;
+  lightRainDays: string[];
+  setLightRain: (date: string, on: boolean) => void;
 }
 
 export const useLogStore = create<LogStore>((set, get) => ({
@@ -37,6 +42,14 @@ export const useLogStore = create<LogStore>((set, get) => ({
   },
   clearAllLogs: () => {
     setJSON(DAY_LOGS_KEY, {});
-    set({ logsByDate: {} });
+    setJSON(LIGHT_RAIN_KEY, []);
+    set({ logsByDate: {}, lightRainDays: [] });
+  },
+  lightRainDays: getJSON<string[]>(LIGHT_RAIN_KEY) ?? [],
+  setLightRain: (date, on) => {
+    const others = get().lightRainDays.filter((d) => d !== date);
+    const next = on ? [...others, date].sort() : others;
+    setJSON(LIGHT_RAIN_KEY, next);
+    set({ lightRainDays: next });
   },
 }));

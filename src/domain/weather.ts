@@ -64,3 +64,11 @@ export function getHomeWeather(status: CycleStatus): DayWeather {
   const { icon, homeLabel } = WEATHER[getWeatherKey(status)];
   return { icon, label: homeLabel };
 }
+
+// A day marked "Light rain" on Home's Update sheet: a little rain, not a storm. Storm days keep
+// their own weather; the mark never changes the cycle.
+export const LIGHT_RAIN: DayWeather = { icon: 'cloud-drizzle', label: 'Light rain' };
+
+export function withLightRain(weather: DayWeather, status: CycleStatus, isLightRain: boolean): DayWeather {
+  return isLightRain && status.kind !== 'period' ? LIGHT_RAIN : weather;
+}

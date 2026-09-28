@@ -71,3 +71,17 @@ export function formatFullMonthDay(dateISO: string): string {
   const date = parseISODate(dateISO);
   return `${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCDate()}`;
 }
+
+// A month as calendar weeks, Monday first; null fills the days outside the month. month is 1-12.
+export function getMonthWeeks(year: number, month: number): (string | null)[][] {
+  const first = toISODate(new Date(Date.UTC(year, month - 1, 1)));
+  const lead = (parseISODate(first).getUTCDay() + 6) % 7;
+  const dayCount = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const cells: (string | null)[] = Array(lead).fill(null);
+  for (let i = 0; i < dayCount; i++) cells.push(addDays(first, i));
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  const weeks: (string | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
+}

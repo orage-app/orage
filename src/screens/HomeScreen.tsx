@@ -12,7 +12,7 @@ import StormSheet from '../components/home/StormSheet';
 import { IconButton, ScreenTitle, ScrollScreen, SectionHeader, SkyHeader } from '../components/ui';
 import { addDays, formatRelativeDay } from '../domain/dateMath';
 import { getCurrentCycleSummary, getDayStatus, getPassedCycles } from '../domain/forecast';
-import { getHomeWeather, STORM_INCOMING_DAYS } from '../domain/weather';
+import { getHomeWeather, LIGHT_RAIN, STORM_INCOMING_DAYS, withLightRain } from '../domain/weather';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { MainTabsParamList } from '../navigation/TabNavigator';
@@ -34,6 +34,7 @@ export default function HomeScreen() {
   const navigation = useNavigation<HomeNavigation>();
   const today = useTodayStatus();
   const todayPageBlank = useLogStore((s) => (today ? !s.logsByDate[today.todayISO] : false));
+  const lightRainToday = useLogStore((s) => (today ? s.lightRainDays.includes(today.todayISO) : false));
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
   if (!today) return null;
@@ -45,6 +46,9 @@ export default function HomeScreen() {
   if (status.kind === 'period') {
     bannerMessage = status.overdue ? 'This storm is lasting longer than usual.' : 'Storm under way — take it easy.';
     bannerIcon = 'cloud-lightning';
+  } else if (lightRainToday) {
+    bannerMessage = 'Light rain today, not a storm.';
+    bannerIcon = LIGHT_RAIN.icon;
   } else if (status.kind === 'late') {
     bannerMessage = `Still waiting — ${pluralDays(status.daysLate)} past the usual window.`;
     bannerIcon = 'cloud';
@@ -62,7 +66,8 @@ export default function HomeScreen() {
   const days: DayForecast[] = Array.from({ length: FORECAST_DAYS }, (_, i) => {
     const date = addDays(todayISO, i);
     const dayStatus = i === 0 ? status : getDayStatus(settings, currentCycle, history, date, todayISO).status;
-    return { date, label: formatRelativeDay(date, todayISO), weather: getHomeWeather(dayStatus) };
+    const weather = withLightRain(getHomeWeather(dayStatus), dayStatus, i === 0 && lightRainToday);
+    return { date, label: formatRelativeDay(date, todayISO), weather };
   });
 
   return (

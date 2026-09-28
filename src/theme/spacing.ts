@@ -54,6 +54,7 @@ export const sizes = {
   todayDot: 6,
   segmentPadding: 3,
   monthSwitcherHeight: 40,
+  calendarDay: 36, // day circle in the storm date calendar
   passedRowHeight: 58,
   forecastDateColumn: 60, // "Wed 23" in the Forecast rows
   forecastMarkColumn: 20, // today dot or journal-page mark

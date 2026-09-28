@@ -13,7 +13,8 @@ interface AlertBannerProps {
 }
 
 // Rounded pill under the season title: today's sky news, with "Update ›" opening a small sheet
-// that confirms a storm started or stopped (a tap on the banner alone never changes anything).
+// asking what's going on: light rain, or a storm starting / stopping (a tap on the banner alone
+// never changes anything).
 export default function AlertBanner({ icon, message, renderSheet }: AlertBannerProps) {
   const sheetRef = useRef<BottomSheetModal>(null);
 
