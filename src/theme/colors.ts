@@ -46,7 +46,7 @@ export const colors = {
   sketch: '#e5e1da', // hand-drawn outlines: sky frame, empty mood circles, skip button
   handInk: '#a69797', // handwriting, mood icons, day arrows
   handInkFaint: 'rgba(166, 151, 151, 0.5)', // handwriting placeholder
-  handAccent: '#5f958d', // "Next step" / "Finish journaling" outline + text
+  handAccent: '#5f958d', // journal: "Next" / "Save this page" links, filled buttons ("Start journaling")
   scrim: 'rgba(15, 23, 42, 0.25)', // behind the confirm card
 
   // Bottom sheets, toggles, destructive rows.

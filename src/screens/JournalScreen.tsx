@@ -84,7 +84,6 @@ export default function JournalScreen() {
   const mode = log ? 'read' : 'write';
   const neighbours = getNeighbourJournalDays(getJournalDays(Object.keys(logsByDate), todayISO), date);
   const sheet = useRef<SheetHandle>(null);
-  const close = () => sheet.current?.close();
 
   const save = (page: DayLog) => {
     setLog(page);
@@ -96,31 +95,26 @@ export default function JournalScreen() {
     else save(buildSkippedLog(date));
   };
 
-  // The step's one action, pinned above the nav bar (and the keyboard) instead of at the end of
-  // the page. The opening page keeps its two choices in the middle.
-  const action: { label: string; tone?: 'quiet'; onPress: () => void } | null =
-    mode === 'read'
-      ? { label: 'Close', tone: 'quiet', onPress: close }
-      : step === 'review'
-        ? { label: 'Save this page', onPress: () => save(buildDayLog(date, draft)) }
-        : step === 'intro' || (step === 'sky' && !draft.sky)
-          ? null
-          : { label: 'Next step', onPress: () => goToStep(1) };
-  const { label, tone } = action ?? {};
+  // The way forward sits top right, like turning a notebook page: "Next" on the steps (on the
+  // sky step once one is picked), "Save this page" on the review.
+  const forward =
+    step === 'review'
+      ? { label: 'Save this page', onPress: () => save(buildDayLog(date, draft)) }
+      : step === 'intro' || (step === 'sky' && !draft.sky)
+        ? null
+        : { label: 'Next', arrow: 'right' as const, onPress: () => goToStep(1) };
+
+  // "Close" alone, pinned at the bottom above the nav bar, on every page.
   const [footerHeight, setFooterHeight] = useState(0);
-  // The footer is rebuilt only when what it shows changes; a press reads the latest action.
-  const latestAction = useRef(action);
-  latestAction.current = action;
   const renderFooter = useCallback(
-    (props: BottomSheetFooterProps) =>
-      label ? (
-        <BottomSheetFooter {...props} bottomInset={insets.bottom}>
-          <View style={styles.footerBar} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
-            <HandButton label={label} tone={tone} onPress={() => latestAction.current?.onPress()} />
-          </View>
-        </BottomSheetFooter>
-      ) : null,
-    [label, tone, insets.bottom]
+    (props: BottomSheetFooterProps) => (
+      <BottomSheetFooter {...props} bottomInset={insets.bottom}>
+        <View style={styles.footerBar} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
+          <HandButton label="Close" tone="quiet" onPress={() => sheet.current?.close()} />
+        </View>
+      </BottomSheetFooter>
+    ),
+    [insets.bottom]
   );
 
   return (
@@ -139,17 +133,17 @@ export default function JournalScreen() {
           ref={scroll}
           contentContainerStyle={[
             styles.content,
-            { paddingBottom: (action ? footerHeight : insets.bottom) + spacing.section },
+            { paddingBottom: footerHeight + spacing.section },
           ]}
           keyboardShouldPersistTaps="handled"
         >
           {mode === 'write' && step !== 'intro' ? (
             <View style={styles.navRow}>
               <TextLink label="Back" arrow="left" onPress={() => goToStep(-1)} />
-              <TextLink label="Close" onPress={close} />
+              {forward && <TextLink {...forward} forward />}
             </View>
           ) : (
-            <DayNav {...neighbours} onChange={setDate} onClose={close} />
+            <DayNav {...neighbours} onChange={setDate} />
           )}
 
           <Text style={[typography.cardTitle, styles.date]}>{formatLongDate(date)}</Text>
@@ -186,12 +180,14 @@ export default function JournalScreen() {
 interface TextLinkProps {
   label: string;
   arrow?: 'left' | 'right';
+  forward?: boolean; // the way on through the page ("Next", "Save this page"), in the accent
   accessibilityLabel?: string;
   onPress: () => void;
 }
 
-function TextLink({ label, arrow, accessibilityLabel, onPress }: TextLinkProps) {
-  const icon = arrow && <Icon name={`arrow-${arrow}`} size={sizes.iconMd} color={colors.handInk} />;
+function TextLink({ label, arrow, forward = false, accessibilityLabel, onPress }: TextLinkProps) {
+  const color = forward ? colors.handAccent : colors.handInk;
+  const icon = arrow && <Icon name={`arrow-${arrow}`} size={sizes.iconMd} color={color} />;
   return (
     <Pressable
       accessibilityRole="button"
@@ -201,7 +197,7 @@ function TextLink({ label, arrow, accessibilityLabel, onPress }: TextLinkProps) 
       style={styles.link}
     >
       {arrow === 'left' && icon}
-      <Text style={typography.handButton}>{label}</Text>
+      <Text style={[typography.handButton, { color }]}>{label}</Text>
       {arrow === 'right' && icon}
     </Pressable>
   );
@@ -212,12 +208,10 @@ interface DayNavProps {
   previous?: string;
   next?: string;
   onChange: (date: string) => void;
-  onClose: () => void;
 }
 
-// "← June 9    June 11 →": jumps between pages that exist, up to today, where "Close" takes
-// the arrow's place.
-function DayNav({ previous, next, onChange, onClose }: DayNavProps) {
+// "← June 9    June 11 →": jumps between pages that exist, up to today (nothing on the right).
+function DayNav({ previous, next, onChange }: DayNavProps) {
   return (
     <View style={styles.navRow}>
       {previous ? (
@@ -238,7 +232,7 @@ function DayNav({ previous, next, onChange, onClose }: DayNavProps) {
           onPress={() => onChange(next)}
         />
       ) : (
-        <TextLink label="Close" onPress={onClose} />
+        <View />
       )}
     </View>
   );
