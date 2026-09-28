@@ -1,6 +1,12 @@
-import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { BottomSheetScrollView, BottomSheetTextInput } from '@gorhom/bottom-sheet';
+import { useCallback, useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import {
+  BottomSheetFooter,
+  BottomSheetFooterProps,
+  BottomSheetScrollView,
+  BottomSheetScrollViewMethods,
+  BottomSheetTextInput,
+} from '@gorhom/bottom-sheet';
 import { RouteProp, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '../components/Icon';
@@ -9,7 +15,7 @@ import HandButton from '../components/journal/HandButton';
 import { MoodBoard, MoodRow } from '../components/journal/MoodBubbles';
 import PaperPage, { ScallopedPaper } from '../components/journal/PaperPage';
 import SkyPolaroid, { skyCaption } from '../components/journal/SkyPolaroid';
-import { haptics, SheetHandle, SheetScreen } from '../components/ui';
+import { haptics, Reveal, SheetHandle, SheetScreen } from '../components/ui';
 import { formatFullMonthDay, formatLongDate, getTodayISO } from '../domain/dateMath';
 import { getCycleStatus } from '../domain/cycleStatus';
 import {
@@ -31,14 +37,18 @@ import { useLogStore } from '../store/logStore';
 import { colors, radii, sizes, spacing, typography } from '../theme';
 
 type JournalRouteProp = RouteProp<RootStackParamList, 'Journal'>;
-const STEPS = ['intro', 'sky', 'mood', 'note'] as const;
+
+// gorhom's input keeps the sheet above the phone keyboard; on web its blur handler calls
+// TextInput.State.currentlyFocusedInput, which react-native-web lacks, so web uses the plain one.
+const NoteInput = Platform.OS === 'web' ? TextInput : BottomSheetTextInput;
+// One step at a time; the last one shows the whole page as it will be saved.
+const STEPS = ['intro', 'sky', 'mood', 'note', 'review'] as const;
 type Step = (typeof STEPS)[number];
-type Confirming = 'save' | 'skip' | 'leave' | null;
+type Confirming = 'skip' | 'leave' | null;
 
 const EMPTY_DRAFT: JournalDraft = { mood: [], notes: '' };
 
 const CONFIRM_COPY: Record<Exclude<Confirming, null>, { message: string; confirmLabel: string }> = {
-  save: { message: 'Save this page for today?', confirmLabel: 'Save' },
   skip: { message: "Let today's page rest?", confirmLabel: 'Let it rest' },
   leave: { message: 'Close without saving this page?', confirmLabel: 'Close' },
 };
@@ -61,7 +71,12 @@ export default function JournalScreen() {
   const log = logsByDate[date];
 
   const [step, setStep] = useState<Step>('intro');
-  const goToStep = (delta: number) => setStep(STEPS[STEPS.indexOf(step) + delta]);
+  const scroll = useRef<BottomSheetScrollViewMethods>(null);
+  // Every step opens at the top of the page.
+  const goToStep = (delta: number) => {
+    setStep(STEPS[STEPS.indexOf(step) + delta]);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  };
   const [draft, setDraft] = useState<JournalDraft>(EMPTY_DRAFT);
   const [confirming, setConfirming] = useState<Confirming>(null);
 
@@ -71,30 +86,61 @@ export default function JournalScreen() {
   const sheet = useRef<SheetHandle>(null);
   const close = () => sheet.current?.close();
 
-  const confirm = () => {
-    if (confirming === 'leave') {
-      setConfirming(null);
-      sheet.current?.forceClose();
-      return;
-    }
-    setLog(confirming === 'skip' ? buildSkippedLog(date) : buildDayLog(date, draft));
+  const save = (page: DayLog) => {
+    setLog(page);
     haptics.success();
+  };
+  const confirm = () => {
     setConfirming(null);
+    if (confirming === 'leave') sheet.current?.forceClose();
+    else save(buildSkippedLog(date));
   };
 
+  // The step's one action, pinned above the nav bar (and the keyboard) instead of at the end of
+  // the page. The opening page keeps its two choices in the middle.
+  const action: { label: string; tone?: 'quiet'; onPress: () => void } | null =
+    mode === 'read'
+      ? { label: 'Close', tone: 'quiet', onPress: close }
+      : step === 'review'
+        ? { label: 'Save this page', onPress: () => save(buildDayLog(date, draft)) }
+        : step === 'intro' || (step === 'sky' && !draft.sky)
+          ? null
+          : { label: 'Next step', onPress: () => goToStep(1) };
+  const { label, tone } = action ?? {};
+  const [footerHeight, setFooterHeight] = useState(0);
+  // The footer is rebuilt only when what it shows changes; a press reads the latest action.
+  const latestAction = useRef(action);
+  latestAction.current = action;
+  const renderFooter = useCallback(
+    (props: BottomSheetFooterProps) =>
+      label ? (
+        <BottomSheetFooter {...props} bottomInset={insets.bottom}>
+          <View style={styles.footerBar} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
+            <HandButton label={label} tone={tone} onPress={() => latestAction.current?.onPress()} />
+          </View>
+        </BottomSheetFooter>
+      ) : null,
+    [label, tone, insets.bottom]
+  );
+
   return (
-    // Nothing is saved until "Finish journaling", so leaving mid-page (Close, back, drag) asks first.
+    // Nothing is saved until "Save this page", so leaving mid-page (Close, back, drag) asks first.
     <SheetScreen
       ref={sheet}
       snapPoints={['94%']}
       backgroundComponent={ScallopedPaper}
       handleTopInset={sizes.scallopDepth + spacing.sm}
+      footerComponent={renderFooter}
       canClose={!(mode === 'write' && hasDraft(draft))}
       onBlockedClose={() => setConfirming('leave')}
     >
       <PaperPage>
         <BottomSheetScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}
+          ref={scroll}
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: (action ? footerHeight : insets.bottom) + spacing.section },
+          ]}
           keyboardShouldPersistTaps="handled"
         >
           {mode === 'write' && step !== 'intro' ? (
@@ -109,24 +155,20 @@ export default function JournalScreen() {
           <Text style={[typography.cardTitle, styles.date]}>{formatLongDate(date)}</Text>
 
           {mode === 'write' && (
-            <WritePage
-              date={date}
-              step={step}
-              draft={draft}
-              todayISO={todayISO}
-              onDraftChange={setDraft}
-              onNext={() => goToStep(1)}
-              onFinish={() => setConfirming('save')}
-              onSkip={() => setConfirming('skip')}
-            />
+            // Keyed by step: each step fades in on its own page.
+            <Reveal key={step} index={0} style={styles.step}>
+              <WritePage
+                date={date}
+                step={step}
+                draft={draft}
+                todayISO={todayISO}
+                onDraftChange={setDraft}
+                onNext={() => goToStep(1)}
+                onSkip={() => setConfirming('skip')}
+              />
+            </Reveal>
           )}
           {log && <ReadPage log={log} />}
-
-          {mode === 'read' && (
-            <View style={styles.footer}>
-              <HandButton label="Close" tone="quiet" onPress={close} />
-            </View>
-          )}
         </BottomSheetScrollView>
 
         <ConfirmCard
@@ -209,11 +251,10 @@ interface WritePageProps {
   todayISO: string;
   onDraftChange: (draft: JournalDraft) => void;
   onNext: () => void;
-  onFinish: () => void;
   onSkip: () => void;
 }
 
-function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onFinish, onSkip }: WritePageProps) {
+function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onSkip }: WritePageProps) {
   if (step === 'intro') {
     return (
       <View style={styles.intro}>
@@ -230,48 +271,47 @@ function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onFinis
   }
 
   if (step === 'sky') {
-    return <SkyStep todayISO={todayISO} sky={draft.sky} onPick={(sky) => onDraftChange({ ...draft, sky })} onNext={onNext} />;
+    return <SkyStep todayISO={todayISO} sky={draft.sky} onPick={(sky) => onDraftChange({ ...draft, sky })} />;
   }
 
+  if (step === 'mood') {
+    return (
+      <>
+        <Text style={[typography.prompt, styles.stepPrompt]}>How do you feel today?</Text>
+        <Text style={[typography.body, styles.hint]}>Drag or tap up to {MAX_MOODS} moods into the circles.</Text>
+        <MoodBoard
+          moods={draft.mood}
+          skyPhase={draft.sky?.phase}
+          seed={date}
+          onChange={(mood) => onDraftChange({ ...draft, mood })}
+        />
+      </>
+    );
+  }
+
+  if (step === 'note') {
+    return (
+      <>
+        <Text style={[typography.prompt, styles.stepPrompt]}>Write something about today:</Text>
+        <Text style={[typography.body, styles.hint]}>Optional - write as much or as little as you want.</Text>
+        <NoteInput
+          style={[typography.hand, styles.noteInput]}
+          value={draft.notes}
+          onChangeText={(notes) => onDraftChange({ ...draft, notes })}
+          placeholder="Woke up feeling light and ready to go..."
+          placeholderTextColor={colors.handInkFaint}
+          multiline
+          textAlignVertical="top"
+        />
+      </>
+    );
+  }
+
+  // The page as it will be saved: what's confirmed is exactly what opens later.
   return (
     <>
-      {draft.sky && <SkyPolaroid sky={draft.sky} tilted />}
-
-      <Text style={[typography.prompt, styles.prompt]}>How do you feel today?</Text>
-      {step === 'mood' ? (
-        <>
-          <Text style={[typography.body, styles.hint]}>
-            Drag the icons below into the circles to capture your mood, or tap them. You can add up to {MAX_MOODS}.
-          </Text>
-          <MoodBoard
-            moods={draft.mood}
-            skyPhase={draft.sky?.phase}
-            seed={date}
-            onChange={(mood) => onDraftChange({ ...draft, mood })}
-          />
-          <View style={styles.footer}>
-            <HandButton label="Next step" onPress={onNext} />
-          </View>
-        </>
-      ) : (
-        <>
-          {draft.mood.length > 0 && <MoodRow moods={draft.mood} />}
-          <Text style={[typography.prompt, styles.prompt]}>Write something about today:</Text>
-          <Text style={[typography.body, styles.hint]}>Optional - write as much or as little as you want.</Text>
-          <BottomSheetTextInput
-            style={[typography.hand, styles.noteInput]}
-            value={draft.notes}
-            onChangeText={(notes) => onDraftChange({ ...draft, notes })}
-            placeholder="Woke up feeling light and ready to go..."
-            placeholderTextColor={colors.handInkFaint}
-            multiline
-            textAlignVertical="top"
-          />
-          <View style={styles.footer}>
-            <HandButton label="Finish journaling" onPress={onFinish} />
-          </View>
-        </>
-      )}
+      <Text style={[typography.body, styles.hint, styles.centered]}>Here is your page. Once saved, it stays as it is.</Text>
+      <ReadPage log={buildDayLog(date, draft)} />
     </>
   );
 }
@@ -280,10 +320,9 @@ interface SkyStepProps {
   todayISO: string;
   sky: JournalSky | undefined;
   onPick: (sky: JournalSky | undefined) => void;
-  onNext: () => void;
 }
 
-function SkyStep({ todayISO, sky, onPick, onNext }: SkyStepProps) {
+function SkyStep({ todayISO, sky, onPick }: SkyStepProps) {
   const { width } = useWindowDimensions();
   const settings = useCycleStore((s) => s.settings);
   const currentCycle = useCycleStore((s) => s.currentCycle);
@@ -336,12 +375,6 @@ function SkyStep({ todayISO, sky, onPick, onNext }: SkyStepProps) {
           );
         })}
       </View>
-
-      {sky && (
-        <View style={styles.footer}>
-          <HandButton label="Next step" onPress={onNext} />
-        </View>
-      )}
     </>
   );
 }
@@ -396,5 +429,7 @@ const styles = StyleSheet.create({
   skyGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   pickedCard: { opacity: 0.4 },
   noteInput: { minHeight: sizes.paperLineGap * 4, padding: 0 },
-  footer: { marginTop: 'auto', paddingTop: spacing.section, alignItems: 'center' },
+  step: { flexGrow: 1 },
+  stepPrompt: { marginBottom: spacing.md },
+  footerBar: { alignItems: 'center', paddingTop: spacing.md, paddingBottom: spacing.lg, backgroundColor: colors.paper },
 });

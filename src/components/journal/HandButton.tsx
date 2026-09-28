@@ -7,18 +7,22 @@ interface HandButtonProps {
   tone?: 'accent' | 'quiet'; // accent: moves the page forward; quiet: steps aside
 }
 
-// Hand-drawn outlined pill with a handwritten label.
+// Hand-drawn pill with a handwritten label: filled in the accent, or a quiet outline.
 export default function HandButton({ label, onPress, tone = 'accent' }: HandButtonProps) {
-  const color = tone === 'accent' ? colors.handAccent : colors.handInk;
-  const borderColor = tone === 'accent' ? colors.handAccent : colors.sketch;
+  const isAccent = tone === 'accent';
 
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { borderColor }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.button, isAccent ? styles.accent : styles.quiet, pressed && styles.pressed]}
     >
-      <Text style={[typography.handButton, { color }]} maxFontSizeMultiplier={maxFontScale.pill}>{label}</Text>
+      <Text
+        style={[typography.handButton, { color: isAccent ? colors.paper : colors.handInk }]}
+        maxFontSizeMultiplier={maxFontScale.pill}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -30,7 +34,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     paddingHorizontal: spacing.xxl,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.paper,
   },
+  accent: { borderColor: colors.handAccent, backgroundColor: colors.handAccent },
+  quiet: { borderColor: colors.sketch, backgroundColor: colors.paper },
   pressed: { opacity: 0.6 },
 });

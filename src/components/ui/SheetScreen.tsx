@@ -4,6 +4,7 @@ import BottomSheet, {
   BottomSheetBackdrop,
   BottomSheetBackdropProps,
   BottomSheetBackgroundProps,
+  BottomSheetFooterProps,
 } from '@gorhom/bottom-sheet';
 import { NavigationAction, useNavigation } from '@react-navigation/native';
 import { colors, radii } from '../../theme';
@@ -21,6 +22,8 @@ interface SheetScreenProps {
   // Draws the whole sheet surface instead (e.g. the Journal's scalloped paper); backgroundColor is ignored.
   backgroundComponent?: FC<BottomSheetBackgroundProps>;
   handleTopInset?: number; // extra room above the grabber, e.g. below a cut top edge
+  // Pinned to the bottom of the sheet, above the nav bar and the keyboard (render a BottomSheetFooter).
+  footerComponent?: FC<BottomSheetFooterProps>;
   // While false, closing (drag, backdrop, back button, close()) calls onBlockedClose instead: the
   // sheet stays put (a drag down springs back up).
   canClose?: boolean;
@@ -37,6 +40,7 @@ export default function SheetScreen({
   backgroundColor = colors.sheetTint,
   backgroundComponent,
   handleTopInset = 0,
+  footerComponent,
   canClose = true,
   onBlockedClose,
   ref,
@@ -127,6 +131,7 @@ export default function SheetScreen({
       onChange={onChange}
       backdropComponent={renderBackdrop}
       backgroundComponent={backgroundComponent}
+      footerComponent={footerComponent}
       backgroundStyle={[styles.background, { backgroundColor }]}
       handleStyle={handleTopInset ? { paddingTop: handleTopInset } : undefined}
       handleIndicatorStyle={sheetStyles.grabber}
