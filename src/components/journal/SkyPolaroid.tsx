@@ -1,14 +1,22 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { Image, StyleSheet, Text } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { getPhaseLabel } from '../../domain/phaseContent';
 import { JournalSky } from '../../domain/types';
 import { getIllustration } from '../../illustrations';
-import { colors, radii, shadows, sizes, spacing, typography } from '../../theme';
+import { colors, radii, shadows, sizes, spacing, springs, typography } from '../../theme';
 
 interface SkyPolaroidProps {
   sky: JournalSky;
   width?: number;
   tilted?: boolean; // the chosen sky sits slightly askew, like a photo pasted on the page
+  animateIn?: boolean; // a sky just picked: it drops onto the page and settles at its tilt
 }
+
+const TILT = -2;
+// Where a freshly picked polaroid starts, before it springs to rest.
+const DROP_TILT = -9;
+const DROP_SCALE = 0.85;
 
 const IMAGE_RATIO = 1.35; // landscape crop, as in the mockup
 
@@ -16,11 +24,26 @@ export function skyCaption(sky: Pick<JournalSky, 'phase' | 'weather'>): string {
   return `${getPhaseLabel(sky.phase)} · ${sky.weather}`;
 }
 
-export default function SkyPolaroid({ sky, width = sizes.polaroid, tilted = false }: SkyPolaroidProps) {
+export default function SkyPolaroid({ sky, width = sizes.polaroid, tilted = false, animateIn = false }: SkyPolaroidProps) {
   const imageWidth = width - spacing.sm * 2;
+  const reduceMotion = useReducedMotion();
+  const dropping = animateIn && !reduceMotion;
+  const progress = useSharedValue(dropping ? 0 : 1);
+
+  useEffect(() => {
+    if (dropping) progress.value = withSpring(1, springs.soft);
+  }, [dropping, progress]);
+
+  const restTilt = tilted ? TILT : 0;
+  const motionStyle = useAnimatedStyle(() => ({
+    transform: [
+      { rotate: `${DROP_TILT + (restTilt - DROP_TILT) * progress.value}deg` },
+      { scale: DROP_SCALE + (1 - DROP_SCALE) * progress.value },
+    ],
+  }));
 
   return (
-    <View style={[styles.frame, { width }, tilted && styles.tilted]}>
+    <Animated.View style={[styles.frame, { width }, tilted && styles.centered, motionStyle]}>
       <Image
         source={getIllustration(sky.referenceDay, sky.variant)}
         style={[styles.image, { width: imageWidth, height: imageWidth / IMAGE_RATIO }]}
@@ -29,7 +52,7 @@ export default function SkyPolaroid({ sky, width = sizes.polaroid, tilted = fals
       <Text style={[typography.caption, styles.caption]} numberOfLines={1}>
         {skyCaption(sky)}
       </Text>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -41,7 +64,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
     ...shadows.paper,
   },
-  tilted: { alignSelf: 'center', transform: [{ rotate: '-2deg' }] },
+  centered: { alignSelf: 'center' },
   image: { borderRadius: radii.polaroid / 2 },
   caption: { textAlign: 'center', color: colors.textTertiary, marginTop: spacing.sm },
 });

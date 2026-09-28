@@ -1,12 +1,16 @@
+import { glyphs } from '../../components/icons/glyphs.generated';
+import { MOOD_ICONS, SEASON_MOOD_COUNT, SEASON_MOODS } from '../../content/moodIcons';
 import { CycleStatus } from '../cycleStatus';
 import {
   buildDayLog,
   buildSkippedLog,
   canOpenJournal,
   getJournalDays,
+  getMoodChoices,
   getNeighbourJournalDays,
   getSkyChoices,
   MAX_MOODS,
+  replaceMood,
   SKY_CHOICE_COUNT,
   toggleMood,
 } from '../journal';
@@ -146,5 +150,46 @@ describe('buildDayLog', () => {
 describe('buildSkippedLog', () => {
   it('records the skip and nothing else', () => {
     expect(buildSkippedLog('2026-06-10')).toEqual({ date: '2026-06-10', skipped: true });
+  });
+});
+
+describe('moods', () => {
+  const ids = MOOD_ICONS.map((m) => m.id);
+
+  it('draws every mood with its own icon', () => {
+    for (const id of ids) expect(glyphs).toHaveProperty(`mood-${id}`);
+  });
+
+  it('offers a full set of known, distinct moods in each season, and every mood somewhere', () => {
+    for (const set of Object.values(SEASON_MOODS)) {
+      expect(set).toHaveLength(SEASON_MOOD_COUNT);
+      expect(new Set(set).size).toBe(set.length);
+      for (const id of set) expect(ids).toContain(id);
+    }
+    const offered = new Set(Object.values(SEASON_MOODS).flat());
+    for (const id of ids) expect(offered).toContain(id);
+  });
+
+  it("follows the picked sky's season, and adds the rest on request", () => {
+    expect(getMoodChoices('menstrual', false)).toEqual(SEASON_MOODS.winter);
+    expect(getMoodChoices('ovulation', false)).toEqual(SEASON_MOODS.summer);
+    expect(getMoodChoices('late', false)).toEqual(SEASON_MOODS.autumn);
+    const all = getMoodChoices('follicular', true);
+    expect(all.slice(0, SEASON_MOOD_COUNT)).toEqual(SEASON_MOODS.spring);
+    expect([...all].sort()).toEqual([...ids].sort());
+  });
+});
+
+describe('replaceMood', () => {
+  const full = ['sun', 'cake', 'moon', 'heart'];
+
+  it('swaps the mood in that slot and keeps the others in order', () => {
+    expect(replaceMood(full, 1, 'sofa')).toEqual(['sun', 'sofa', 'moon', 'heart']);
+  });
+
+  it('ignores a mood already picked or a slot that is not there', () => {
+    expect(replaceMood(full, 0, 'moon')).toBe(full);
+    expect(replaceMood(full, 4, 'sofa')).toBe(full);
+    expect(replaceMood(full, -1, 'sofa')).toBe(full);
   });
 });

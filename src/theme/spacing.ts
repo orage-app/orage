@@ -37,6 +37,9 @@ export const sizes = {
   chipHeight: 32,
   // Journal
   paperLineGap: 40, // distance between ruled lines
+  scallop: 8.5, // radius of the notches cut into the journal page's top edge
+  scallopDepth: 11, // how far a notch reaches down into the page
+  scallopGap: 8, // flat stretch of paper between two notches
   sketchStroke: 1.5,
   skyFrame: 165, // empty "Place your sky here" frame
   polaroid: 186, // width of the chosen-sky polaroid

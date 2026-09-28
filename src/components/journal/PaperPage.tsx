@@ -1,5 +1,7 @@
 import { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BottomSheetBackgroundProps } from '@gorhom/bottom-sheet';
+import Svg, { Path } from 'react-native-svg';
 import { colors, sizes } from '../../theme';
 
 // A ruled notebook page behind the journal. The lines stay put while the content scrolls.
@@ -19,7 +21,36 @@ export default function PaperPage({ children }: { children: ReactNode }) {
   );
 }
 
+// The journal sheet's surface: paper whose straight top edge has U-shaped notches cut into it,
+// like a page torn out of a spiral notebook. Used as the sheet background, so the edge moves
+// with the sheet as it's dragged.
+export function ScallopedPaper({ pointerEvents }: BottomSheetBackgroundProps) {
+  const { width } = useWindowDimensions();
+  const r = sizes.scallop;
+  const side = sizes.scallopDepth - r; // straight part of the U above its round bottom
+  const gap = sizes.scallopGap;
+  const notches = Math.ceil(width / (r * 2 + gap)) + 1;
+  // Along y = 0: half a tab, a notch down and back up, half a tab…
+  const cut = Array.from(
+    { length: notches },
+    () => `h${gap / 2} v${side} a${r} ${r} 0 0 0 ${r * 2} 0 v${-side} h${gap / 2}`
+  ).join(' ');
+  const height = sizes.scallopDepth + sizes.hairline;
+
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents={pointerEvents}>
+      <Svg width={width} height={height} style={styles.edge}>
+        <Path d={`M0 0 ${cut} V${height} H0 Z`} fill={colors.paper} />
+        <Path d={`M0 0 ${cut}`} fill="none" stroke={colors.paperLine} strokeWidth={sizes.hairline} />
+      </Svg>
+      <View style={styles.paperBody} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   line: { position: 'absolute', left: 0, right: 0, height: sizes.hairline, backgroundColor: colors.paperLine },
+  edge: { position: 'absolute', top: 0, left: 0 },
+  paperBody: { position: 'absolute', left: 0, right: 0, bottom: 0, top: sizes.scallopDepth, backgroundColor: colors.paper },
 });

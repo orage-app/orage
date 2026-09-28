@@ -3,10 +3,11 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { BottomSheetScrollView, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { RouteProp, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Icon from '../components/Icon';
 import ConfirmCard from '../components/journal/ConfirmCard';
 import HandButton from '../components/journal/HandButton';
-import { MoodCluster, MoodRow, MoodSlots } from '../components/journal/MoodBubbles';
-import PaperPage from '../components/journal/PaperPage';
+import { MoodBoard, MoodRow } from '../components/journal/MoodBubbles';
+import PaperPage, { ScallopedPaper } from '../components/journal/PaperPage';
 import SkyPolaroid from '../components/journal/SkyPolaroid';
 import { SheetHandle, SheetScreen } from '../components/ui';
 import { formatFullMonthDay, formatLongDate, getTodayISO } from '../domain/dateMath';
@@ -21,7 +22,6 @@ import {
   JournalDraft,
   MAX_MOODS,
   SkyChoice,
-  toggleMood,
 } from '../domain/journal';
 import { DayLog, JournalSky } from '../domain/types';
 import { getIllustrationVariantForDate } from '../illustrations';
@@ -86,7 +86,8 @@ export default function JournalScreen() {
     <SheetScreen
       ref={sheet}
       snapPoints={['94%']}
-      backgroundColor={colors.paper}
+      backgroundComponent={ScallopedPaper}
+      handleTopInset={sizes.scallopDepth + spacing.sm}
       canClose={!(mode === 'write' && hasDraft(draft))}
       onBlockedClose={() => setConfirming('leave')}
     >
@@ -97,7 +98,7 @@ export default function JournalScreen() {
         >
           {mode === 'write' && step !== 'intro' ? (
             <View style={styles.navRow}>
-              <TextLink label="← Back" onPress={() => goToStep(-1)} />
+              <TextLink label="Back" arrow="left" onPress={() => goToStep(-1)} />
               <TextLink label="Close" onPress={close} />
             </View>
           ) : (
@@ -108,6 +109,7 @@ export default function JournalScreen() {
 
           {mode === 'write' && (
             <WritePage
+              date={date}
               step={step}
               draft={draft}
               todayISO={todayISO}
@@ -138,10 +140,26 @@ export default function JournalScreen() {
   );
 }
 
-function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
+interface TextLinkProps {
+  label: string;
+  arrow?: 'left' | 'right';
+  accessibilityLabel?: string;
+  onPress: () => void;
+}
+
+function TextLink({ label, arrow, accessibilityLabel, onPress }: TextLinkProps) {
+  const icon = arrow && <Icon name={`arrow-${arrow}`} size={sizes.iconMd} color={colors.handInk} />;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={spacing.sm}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      hitSlop={spacing.sm}
+      style={styles.link}
+    >
+      {arrow === 'left' && icon}
       <Text style={typography.handButton}>{label}</Text>
+      {arrow === 'right' && icon}
     </Pressable>
   );
 }
@@ -159,9 +177,23 @@ interface DayNavProps {
 function DayNav({ previous, next, onChange, onClose }: DayNavProps) {
   return (
     <View style={styles.navRow}>
-      {previous ? <TextLink label={`← ${formatFullMonthDay(previous)}`} onPress={() => onChange(previous)} /> : <View />}
+      {previous ? (
+        <TextLink
+          label={formatFullMonthDay(previous)}
+          arrow="left"
+          accessibilityLabel={`Previous page, ${formatFullMonthDay(previous)}`}
+          onPress={() => onChange(previous)}
+        />
+      ) : (
+        <View />
+      )}
       {next ? (
-        <TextLink label={`${formatFullMonthDay(next)} →`} onPress={() => onChange(next)} />
+        <TextLink
+          label={formatFullMonthDay(next)}
+          arrow="right"
+          accessibilityLabel={`Next page, ${formatFullMonthDay(next)}`}
+          onPress={() => onChange(next)}
+        />
       ) : (
         <TextLink label="Close" onPress={onClose} />
       )}
@@ -170,6 +202,7 @@ function DayNav({ previous, next, onChange, onClose }: DayNavProps) {
 }
 
 interface WritePageProps {
+  date: string;
   step: Step;
   draft: JournalDraft;
   todayISO: string;
@@ -179,7 +212,7 @@ interface WritePageProps {
   onSkip: () => void;
 }
 
-function WritePage({ step, draft, todayISO, onDraftChange, onNext, onFinish, onSkip }: WritePageProps) {
+function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onFinish, onSkip }: WritePageProps) {
   if (step === 'intro') {
     return (
       <View style={styles.intro}>
@@ -207,10 +240,14 @@ function WritePage({ step, draft, todayISO, onDraftChange, onNext, onFinish, onS
       {step === 'mood' ? (
         <>
           <Text style={[typography.body, styles.hint]}>
-            Tap the icons below to capture your mood. You can add up to {MAX_MOODS}.
+            Drag the icons below into the circles to capture your mood, or tap them. You can add up to {MAX_MOODS}.
           </Text>
-          <MoodSlots moods={draft.mood} onRemove={(id) => onDraftChange({ ...draft, mood: toggleMood(draft.mood, id) })} />
-          <MoodCluster moods={draft.mood} onToggle={(id) => onDraftChange({ ...draft, mood: toggleMood(draft.mood, id) })} />
+          <MoodBoard
+            moods={draft.mood}
+            skyPhase={draft.sky?.phase}
+            seed={date}
+            onChange={(mood) => onDraftChange({ ...draft, mood })}
+          />
           <View style={styles.footer}>
             <HandButton label="Next step" onPress={onNext} />
           </View>
@@ -269,7 +306,7 @@ function SkyStep({ todayISO, sky, onPick, onNext }: SkyStepProps) {
     <>
       <View style={styles.skySpot}>
         {sky ? (
-          <SkyPolaroid sky={sky} tilted />
+          <SkyPolaroid key={`${sky.referenceDay}-${sky.variant}`} sky={sky} tilted animateIn />
         ) : (
           <View style={styles.skyFrame}>
             <Text style={[typography.label, styles.skyFrameText]}>Place your sky here</Text>
@@ -333,6 +370,7 @@ function ReadPage({ log }: { log: DayLog }) {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: sizes.screenGutter, paddingTop: spacing.sm, flexGrow: 1 },
   navRow: { flexDirection: 'row', justifyContent: 'space-between', minHeight: sizes.paperLineGap },
+  link: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   date: { textAlign: 'center', marginTop: spacing.sm, marginBottom: spacing.xxl },
   prompt: { marginTop: spacing.section, marginBottom: spacing.md },
   hint: { color: colors.textTertiary, marginBottom: spacing.xl },

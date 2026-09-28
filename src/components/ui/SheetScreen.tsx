@@ -1,6 +1,10 @@
-import { ReactNode, Ref, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
+import { FC, ReactNode, Ref, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
 import { StyleSheet } from 'react-native';
-import BottomSheet, { BottomSheetBackdrop, BottomSheetBackdropProps } from '@gorhom/bottom-sheet';
+import BottomSheet, {
+  BottomSheetBackdrop,
+  BottomSheetBackdropProps,
+  BottomSheetBackgroundProps,
+} from '@gorhom/bottom-sheet';
 import { NavigationAction, useNavigation } from '@react-navigation/native';
 import { colors, radii } from '../../theme';
 import { sheetStyles } from './SheetModal';
@@ -14,7 +18,11 @@ interface SheetScreenProps {
   snapPoints: string[];
   children: ReactNode;
   backgroundColor?: string;
-  // While false, closing (drag, backdrop, back button, close()) snaps back and calls onBlockedClose.
+  // Draws the whole sheet surface instead (e.g. the Journal's scalloped paper); backgroundColor is ignored.
+  backgroundComponent?: FC<BottomSheetBackgroundProps>;
+  handleTopInset?: number; // extra room above the grabber, e.g. below a cut top edge
+  // While false, closing (drag, backdrop, back button, close()) calls onBlockedClose instead: the
+  // sheet stays put (a drag down springs back up).
   canClose?: boolean;
   onBlockedClose?: () => void;
   ref?: Ref<SheetHandle>;
@@ -27,6 +35,8 @@ export default function SheetScreen({
   snapPoints,
   children,
   backgroundColor = colors.sheetTint,
+  backgroundComponent,
+  handleTopInset = 0,
   canClose = true,
   onBlockedClose,
   ref,
@@ -39,9 +49,13 @@ export default function SheetScreen({
   // Latest props for the callbacks below, which gorhom and the navigator hold on to.
   const guard = useRef({ canClose, onBlockedClose });
   guard.current = { canClose, onBlockedClose };
+  const isBlocked = () => !bypass.current && !guard.current.canClose;
 
   useImperativeHandle(ref, () => ({
-    close: () => sheetRef.current?.close(),
+    close: () => {
+      if (isBlocked()) guard.current.onBlockedClose?.();
+      else sheetRef.current?.close();
+    },
     forceClose: () => {
       bypass.current = true;
       sheetRef.current?.close();
@@ -54,16 +68,27 @@ export default function SheetScreen({
       navigation.addListener('beforeRemove', (e) => {
         if (leaving.current) return;
         e.preventDefault();
+        if (isBlocked()) {
+          guard.current.onBlockedClose?.();
+          return;
+        }
         pendingAction.current = e.data.action;
         sheetRef.current?.close();
       }),
     [navigation]
   );
 
+  // A drag down that would close the sheet: send it back up before it's gone, and ask.
+  const onAnimate = useCallback((_from: number, to: number) => {
+    if (to !== -1 || !isBlocked()) return;
+    sheetRef.current?.snapToIndex(0);
+    guard.current.onBlockedClose?.();
+  }, []);
+
   const onChange = useCallback(
     (index: number) => {
       if (index !== -1) return;
-      if (!bypass.current && !guard.current.canClose) {
+      if (isBlocked()) {
         sheetRef.current?.snapToIndex(0);
         guard.current.onBlockedClose?.();
         return;
@@ -75,6 +100,7 @@ export default function SheetScreen({
     [navigation]
   );
 
+  // A tap outside closes, or (while blocked) asks and leaves the sheet where it is.
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop
@@ -82,11 +108,12 @@ export default function SheetScreen({
         appearsOnIndex={0}
         disappearsOnIndex={-1}
         opacity={1}
-        pressBehavior="close"
+        pressBehavior={canClose ? 'close' : 0}
+        onPress={canClose ? undefined : () => guard.current.onBlockedClose?.()}
         style={[props.style, styles.scrim]}
       />
     ),
-    []
+    [canClose]
   );
 
   return (
@@ -96,9 +123,12 @@ export default function SheetScreen({
       snapPoints={snapPoints}
       enableDynamicSizing={false}
       enablePanDownToClose
+      onAnimate={onAnimate}
       onChange={onChange}
       backdropComponent={renderBackdrop}
+      backgroundComponent={backgroundComponent}
       backgroundStyle={[styles.background, { backgroundColor }]}
+      handleStyle={handleTopInset ? { paddingTop: handleTopInset } : undefined}
       handleIndicatorStyle={sheetStyles.grabber}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"

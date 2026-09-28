@@ -1,23 +1,13 @@
-import { StyleSheet, Text } from 'react-native';
 import { getMoodIcon } from '../content/moodIcons';
-import { sizes } from '../theme';
+import { colors, sizes } from '../theme';
+import Icon, { IconName } from './Icon';
 
 interface MoodIconProps {
   id: string;
 }
 
-// The single place mood icons are drawn. Swap the placeholder glyph for the final icon
-// library here (e.g. a Record<id, IconComponent>), and every journal screen follows.
+// The single place mood icons are drawn: each mood id has a `mood-${id}` hand-drawn icon.
 export default function MoodIcon({ id }: MoodIconProps) {
-  const icon = getMoodIcon(id);
-  if (!icon) return null;
-  return (
-    <Text style={styles.glyph} accessible={false}>
-      {icon.placeholder}
-    </Text>
-  );
+  if (!getMoodIcon(id)) return null;
+  return <Icon name={`mood-${id}` as IconName} size={sizes.moodGlyph} color={colors.handInk} />;
 }
-
-const styles = StyleSheet.create({
-  glyph: { fontSize: sizes.moodGlyph, lineHeight: sizes.moodGlyph * 1.25, textAlign: 'center' },
-});

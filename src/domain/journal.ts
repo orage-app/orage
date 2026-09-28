@@ -1,5 +1,7 @@
 import { CycleStatus } from './cycleStatus';
+import { MOOD_ICONS, SEASON_MOODS } from '../content/moodIcons';
 import { ForecastPhase, getStatusPhase } from './forecast';
+import { getPhaseContent } from './phaseContent';
 import { DayLog, JournalSky, Phase } from './types';
 import { getDayWeather } from './weather';
 
@@ -29,6 +31,22 @@ export function getNeighbourJournalDays(days: string[], dateISO: string): { prev
 export function toggleMood(moods: string[], id: string): string[] {
   if (moods.includes(id)) return moods.filter((m) => m !== id);
   return moods.length < MAX_MOODS ? [...moods, id] : moods;
+}
+
+// Puts the mood in that slot instead of the one there (a full page can still change its mind).
+// A mood already picked, or a slot that doesn't exist, changes nothing.
+export function replaceMood(moods: string[], index: number, id: string): string[] {
+  if (moods.includes(id) || index < 0 || index >= moods.length) return moods;
+  return moods.map((m, i) => (i === index ? id : m));
+}
+
+// The moods on the page: the picked sky's season set first, then (after "more moods") the
+// rest in registry order. An overdue storm is still before the storm, so it offers autumn's.
+export function getMoodChoices(skyPhase: Phase | 'late' | undefined, showAll: boolean): string[] {
+  const season = !skyPhase || skyPhase === 'late' ? 'autumn' : getPhaseContent(skyPhase).season;
+  const offered = SEASON_MOODS[season];
+  if (!showAll) return offered;
+  return offered.concat(MOOD_ICONS.map((m) => m.id).filter((id) => !offered.includes(id)));
 }
 
 export type SkyChoice = Omit<JournalSky, 'variant'> & { isToday: boolean };

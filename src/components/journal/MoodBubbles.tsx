@@ -1,8 +1,24 @@
-import { Pressable, StyleSheet, View } from 'react-native';
-import { getMoodIcon, MOOD_ICONS } from '../../content/moodIcons';
-import { MAX_MOODS } from '../../domain/journal';
-import { colors, radii, shadows, sizes, spacing } from '../../theme';
+import { useMemo, useState } from 'react';
+import { LayoutChangeEvent, LayoutRectangle, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  SharedValue,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import { getMoodIcon, SEASON_MOOD_COUNT } from '../../content/moodIcons';
+import { getMoodChoices, MAX_MOODS, replaceMood, toggleMood } from '../../domain/journal';
+import { layoutMoodPile, PileSpot } from '../../domain/moodPile';
+import { Phase } from '../../domain/types';
+import { colors, durations, radii, shadows, sizes, spacing, springs, typography } from '../../theme';
+import Icon from '../Icon';
 import MoodIcon from '../MoodIcon';
+import { haptics } from '../ui';
 
 interface MoodBubbleProps {
   id: string;
@@ -42,35 +58,271 @@ export function MoodRow({ moods }: { moods: string[] }) {
   );
 }
 
-// The empty circles moods go into. Tapping a filled one takes it back out.
-export function MoodSlots({ moods, onRemove }: { moods: string[]; onRemove: (id: string) => void }) {
+// The circles moods go into. Tapping a filled one takes it back out. While a mood is dragged
+// over the row, the slot it would land in grows a little (`target`); `wiggle` shakes the row.
+function MoodSlots({
+  moods,
+  target,
+  wiggle,
+  onRemove,
+}: {
+  moods: string[];
+  target: SharedValue<number>;
+  wiggle: SharedValue<number>;
+  onRemove: (id: string) => void;
+}) {
+  const rowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: wiggle.value }] }));
   return (
-    <View style={styles.slots}>
-      {Array.from({ length: MAX_MOODS }, (_, i) => {
-        const id = moods[i];
-        return (
-          <View key={i} style={styles.slot}>
-            {id ? <MoodBubble id={id} onPress={() => onRemove(id)} /> : <View style={styles.emptySlot} />}
-          </View>
-        );
-      })}
+    <Animated.View style={[styles.slots, rowStyle]}>
+      {Array.from({ length: MAX_MOODS }, (_, i) => (
+        <Slot key={i} index={i} id={moods[i]} target={target} onRemove={onRemove} />
+      ))}
+    </Animated.View>
+  );
+}
+
+const TARGET_SCALE = 1.12;
+
+function Slot({
+  index,
+  id,
+  target,
+  onRemove,
+}: {
+  index: number;
+  id: string | undefined;
+  target: SharedValue<number>;
+  onRemove: (id: string) => void;
+}) {
+  const style = useAnimatedStyle(() => ({
+    transform: [{ scale: withSpring(target.value === index ? TARGET_SCALE : 1, springs.snappy) }],
+  }));
+  return (
+    <Animated.View style={[styles.slot, style]}>
+      {id ? <MoodBubble id={id} onPress={() => onRemove(id)} /> : <View style={styles.emptySlot} />}
+    </Animated.View>
+  );
+}
+
+// Where the slots are, in the pile's coordinates (the row is above the pile, so y is negative).
+// Read by the drag worklet.
+interface DropZone {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  slotCenters: number[]; // x of each slot's centre
+}
+
+interface MoodBoardProps {
+  moods: string[];
+  skyPhase: Phase | 'late' | undefined; // the picked sky decides which moods come first
+  seed: string; // the page's date: the pile keeps its shape all day
+  onChange: (moods: string[]) => void;
+}
+
+// Slots on top, a messy pile of moods below. A mood goes into a slot by tap, or by dragging it
+// anywhere onto the slot row; a drop elsewhere springs it back to its spot. Once the 4 slots
+// are full, a mood dragged onto the row takes the place of the slot nearest to it.
+export function MoodBoard({ moods, skyPhase, seed, onChange }: MoodBoardProps) {
+  const [showAll, setShowAll] = useState(false);
+  const [pileWidth, setPileWidth] = useState(0);
+  const dropZone = useSharedValue<DropZone | null>(null);
+  const target = useSharedValue(-1);
+  const wiggle = useSharedValue(0);
+  const [slotsLayout, setSlotsLayout] = useState<LayoutRectangle | null>(null);
+  const [pileTop, setPileTop] = useState<number | null>(null);
+
+  const pile = useMemo(() => {
+    if (!pileWidth) return null;
+    return layoutMoodPile(getMoodChoices(skyPhase, showAll), pileWidth, sizes.moodBubble, seed, SEASON_MOOD_COUNT);
+  }, [pileWidth, seed, skyPhase, showAll]);
+
+  const updateDropZone = (slots: LayoutRectangle | null, top: number | null) => {
+    if (!slots || top === null) return;
+    const margin = spacing.lg; // forgiving: close enough to the row counts
+    dropZone.value = {
+      x: slots.x - margin,
+      y: slots.y - top - margin,
+      width: slots.width + margin * 2,
+      height: slots.height + margin * 2,
+      slotCenters: Array.from(
+        { length: MAX_MOODS },
+        (_, i) => slots.x + sizes.moodSlot / 2 + i * (sizes.moodSlot + spacing.xl)
+      ),
+    };
+  };
+  const onSlotsLayout = (e: LayoutChangeEvent) => {
+    const layout = e.nativeEvent.layout;
+    setSlotsLayout(layout);
+    updateDropZone(layout, pileTop);
+  };
+  const onPileLayout = (e: LayoutChangeEvent) => {
+    const { y, width } = e.nativeEvent.layout;
+    setPileTop(y);
+    setPileWidth(width);
+    updateDropZone(slotsLayout, y);
+  };
+
+  const isFull = moods.length >= MAX_MOODS;
+  const tap = (id: string) => {
+    if (isFull && !moods.includes(id)) {
+      // Nowhere to put it: the slots shake, and the hint says how to swap.
+      const step = spacing.xs;
+      wiggle.value = withSequence(
+        withTiming(-step, { duration: durations.fast / 3 }),
+        withRepeat(withTiming(step, { duration: durations.fast / 2 }), 3, true),
+        withTiming(0, { duration: durations.fast / 3 })
+      );
+      return;
+    }
+    onChange(toggleMood(moods, id));
+  };
+  const drop = (id: string, slot: number) => {
+    if (moods.includes(id)) return;
+    haptics.light();
+    onChange(isFull ? replaceMood(moods, slot, id) : [...moods, id]);
+  };
+
+  return (
+    <View>
+      <View onLayout={onSlotsLayout} style={styles.slotsWrap}>
+        <MoodSlots moods={moods} target={target} wiggle={wiggle} onRemove={(id) => onChange(toggleMood(moods, id))} />
+      </View>
+
+      <View style={styles.dropHint} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Icon name="arrow-up-left" size={sizes.iconMd} color={colors.handInk} />
+        <Text style={typography.handButton}>{isFull ? 'drop one on a mood to swap it' : 'drop them here'}</Text>
+      </View>
+
+      <View onLayout={onPileLayout} style={[styles.pile, pile && { height: pile.height }]}>
+        {pile?.spots.map((spot, i) => (
+          <PileBubble
+            key={spot.id}
+            spot={spot}
+            index={i}
+            picked={moods.includes(spot.id)}
+            nextSlot={isFull ? -1 : moods.length}
+            dropZone={dropZone}
+            target={target}
+            onTap={tap}
+            onDrop={drop}
+          />
+        ))}
+      </View>
+
+      {!showAll && (
+        <Pressable accessibilityRole="button" onPress={() => setShowAll(true)} hitSlop={spacing.sm} style={styles.more}>
+          <Text style={typography.handButton}>more moods</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
 
-// Small vertical offsets so the icons look scattered on the page rather than gridded.
-const SCATTER = [10, -8, 14, -4, 6, -12, 12, -2];
+interface PileBubbleProps {
+  spot: PileSpot;
+  index: number;
+  picked: boolean;
+  nextSlot: number; // the empty slot a drop fills, or -1 when full (a drop swaps the nearest)
+  dropZone: SharedValue<DropZone | null>;
+  target: SharedValue<number>;
+  onTap: (id: string) => void;
+  onDrop: (id: string, slot: number) => void;
+}
 
-// Every mood, loosely scattered. Picked ones stay in place, faded.
-export function MoodCluster({ moods, onToggle }: { moods: string[]; onToggle: (id: string) => void }) {
+const DRAG_LIFT = 1.12;
+
+function PileBubble({ spot, index, picked, nextSlot, dropZone, target, onTap, onDrop }: PileBubbleProps) {
+  const dx = useSharedValue(0);
+  const dy = useSharedValue(0);
+  const scale = useSharedValue(1);
+  const dragging = useSharedValue(false);
+  const half = sizes.moodBubble / 2;
+  const label = getMoodIcon(spot.id)?.label ?? spot.id;
+
+  // The slot a drop right now would land in, or -1 off the row.
+  const slotUnder = (tx: number, ty: number) => {
+    'worklet';
+    const zone = dropZone.value;
+    if (!zone) return -1;
+    const cx = spot.x + tx + half;
+    const cy = spot.y + ty + half;
+    if (cx < zone.x || cx > zone.x + zone.width || cy < zone.y || cy > zone.y + zone.height) return -1;
+    if (nextSlot !== -1) return nextSlot;
+    let nearest = 0;
+    zone.slotCenters.forEach((x, i) => {
+      if (Math.abs(x - cx) < Math.abs(zone.slotCenters[nearest] - cx)) nearest = i;
+    });
+    return nearest;
+  };
+
+  const pan = Gesture.Pan()
+    .enabled(!picked)
+    .minDistance(4)
+    .onStart(() => {
+      dragging.value = true;
+      scale.value = withSpring(DRAG_LIFT, springs.snappy);
+    })
+    .onUpdate((e) => {
+      dx.value = e.translationX;
+      dy.value = e.translationY;
+      target.value = slotUnder(e.translationX, e.translationY);
+    })
+    .onEnd(() => {
+      const slot = slotUnder(dx.value, dy.value);
+      if (slot !== -1) {
+        // It lives in the slot now; its spot in the pile pops back, faded.
+        dx.value = 0;
+        dy.value = 0;
+        scale.value = 0.6;
+        scale.value = withSpring(1, springs.snappy);
+        scheduleOnRN(onDrop, spot.id, slot);
+      } else {
+        dx.value = withSpring(0, springs.soft);
+        dy.value = withSpring(0, springs.soft);
+        scale.value = withSpring(1, springs.snappy);
+      }
+    })
+    .onFinalize(() => {
+      dragging.value = false;
+      target.value = -1;
+    });
+  const tap = Gesture.Tap().onEnd(() => {
+    scheduleOnRN(onTap, spot.id);
+  });
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    zIndex: dragging.value ? 100 : index,
+    transform: [{ translateX: dx.value }, { translateY: dy.value }, { scale: scale.value }, { rotate: `${spot.rotate}deg` }],
+  }));
+  // The mood's name floats above it while it's lifted, level whatever the bubble's tilt.
+  const nameStyle = useAnimatedStyle(() => ({
+    opacity: withTiming(dragging.value ? 1 : 0, { duration: durations.fast }),
+  }));
+
   return (
-    <View style={styles.cluster}>
-      {MOOD_ICONS.map((icon, i) => (
-        <View key={icon.id} style={{ transform: [{ translateY: SCATTER[i % SCATTER.length] }] }}>
-          <MoodBubble id={icon.id} dimmed={moods.includes(icon.id)} onPress={() => onToggle(icon.id)} />
+    <GestureDetector gesture={Gesture.Race(pan, tap)}>
+      <Animated.View
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ selected: picked }}
+        style={[styles.pileSpot, { left: spot.x, top: spot.y }, animatedStyle]}
+      >
+        <Animated.View
+          style={[styles.dragName, { transform: [{ rotate: `${-spot.rotate}deg` }] }, nameStyle]}
+          pointerEvents="none"
+        >
+          <Text style={typography.handButton} numberOfLines={1}>
+            {label}
+          </Text>
+        </Animated.View>
+        <View style={[styles.bubble, picked && styles.dimmed]}>
+          <MoodIcon id={spot.id} />
         </View>
-      ))}
-    </View>
+      </Animated.View>
+    </GestureDetector>
   );
 }
 
@@ -86,6 +338,7 @@ const styles = StyleSheet.create({
   },
   dimmed: { opacity: 0.35 },
   row: { flexDirection: 'row', gap: spacing.lg },
+  slotsWrap: { alignSelf: 'flex-start' },
   slots: { flexDirection: 'row', gap: spacing.xl },
   slot: { width: sizes.moodSlot, height: sizes.moodSlot, alignItems: 'center', justifyContent: 'center' },
   emptySlot: {
@@ -95,12 +348,23 @@ const styles = StyleSheet.create({
     borderWidth: sizes.sketchStroke,
     borderColor: colors.sketch,
   },
-  cluster: {
+  dropHint: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    columnGap: spacing.lg,
-    rowGap: spacing.xl,
-    paddingVertical: spacing.lg,
+    alignItems: 'center',
+    alignSelf: 'flex-end',
+    gap: spacing.xs,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
   },
+  pile: { minHeight: sizes.moodBubble },
+  pileSpot: { position: 'absolute' },
+  // Wider than the bubble and centred on it, just above.
+  dragName: {
+    position: 'absolute',
+    bottom: sizes.moodBubble + spacing.xs,
+    left: -sizes.moodBubble,
+    right: -sizes.moodBubble,
+    alignItems: 'center',
+  },
+  more: { alignSelf: 'center', marginTop: spacing.lg },
 });

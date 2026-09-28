@@ -27,9 +27,24 @@
   "mood-flame": "misc/fire",
   "mood-crown": "objects/crown",
   "mood-cake": "food/cake",
-  "mood-gem": ["interface/diamond", 0.93],
+  "mood-gem": [
+    "interface/diamond",
+    0.93
+  ],
   "mood-brush": "objects/paint-brush",
   "mood-snowflake": "weather/snowflake",
   "mood-tornado": "weather/tornado",
-  "mood-sun": "weather/sunny"
+  "mood-sun": "weather/sunny",
+  "mood-cloud": "weather/cloudy-day",
+  "mood-rain": "weather/rain-light",
+  "mood-wind": "weather/wind",
+  "mood-thunder": "weather/thunderstorm",
+  "mood-moon": "weather/night",
+  "mood-anchor": "objects/anchor",
+  "mood-sofa": "objects/sofa",
+  "mood-coffee": "misc/coffee-cup-1",
+  "mood-balloon": "misc/hot-air-balloon",
+  "mood-heart": "interface/heart",
+  "mood-zap": "interface/zap",
+  "arrow-up-left": "arrows/arrow-nw"
 }
