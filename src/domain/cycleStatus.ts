@@ -1,5 +1,5 @@
 import { CurrentCycle, CycleRecord, CycleSettings, Phase } from './types';
-import { daysBetween, toISODate } from './dateMath';
+import { daysBetween, getTodayISO } from './dateMath';
 import { EffectiveAverages, getEffectiveAverages } from './cycleStats';
 import { getIllustrationIndex } from './gradient';
 
@@ -48,10 +48,10 @@ export function getCycleStatus(
   settings: CycleSettings,
   currentCycle: CurrentCycle,
   history: CycleRecord[],
-  today: Date = new Date()
+  todayISO: string = getTodayISO()
 ): CycleStatus {
   const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
-  return getStatusForCycleDay(averages, currentCycle, toISODate(today));
+  return getStatusForCycleDay(averages, currentCycle, todayISO);
 }
 
 // Status of one date within a given cycle, with the averages passed in so callers can

@@ -1,11 +1,10 @@
 import { CurrentCycle, CycleSettings } from '../types';
 import { getCycleStatus } from '../cycleStatus';
-import { parseISODate } from '../dateMath';
 
 const fallback: CycleSettings = { averageCycleLength: 28, averagePeriodLength: 5 };
 
 function statusOn(currentCycle: CurrentCycle, todayISO: string) {
-  return getCycleStatus(fallback, currentCycle, [], parseISODate(todayISO));
+  return getCycleStatus(fallback, currentCycle, [], todayISO);
 }
 
 describe('getCycleStatus — period (still bleeding)', () => {

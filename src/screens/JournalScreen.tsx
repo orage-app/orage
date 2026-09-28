@@ -9,7 +9,7 @@ import { MoodCluster, MoodRow, MoodSlots } from '../components/journal/MoodBubbl
 import PaperPage from '../components/journal/PaperPage';
 import SkyPolaroid from '../components/journal/SkyPolaroid';
 import { SheetHandle, SheetScreen } from '../components/ui';
-import { formatFullMonthDay, formatLongDate, toISODate } from '../domain/dateMath';
+import { formatFullMonthDay, formatLongDate, getTodayISO } from '../domain/dateMath';
 import { getCycleStatus } from '../domain/cycleStatus';
 import {
   buildDayLog,
@@ -50,7 +50,7 @@ function hasDraft(draft: JournalDraft): boolean {
 export default function JournalScreen() {
   const route = useRoute<JournalRouteProp>();
   const insets = useSafeAreaInsets();
-  const todayISO = toISODate(new Date());
+  const todayISO = getTodayISO();
   const logsByDate = useLogStore((s) => s.logsByDate);
   const setLog = useLogStore((s) => s.setLog);
   // Only today and past pages open; anything else falls back to today.

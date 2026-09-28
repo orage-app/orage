@@ -3,7 +3,7 @@ import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CurrentCycleRow, PassedCycleRow } from '../components/cycles/CycleRow';
 import { Card, Divider, EmptyState, SheetScreen } from '../components/ui';
-import { toISODate } from '../domain/dateMath';
+import { getTodayISO } from '../domain/dateMath';
 import { getCurrentCycleSummary, getPassedCycles } from '../domain/forecast';
 import { useCycleStore } from '../store/cycleStore';
 import { colors, sizes, spacing, typography } from '../theme';
@@ -25,7 +25,7 @@ export default function PassedCyclesScreen() {
           Passed cycles
         </Text>
         <Card>
-          <CurrentCycleRow cycle={getCurrentCycleSummary(currentCycle, toISODate(new Date()))} />
+          <CurrentCycleRow cycle={getCurrentCycleSummary(currentCycle, getTodayISO())} />
           {passed.map((cycle) => (
             <View key={cycle.startDate}>
               <Divider inset={false} />

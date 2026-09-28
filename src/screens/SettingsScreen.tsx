@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import appConfig from '../../app.json';
 import { getCycleLengths, getEffectiveAverages, getPeriodLengths } from '../domain/cycleStats';
 import { getCycleStatus } from '../domain/cycleStatus';
-import { addDays, daysBetween, formatMonthDay, parseISODate, toISODate } from '../domain/dateMath';
+import { addDays, daysBetween, formatMonthDay, getTodayISO, parseISODate } from '../domain/dateMath';
 import { getPhaseContent, getPhaseLabel, getSeasonDay } from '../domain/phaseContent';
 import { clampDate, clampLength, getStormStartBounds, LengthKind, LENGTH_BOUNDS } from '../domain/settings';
 import IconGallery from '../dev/IconGallery';
@@ -30,7 +30,7 @@ export default function SettingsScreen() {
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
   if (!settings || !currentCycle) return null;
 
-  const todayISO = toISODate(new Date());
+  const todayISO = getTodayISO();
   const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
   const status = getCycleStatus(settings, currentCycle, history);
   const season = getSeasonDay(status, averages.periodLength);
@@ -235,7 +235,7 @@ function JournalDevTools() {
   const clearLog = useLogStore((s) => s.clearLog);
   const clearAllLogs = useLogStore((s) => s.clearAllLogs);
   const pageCount = useLogStore((s) => Object.keys(s.logsByDate).length);
-  const todayISO = toISODate(new Date());
+  const todayISO = getTodayISO();
 
   return (
     <View style={styles.devTools}>

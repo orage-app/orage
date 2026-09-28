@@ -1,5 +1,5 @@
 import { buildExport } from '../domain/settings';
-import { toISODate } from '../domain/dateMath';
+import { toLocalISODate } from '../domain/dateMath';
 import { useCycleStore } from './cycleStore';
 import { shareExport } from './exportData';
 import { useLogStore } from './logStore';
@@ -15,5 +15,5 @@ export function exportAllData(): Promise<void> {
   const { logsByDate } = useLogStore.getState();
   const now = new Date();
   const data = buildExport(settings, currentCycle, history, logsByDate, now.toISOString());
-  return shareExport(data, `orage-export-${toISODate(now)}.json`);
+  return shareExport(data, `orage-export-${toLocalISODate(now)}.json`);
 }

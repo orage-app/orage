@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { addDays, toISODate } from '../../domain/dateMath';
+import { addDays, getTodayISO, toISODate } from '../../domain/dateMath';
 import { deriveInitialPeriodEndDate } from '../../domain/onboarding';
 import { useCycleStore } from '../../store/cycleStore';
 
@@ -33,7 +33,7 @@ function parseValidPastOrTodayDate(value: string): string | null {
   if (!ISO_DATE_PATTERN.test(value)) return null;
   const parsed = new Date(`${value}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime()) || toISODate(parsed) !== value) return null;
-  return value <= toISODate(new Date()) ? value : null;
+  return value <= getTodayISO() ? value : null;
 }
 
 export default function OnboardingScreen() {
@@ -63,7 +63,7 @@ export default function OnboardingScreen() {
   };
 
   const selectApproxStartDate = (daysAgo: number) => {
-    setPeriodStartDate(addDays(toISODate(new Date()), -daysAgo));
+    setPeriodStartDate(addDays(getTodayISO(), -daysAgo));
     setLastStartScreen('start-approx');
     goToStep('duration');
   };
@@ -97,7 +97,7 @@ export default function OnboardingScreen() {
     }
 
     setError(null);
-    const periodEndDate = deriveInitialPeriodEndDate(validStartDate, validPeriodLength, toISODate(new Date()));
+    const periodEndDate = deriveInitialPeriodEndDate(validStartDate, validPeriodLength, getTodayISO());
 
     completeOnboarding(
       { averageCycleLength: validCycleLength, averagePeriodLength: validPeriodLength },
@@ -118,7 +118,7 @@ export default function OnboardingScreen() {
   const skipWithDummyData = () => {
     completeOnboarding(
       { averageCycleLength: 28, averagePeriodLength: 5 },
-      { periodStartDate: toISODate(new Date()) }
+      { periodStartDate: getTodayISO() }
     );
   };
 

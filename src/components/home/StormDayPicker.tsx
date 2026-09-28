@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid, DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { daysBetween, formatFullMonthDay, formatWeekdayDay } from '../../domain/dateMath';
+import { daysBetween, formatFullMonthDay, formatWeekdayDay, toLocalISODate } from '../../domain/dateMath';
 import { DateBounds } from '../../domain/settings';
 import { getRecentDays } from '../../domain/stormLog';
 import { sizes, spacing } from '../../theme';
@@ -18,11 +18,6 @@ interface StormDayPickerProps {
 function toPickerDate(dateISO: string): Date {
   const [year, month, day] = dateISO.split('-').map(Number);
   return new Date(year, month - 1, day, 12);
-}
-
-function fromPickerDate(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 function dayLabel(dateISO: string, todayISO: string): string {
@@ -54,7 +49,7 @@ export default function StormDayPicker({ bounds, todayISO, value, onChange }: St
   };
 
   const onCalendarChange = (event: DateTimePickerEvent, date?: Date) => {
-    if (event.type === 'set' && date) pick(fromPickerDate(date));
+    if (event.type === 'set' && date) pick(toLocalISODate(date));
   };
 
   const openCalendar = () => {

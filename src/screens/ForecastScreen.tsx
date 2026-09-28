@@ -7,7 +7,7 @@ import ForecastDayRow from '../components/forecast/ForecastDayRow';
 import MonthSwitcher, { MonthKey } from '../components/forecast/MonthSwitcher';
 import { Card, Divider, ScreenTitle, ScrollScreen } from '../components/ui';
 import { getEffectiveAverages } from '../domain/cycleStats';
-import { daysBetween, formatMonthDay, MONTH_NAMES, parseISODate, toISODate } from '../domain/dateMath';
+import { daysBetween, formatMonthDay, getTodayISO, MONTH_NAMES, parseISODate } from '../domain/dateMath';
 import { getMonthForecast, PhaseGroup } from '../domain/forecast';
 import { canOpenJournal } from '../domain/journal';
 import { getPhaseContent, getPhaseLabel } from '../domain/phaseContent';
@@ -50,7 +50,7 @@ export default function ForecastScreen() {
   const history = useCycleStore((s) => s.history);
   const logsByDate = useLogStore((s) => s.logsByDate);
 
-  const todayISO = toISODate(new Date());
+  const todayISO = getTodayISO();
   const thisMonth = monthOf(todayISO);
   const [shownMonth, setShownMonth] = useState<MonthKey>(thisMonth);
   const [direction, setDirection] = useState<-1 | 1>(1); // which side the next month slides in from

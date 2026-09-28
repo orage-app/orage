@@ -5,8 +5,19 @@ export function parseISODate(date: string): Date {
   return new Date(Date.UTC(year, month - 1, day));
 }
 
+// For dates built by parseISODate / Date.UTC (the app's date maths). For "now", use getTodayISO.
 export function toISODate(date: Date): string {
   return date.toISOString().slice(0, 10);
+}
+
+// The calendar day on the phone's clock (a UTC day would still be yesterday after midnight east of UTC).
+export function toLocalISODate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function getTodayISO(): string {
+  return toLocalISODate(new Date());
 }
 
 export function daysBetween(fromISO: string, toISO: string): number {

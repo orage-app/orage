@@ -1,6 +1,6 @@
 import { getEffectiveAverages } from '../domain/cycleStats';
 import { getCycleStatus } from '../domain/cycleStatus';
-import { daysBetween, toISODate } from '../domain/dateMath';
+import { daysBetween, getTodayISO } from '../domain/dateMath';
 import { getDailyPhaseContent, getPhaseLabel, getSeasonDay } from '../domain/phaseContent';
 import { useCycleStore } from '../store/cycleStore';
 import { gradients, Season } from '../theme';
@@ -13,7 +13,7 @@ export function useTodayStatus() {
   const history = useCycleStore((s) => s.history);
   if (!settings || !currentCycle) return null;
 
-  const todayISO = toISODate(new Date());
+  const todayISO = getTodayISO();
   const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
   const status = getCycleStatus(settings, currentCycle, history);
   const season = getSeasonDay(status, averages.periodLength);

@@ -1,5 +1,5 @@
 import { CurrentCycle, CycleRecord, CycleSettings, Phase } from './types';
-import { addDays, daysBetween, toISODate } from './dateMath';
+import { addDays, daysBetween, getTodayISO, toISODate } from './dateMath';
 import { getEffectiveAverages } from './cycleStats';
 import { CycleAverages, CycleStatus, getStatusForCycleDay } from './cycleStatus';
 import { DayWeather, getDayWeather } from './weather';
@@ -74,7 +74,7 @@ export function getDayStatus(
   currentCycle: CurrentCycle,
   history: CycleRecord[],
   dateISO: string,
-  todayISO: string = toISODate(new Date())
+  todayISO: string = getTodayISO()
 ): DayStatus {
   const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
   const currentStart = currentCycle.periodStartDate;
@@ -151,7 +151,7 @@ export function getMonthForecast(
   history: CycleRecord[],
   year: number,
   month: number,
-  todayISO: string = toISODate(new Date())
+  todayISO: string = getTodayISO()
 ): PhaseGroup[] {
   const groups: PhaseGroup[] = [];
   let lastCycleStart: string | null = null;

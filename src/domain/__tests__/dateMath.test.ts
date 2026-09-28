@@ -1,4 +1,14 @@
-import { addDays, daysBetween, formatFullMonthDay, formatLongDate, formatRelativeDay, parseISODate, toISODate } from '../dateMath';
+import {
+  addDays,
+  daysBetween,
+  formatFullMonthDay,
+  formatLongDate,
+  formatRelativeDay,
+  getTodayISO,
+  parseISODate,
+  toISODate,
+  toLocalISODate,
+} from '../dateMath';
 
 describe('parseISODate', () => {
   it('parses an ISO date as UTC midnight', () => {
@@ -12,6 +22,18 @@ describe('parseISODate', () => {
 describe('toISODate', () => {
   it('formats a UTC date back to YYYY-MM-DD', () => {
     expect(toISODate(new Date(Date.UTC(2026, 2, 5)))).toBe('2026-03-05');
+  });
+});
+
+describe('toLocalISODate', () => {
+  it("uses the phone's calendar day, whatever the time zone", () => {
+    // 00:30 local is still the previous day in UTC east of Greenwich; the app must say the 28th.
+    expect(toLocalISODate(new Date(2026, 8, 28, 0, 30))).toBe('2026-09-28');
+    expect(toLocalISODate(new Date(2026, 8, 28, 23, 30))).toBe('2026-09-28');
+  });
+
+  it('is what getTodayISO returns for now', () => {
+    expect(getTodayISO()).toBe(toLocalISODate(new Date()));
   });
 });
 

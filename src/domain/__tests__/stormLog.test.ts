@@ -33,7 +33,7 @@ function applied(result: StormResult): CycleLog {
 function renderScreens(log: CycleLog, todayISO: string, days = 60) {
   const { currentCycle, history } = log;
   const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
-  const status = getCycleStatus(settings, currentCycle, history, parseISODate(todayISO));
+  const status = getCycleStatus(settings, currentCycle, history, todayISO);
   const season = getSeasonDay(status, averages.periodLength);
   getDailyPhaseContent(season.phase, season.dayWithinPhase, season.stage);
   getCurrentCycleSummary(currentCycle, todayISO);
