@@ -8,7 +8,8 @@ import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { colors } from './colors';
 
 // Pecita (SIL OFL, pecita.eu): connected handwriting, bundled in assets/fonts.
-const Pecita = require('../../assets/fonts/Pecita.otf');
+// TrueType conversion of the original .otf: Android (seen on HyperOS) drew the CFF version in the system font.
+const Pecita = require('../../assets/fonts/Pecita.ttf');
 
 // Each weight is its own family with custom fonts: pick the family, never set fontWeight
 // (on Android, fontWeight on a custom family silently falls back to the system font).
