@@ -312,7 +312,6 @@ function PileBubble({ spot, index, picked, nextSlot, dropZone, target, onTap, on
       >
         <Animated.View
           style={[styles.dragName, { transform: [{ rotate: `${-spot.rotate}deg` }] }, nameStyle]}
-          pointerEvents="none"
         >
           <Text style={typography.handButton} numberOfLines={1}>
             {label}
@@ -360,6 +359,7 @@ const styles = StyleSheet.create({
   pileSpot: { position: 'absolute' },
   // Wider than the bubble and centred on it, just above.
   dragName: {
+    pointerEvents: 'none',
     position: 'absolute',
     bottom: sizes.moodBubble + spacing.xs,
     left: -sizes.moodBubble,

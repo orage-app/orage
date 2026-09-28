@@ -30,7 +30,7 @@ export default function FloatingTabBar({ state, navigation, descriptors }: Botto
   const capsuleStyle = useAnimatedStyle(() => ({ transform: [{ translateX: capsuleX.value }] }));
 
   return (
-    <View style={[styles.wrapper, { bottom: insets.bottom + sizes.tabBarBottomInset }]} pointerEvents="box-none">
+    <View style={[styles.wrapper, { bottom: insets.bottom + sizes.tabBarBottomInset }]}>
       <View style={styles.bar} accessibilityRole="tablist">
         <Animated.View style={[styles.capsuleSlot, capsuleStyle]}>
           <View style={styles.capsule} />
@@ -69,7 +69,7 @@ export default function FloatingTabBar({ state, navigation, descriptors }: Botto
 }
 
 const styles = StyleSheet.create({
-  wrapper: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  wrapper: { position: 'absolute', left: 0, right: 0, alignItems: 'center', pointerEvents: 'box-none' },
   bar: {
     flexDirection: 'row',
     width: sizes.tabBarWidth,

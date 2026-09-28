@@ -66,20 +66,10 @@ export const sizes = {
 } as const;
 
 export const shadows = {
+  // CSS box-shadow on every platform (the old shadow* props are deprecated on web; elevation
+  // only took a depth). The blur is twice the old iOS shadowRadius, which draws about the same.
   // Very soft, only on the active tab capsule and the bottom sheet.
-  soft: {
-    shadowColor: '#0f172a',
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
+  soft: { boxShadow: '0px 4px 24px rgba(15, 23, 42, 0.06)' },
   // Polaroid and mood bubbles lifting off the journal page.
-  paper: {
-    shadowColor: '#0f172a',
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
-  },
+  paper: { boxShadow: '0px 2px 16px rgba(15, 23, 42, 0.08)' },
 } as const;

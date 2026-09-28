@@ -11,7 +11,7 @@ export default function PaperPage({ children }: { children: ReactNode }) {
 
   return (
     <View style={styles.page}>
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <View style={[StyleSheet.absoluteFill, styles.passThrough]}>
         {Array.from({ length: lineCount }, (_, i) => (
           <View key={i} style={[styles.line, { top: (i + 1) * sizes.paperLineGap }]} />
         ))}
@@ -38,7 +38,7 @@ export function ScallopedPaper({ pointerEvents }: BottomSheetBackgroundProps) {
   const height = sizes.scallopDepth + sizes.hairline;
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents={pointerEvents}>
+    <View style={[StyleSheet.absoluteFill, { pointerEvents }]}>
       <Svg width={width} height={height} style={styles.edge}>
         <Path d={`M0 0 ${cut} V${height} H0 Z`} fill={colors.paper} />
         <Path d={`M0 0 ${cut}`} fill="none" stroke={colors.paperLine} strokeWidth={sizes.hairline} />
@@ -49,6 +49,7 @@ export function ScallopedPaper({ pointerEvents }: BottomSheetBackgroundProps) {
 }
 
 const styles = StyleSheet.create({
+  passThrough: { pointerEvents: 'none' },
   page: { flex: 1, backgroundColor: colors.paper },
   line: { position: 'absolute', left: 0, right: 0, height: sizes.hairline, backgroundColor: colors.paperLine },
   edge: { position: 'absolute', top: 0, left: 0 },

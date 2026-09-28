@@ -23,7 +23,7 @@ export default function SkyHeader({ referenceDay, season, gradient, height: band
   const fadeTo = gradientColorAt(gradient, height / windowHeight);
 
   return (
-    <View style={[styles.band, { height }]} pointerEvents="none">
+    <View style={[styles.band, { height }]}>
       <Image
         style={StyleSheet.absoluteFill}
         source={source}
@@ -40,6 +40,6 @@ export default function SkyHeader({ referenceDay, season, gradient, height: band
 }
 
 const styles = StyleSheet.create({
-  band: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
+  band: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden', pointerEvents: 'none' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });
