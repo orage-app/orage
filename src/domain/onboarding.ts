@@ -1,4 +1,23 @@
 import { addDays, daysBetween } from './dateMath';
+import { DateBounds, LENGTH_BOUNDS } from './settings';
+
+// Starting values for the onboarding steppers; the forecast learns the real ones later.
+export const ONBOARDING_DEFAULTS = { stormLength: 5, cycleLength: 28 } as const;
+
+// Rough, not exact: a best-guess anchor is far better for the forecast than none,
+// and it can be corrected in Settings until a real storm is logged.
+export const APPROX_START_OPTIONS = [
+  { label: 'Today', daysAgo: 0 },
+  { label: 'A few days ago', daysAgo: 3 },
+  { label: 'About a week ago', daysAgo: 7 },
+  { label: 'About two weeks ago', daysAgo: 14 },
+  { label: 'More than two weeks ago', daysAgo: 21 },
+] as const;
+
+// The last storm's start: not in the future, and no further back than the longest cycle.
+export function getOnboardingStartBounds(todayISO: string): DateBounds {
+  return { min: addDays(todayISO, -(LENGTH_BOUNDS.cycle.max - 1)), max: todayISO };
+}
 
 // Onboarding only collects a storm *start* date, not an end date. If the estimated
 // end (start + usual duration) already fell in the past, apply it so the app doesn't

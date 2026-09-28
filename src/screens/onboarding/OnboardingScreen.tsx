@@ -1,251 +1,319 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { addDays, getTodayISO, toISODate } from '../../domain/dateMath';
-import { deriveInitialPeriodEndDate } from '../../domain/onboarding';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Wordmark from '../../components/brand/Wordmark';
+import StormCalendar from '../../components/home/StormCalendar';
+import { Button, Card, Chip, haptics, PressableScale, ScreenBackground, SkyHeader, Stepper } from '../../components/ui';
+import { addDays, getTodayISO } from '../../domain/dateMath';
+import {
+  APPROX_START_OPTIONS,
+  deriveInitialPeriodEndDate,
+  getOnboardingStartBounds,
+  ONBOARDING_DEFAULTS,
+} from '../../domain/onboarding';
+import { clampLength, LengthKind, LENGTH_BOUNDS } from '../../domain/settings';
 import { useCycleStore } from '../../store/cycleStore';
+import { colors, durations, gradients, radii, sizes, spacing, typography } from '../../theme';
 
-const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const TOTAL_STEPS = 3;
-const DEFAULT_PERIOD_LENGTH = 5;
-const DEFAULT_CYCLE_LENGTH = 28;
+type Step = 'welcome' | 'start' | 'start-approx' | 'duration' | 'cycle';
 
-// Rough, not exact — a best-guess anchor is far better for the weather forecast than no
-// anchor at all. The user can always correct it later once a real storm is confirmed.
-const APPROX_START_OPTIONS = [
-  { label: 'Today', daysAgo: 0 },
-  { label: 'A few days ago', daysAgo: 3 },
-  { label: 'About a week ago', daysAgo: 7 },
-  { label: 'About two weeks ago', daysAgo: 14 },
-  { label: 'More than two weeks ago', daysAgo: 21 },
-];
+// The dots count the three questions; 'start-approx' is a sub-screen of the first.
+const QUESTION_INDEX: Partial<Record<Step, number>> = {
+  start: 0,
+  'start-approx': 0,
+  duration: 1,
+  cycle: 2,
+};
+const QUESTION_COUNT = 3;
 
-type Step = 'start' | 'start-approx' | 'duration' | 'cycle';
-
-// 'start-approx' is a sub-screen of step 1, not a step of its own.
-const STEP_DISPLAY_NUMBER: Record<Step, number> = { start: 1, 'start-approx': 1, duration: 2, cycle: 3 };
-
-function parsePositiveInt(value: string): number | null {
-  const parsed = Number(value);
-  return value.trim() !== '' && Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
-function parseValidPastOrTodayDate(value: string): string | null {
-  if (!ISO_DATE_PATTERN.test(value)) return null;
-  const parsed = new Date(`${value}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime()) || toISODate(parsed) !== value) return null;
-  return value <= getTodayISO() ? value : null;
-}
+// No cycle yet, so the welcome sky is a clear spring day.
+const WELCOME_REFERENCE_DAY = 8;
+const GRADIENT = gradients.season.spring;
 
 export default function OnboardingScreen() {
+  const insets = useSafeAreaInsets();
   const completeOnboarding = useCycleStore((state) => state.completeOnboarding);
+  const todayISO = getTodayISO();
 
-  const [step, setStep] = useState<Step>('start');
-  // Which start-date screen last actually supplied a value — Back from "duration"
-  // returns there, rather than always landing back on the exact-date screen.
+  const [step, setStep] = useState<Step>('welcome');
+  // Back from "duration" returns to the start screen that supplied the date.
   const [lastStartScreen, setLastStartScreen] = useState<Step>('start');
-  const [periodStartDate, setPeriodStartDate] = useState('');
-  const [averagePeriodLength, setAveragePeriodLength] = useState('');
-  const [averageCycleLength, setAverageCycleLength] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [startDate, setStartDate] = useState(todayISO);
+  const [stormLength, setStormLength] = useState<number>(ONBOARDING_DEFAULTS.stormLength);
+  const [cycleLength, setCycleLength] = useState<number>(ONBOARDING_DEFAULTS.cycleLength);
 
-  const goToStep = (nextStep: Step) => {
-    setError(null);
-    setStep(nextStep);
+  const goTo = (next: Step) => {
+    haptics.select();
+    setStep(next);
   };
 
-  const continueFromStart = () => {
-    if (!parseValidPastOrTodayDate(periodStartDate.trim())) {
-      setError('Enter the storm start date as YYYY-MM-DD, not in the future, or pick "I\'m not sure".');
-      return;
-    }
-    setLastStartScreen('start');
-    goToStep('duration');
-  };
-
-  const selectApproxStartDate = (daysAgo: number) => {
-    setPeriodStartDate(addDays(getTodayISO(), -daysAgo));
+  const pickApproxStart = (daysAgo: number) => {
+    setStartDate(addDays(todayISO, -daysAgo));
     setLastStartScreen('start-approx');
-    goToStep('duration');
+    goTo('duration');
   };
-
-  const continueFromDuration = () => {
-    if (!parsePositiveInt(averagePeriodLength)) {
-      setError('Enter how many days your storm usually lasts.');
-      return;
-    }
-    goToStep('cycle');
-  };
-
-  const useTypicalPeriodLength = () => {
-    setAveragePeriodLength(String(DEFAULT_PERIOD_LENGTH));
-    goToStep('cycle');
-  };
-
-  const finish = (cycleLengthValue: string) => {
-    const validStartDate = parseValidPastOrTodayDate(periodStartDate.trim());
-    const validPeriodLength = parsePositiveInt(averagePeriodLength);
-    const validCycleLength = parsePositiveInt(cycleLengthValue);
-
-    if (!validStartDate || !validPeriodLength) {
-      // Shouldn't happen — earlier steps already validated these. Send back to fix.
-      goToStep(!validStartDate ? lastStartScreen : 'duration');
-      return;
-    }
-    if (!validCycleLength) {
-      setError('Enter how many days usually pass between storms.');
-      return;
-    }
-
-    setError(null);
-    const periodEndDate = deriveInitialPeriodEndDate(validStartDate, validPeriodLength, getTodayISO());
-
-    completeOnboarding(
-      { averageCycleLength: validCycleLength, averagePeriodLength: validPeriodLength },
-      { periodStartDate: validStartDate, ...(periodEndDate ? { periodEndDate } : {}) }
-    );
-  };
-
-  const useTypicalCycleLength = () => finish(String(DEFAULT_CYCLE_LENGTH));
 
   const goBack = () => {
-    if (step === 'start-approx') return goToStep('start');
-    if (step === 'duration') return goToStep(lastStartScreen);
-    if (step === 'cycle') return goToStep('duration');
+    if (step === 'start') return goTo('welcome');
+    if (step === 'start-approx') return goTo('start');
+    if (step === 'duration') return goTo(lastStartScreen);
+    if (step === 'cycle') return goTo('duration');
   };
 
-  // Temporary dev affordance, kept intentionally: doubles as a preview of a possible
-  // future "skip these questions" production option — open question, not decided yet.
-  const skipWithDummyData = () => {
+  const finish = () => {
+    haptics.success();
+    const periodEndDate = deriveInitialPeriodEndDate(startDate, stormLength, todayISO);
     completeOnboarding(
-      { averageCycleLength: 28, averagePeriodLength: 5 },
-      { periodStartDate: getTodayISO() }
+      { averageCycleLength: cycleLength, averagePeriodLength: stormLength },
+      {
+        periodStartDate: startDate,
+        ...(periodEndDate ? { periodEndDate } : {}),
+      }
     );
   };
 
+  // Dev builds only: lands straight on Home with a storm that started today.
+  const skipWithSampleData = () =>
+    completeOnboarding(
+      {
+        averageCycleLength: ONBOARDING_DEFAULTS.cycleLength,
+        averagePeriodLength: ONBOARDING_DEFAULTS.stormLength,
+      },
+      { periodStartDate: todayISO }
+    );
+
+  const questionIndex = QUESTION_INDEX[step];
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.step}>
-        Step {STEP_DISPLAY_NUMBER[step]} of {TOTAL_STEPS}
+    <ScreenBackground gradient={GRADIENT}>
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: insets.top + spacing.xl,
+            paddingBottom: insets.bottom + spacing.xxl,
+          },
+        ]}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        <SkyHeader referenceDay={WELCOME_REFERENCE_DAY} season="spring" gradient={GRADIENT} />
+
+        <View style={styles.header}>
+          <Wordmark />
+          {questionIndex !== undefined && <ProgressDots index={questionIndex} count={QUESTION_COUNT} />}
+        </View>
+
+        {/* Keyed by step so each one fades in. */}
+        <Animated.View key={step} entering={FadeIn.duration(durations.base)} style={styles.step}>
+          {step === 'welcome' && (
+            <>
+              <View style={styles.welcome}>
+                <Text style={typography.display} accessibilityRole="header">
+                  Your personal weather app.
+                </Text>
+                <Text style={[typography.body, styles.lead]}>
+                  Orage translates your cycle into a sky, so you can check it like the weather.
+                </Text>
+              </View>
+              <View style={styles.actions}>
+                <Button label="Let's begin" onPress={() => goTo('start')} />
+                {__DEV__ && <Button variant="link" label="Skip with sample data (dev)" onPress={skipWithSampleData} />}
+              </View>
+            </>
+          )}
+
+          {step === 'start' && (
+            <>
+              <View style={styles.middle}>
+                <Question title="When did your last storm start?" hint="Tap the day it began." />
+                <StormCalendar
+                  bounds={getOnboardingStartBounds(todayISO)}
+                  todayISO={todayISO}
+                  value={startDate}
+                  onChange={(date) => {
+                    haptics.select();
+                    setStartDate(date);
+                  }}
+                />
+                <Button variant="link" label="I'm not sure of the exact day" onPress={() => goTo('start-approx')} />
+              </View>
+              <Footer
+                onBack={goBack}
+                onNext={() => {
+                  setLastStartScreen('start');
+                  goTo('duration');
+                }}
+              />
+            </>
+          )}
+
+          {step === 'start-approx' && (
+            <>
+              <View style={styles.middle}>
+                <Question
+                  title="Roughly, when did it start?"
+                  hint="A good guess is enough. You can change it later in Settings."
+                />
+                <View style={styles.chips}>
+                  {APPROX_START_OPTIONS.map((option) => (
+                    <PressableScale
+                      key={option.label}
+                      onPress={() => pickApproxStart(option.daysAgo)}
+                      accessibilityRole="button"
+                      accessibilityLabel={option.label}
+                    >
+                      <Chip label={option.label} background={colors.surface} />
+                    </PressableScale>
+                  ))}
+                </View>
+              </View>
+              <Footer onBack={goBack} />
+            </>
+          )}
+
+          {step === 'duration' && (
+            <>
+              <View style={styles.middle}>
+                <Question
+                  title="How many days does a storm usually last?"
+                  hint={`Not sure? Keep ${ONBOARDING_DEFAULTS.stormLength} days. Orage learns your real rhythm after a few storms.`}
+                />
+                <LengthPicker kind="storm" value={stormLength} onChange={setStormLength} />
+              </View>
+              <Footer onBack={goBack} onNext={() => goTo('cycle')} />
+            </>
+          )}
+
+          {step === 'cycle' && (
+            <>
+              <View style={styles.middle}>
+                <Question
+                  title="How many days usually pass between storms?"
+                  hint={`Count from the start of one storm to the start of the next. Not sure? Keep ${ONBOARDING_DEFAULTS.cycleLength} days.`}
+                />
+                <LengthPicker kind="cycle" value={cycleLength} onChange={setCycleLength} />
+              </View>
+              <Footer onBack={goBack} onNext={finish} nextLabel="See my forecast" />
+            </>
+          )}
+        </Animated.View>
+      </ScrollView>
+    </ScreenBackground>
+  );
+}
+
+function Question({ title, hint }: { title: string; hint: string }) {
+  return (
+    <View style={styles.question}>
+      <Text style={typography.title} accessibilityRole="header">
+        {title}
       </Text>
+      <Text style={[typography.body, styles.lead]}>{hint}</Text>
+    </View>
+  );
+}
 
-      {step === 'start' && (
-        <View style={styles.field}>
-          <Text style={styles.title}>When did your last storm start?</Text>
-          <Text style={styles.label}>YYYY-MM-DD</Text>
-          <TextInput
-            style={styles.input}
-            value={periodStartDate}
-            onChangeText={setPeriodStartDate}
-            placeholder="2026-07-01"
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-          <Pressable onPress={() => goToStep('start-approx')}>
-            <Text style={styles.notSureLink}>I'm not sure of the exact date</Text>
-          </Pressable>
-        </View>
-      )}
+function LengthPicker({
+  kind,
+  value,
+  onChange,
+}: {
+  kind: LengthKind;
+  value: number;
+  onChange: (days: number) => void;
+}) {
+  const { min, max } = LENGTH_BOUNDS[kind];
+  const change = (delta: number) => {
+    haptics.select();
+    onChange(clampLength(kind, value + delta));
+  };
+  return (
+    <Card style={styles.pickerCard}>
+      <Stepper
+        value={`${value} days`}
+        onMinus={() => change(-1)}
+        onPlus={() => change(1)}
+        minusDisabled={value <= min}
+        plusDisabled={value >= max}
+        minusLabel="One day less"
+        plusLabel="One day more"
+      />
+    </Card>
+  );
+}
 
-      {step === 'start-approx' && (
-        <View style={styles.field}>
-          <Text style={styles.title}>Roughly, when did it start?</Text>
-          <View style={styles.chipRow}>
-            {APPROX_START_OPTIONS.map((option) => (
-              <Pressable key={option.label} style={styles.chip} onPress={() => selectApproxStartDate(option.daysAgo)}>
-                <Text style={styles.chipText}>{option.label}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      )}
+function Footer({
+  onBack,
+  onNext,
+  nextLabel = 'Continue',
+}: {
+  onBack: () => void;
+  onNext?: () => void;
+  nextLabel?: string;
+}) {
+  return (
+    <View style={styles.footerRow}>
+      <Button variant="link" icon="arrow-left" label="Back" onPress={onBack} />
+      {onNext && <Button label={nextLabel} onPress={onNext} />}
+    </View>
+  );
+}
 
-      {step === 'duration' && (
-        <View style={styles.field}>
-          <Text style={styles.title}>How many days does a storm usually last?</Text>
-          <TextInput
-            style={styles.input}
-            value={averagePeriodLength}
-            onChangeText={setAveragePeriodLength}
-            placeholder="5"
-            keyboardType="number-pad"
-          />
-          <Pressable onPress={useTypicalPeriodLength}>
-            <Text style={styles.notSureLink}>
-              Not sure? Use a typical {DEFAULT_PERIOD_LENGTH} days — we'll learn your real rhythm after a few storms.
-            </Text>
-          </Pressable>
-        </View>
-      )}
-
-      {step === 'cycle' && (
-        <View style={styles.field}>
-          <Text style={styles.title}>How many days usually pass between storms?</Text>
-          <TextInput
-            style={styles.input}
-            value={averageCycleLength}
-            onChangeText={setAverageCycleLength}
-            placeholder="28"
-            keyboardType="number-pad"
-          />
-          <Pressable onPress={useTypicalCycleLength}>
-            <Text style={styles.notSureLink}>
-              Not sure? Use a typical {DEFAULT_CYCLE_LENGTH} days — we'll learn your real rhythm after a few storms.
-            </Text>
-          </Pressable>
-        </View>
-      )}
-
-      {error && <Text style={styles.error}>{error}</Text>}
-
-      <View style={styles.buttonRow}>
-        {step !== 'start' && (
-          <Pressable style={styles.backButton} onPress={goBack}>
-            <Text style={styles.backButtonText}>Back</Text>
-          </Pressable>
-        )}
-        {step === 'start' && (
-          <Pressable style={styles.submitButton} onPress={continueFromStart}>
-            <Text style={styles.submitButtonText}>Continue</Text>
-          </Pressable>
-        )}
-        {step === 'duration' && (
-          <Pressable style={styles.submitButton} onPress={continueFromDuration}>
-            <Text style={styles.submitButtonText}>Continue</Text>
-          </Pressable>
-        )}
-        {step === 'cycle' && (
-          <Pressable style={styles.submitButton} onPress={() => finish(averageCycleLength)}>
-            <Text style={styles.submitButtonText}>Finish</Text>
-          </Pressable>
-        )}
-      </View>
-
-      {step === 'start' && (
-        <Pressable style={styles.devButton} onPress={skipWithDummyData}>
-          <Text style={styles.devButtonText}>Skip with dummy data (dev)</Text>
-        </Pressable>
-      )}
+function ProgressDots({ index, count }: { index: number; count: number }) {
+  return (
+    <View
+      style={styles.dots}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={`Question ${index + 1} of ${count}`}
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <View key={i} style={[styles.dot, i === index && styles.dotActive, i < index && styles.dotDone]} />
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'stretch', justifyContent: 'center', padding: 24, gap: 16 },
-  step: { fontSize: 13, textAlign: 'center', color: '#888' },
-  title: { fontSize: 20, fontWeight: '600', textAlign: 'center', marginBottom: 8 },
-  field: { gap: 6 },
-  label: { fontSize: 14, textAlign: 'center' },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 10, fontSize: 16 },
-  notSureLink: { fontSize: 13, color: '#3a5a78', textAlign: 'center', marginTop: 10 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
-  chip: { paddingVertical: 8, paddingHorizontal: 12, backgroundColor: '#eee', borderRadius: 16 },
-  chipText: { fontSize: 13 },
-  error: { color: '#b00020', fontSize: 13, textAlign: 'center' },
-  buttonRow: { flexDirection: 'row', gap: 12 },
-  backButton: { flex: 1, paddingVertical: 12, borderRadius: 8, backgroundColor: '#eee', alignItems: 'center' },
-  backButtonText: { fontSize: 16, fontWeight: '600' },
-  submitButton: { flex: 2, paddingVertical: 12, borderRadius: 8, backgroundColor: '#3a5a78', alignItems: 'center' },
-  submitButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  devButton: { paddingVertical: 10, paddingHorizontal: 16, backgroundColor: '#eee', borderRadius: 8, alignItems: 'center' },
-  devButtonText: { fontSize: 14 },
+  fill: { flex: 1 },
+  content: {
+    flexGrow: 1,
+    gap: spacing.section,
+    paddingHorizontal: sizes.screenGutter,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: sizes.wordmarkHeight,
+  },
+  step: { flexGrow: 1, gap: spacing.xxl },
+  welcome: { flexGrow: 1, justifyContent: 'center', gap: spacing.lg },
+  question: { gap: spacing.sm },
+  lead: { color: colors.textSecondary },
+  actions: { gap: spacing.lg },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  pickerCard: { paddingTop: spacing.lg },
+  // Question + its control, centered in the space above the footer (short steps float mid-screen).
+  middle: { flexGrow: 1, justifyContent: 'center', gap: spacing.xxl },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  dots: { flexDirection: 'row', gap: spacing.sm },
+  dot: {
+    width: sizes.todayDot,
+    height: sizes.todayDot,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surfaceSolid,
+  },
+  dotActive: {
+    width: sizes.accentDot * 2,
+    backgroundColor: colors.textPrimary,
+  },
+  dotDone: { backgroundColor: colors.textSecondary },
 });

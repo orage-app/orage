@@ -1,4 +1,4 @@
-import { deriveInitialPeriodEndDate } from '../onboarding';
+import { deriveInitialPeriodEndDate, getOnboardingStartBounds } from '../onboarding';
 
 describe('deriveInitialPeriodEndDate', () => {
   it('leaves the end date unset when the estimate lands today', () => {
@@ -15,5 +15,11 @@ describe('deriveInitialPeriodEndDate', () => {
 
   it('applies the estimated end date well after it has passed', () => {
     expect(deriveInitialPeriodEndDate('2026-01-01', 5, '2026-03-01')).toBe('2026-01-05');
+  });
+});
+
+describe('getOnboardingStartBounds', () => {
+  it('allows today back to the longest cycle, nothing in the future', () => {
+    expect(getOnboardingStartBounds('2026-03-01')).toEqual({ min: '2026-01-01', max: '2026-03-01' });
   });
 });
