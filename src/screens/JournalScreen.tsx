@@ -8,8 +8,8 @@ import ConfirmCard from '../components/journal/ConfirmCard';
 import HandButton from '../components/journal/HandButton';
 import { MoodBoard, MoodRow } from '../components/journal/MoodBubbles';
 import PaperPage, { ScallopedPaper } from '../components/journal/PaperPage';
-import SkyPolaroid from '../components/journal/SkyPolaroid';
-import { SheetHandle, SheetScreen } from '../components/ui';
+import SkyPolaroid, { skyCaption } from '../components/journal/SkyPolaroid';
+import { haptics, SheetHandle, SheetScreen } from '../components/ui';
 import { formatFullMonthDay, formatLongDate, getTodayISO } from '../domain/dateMath';
 import { getCycleStatus } from '../domain/cycleStatus';
 import {
@@ -78,6 +78,7 @@ export default function JournalScreen() {
       return;
     }
     setLog(confirming === 'skip' ? buildSkippedLog(date) : buildDayLog(date, draft));
+    haptics.success();
     setConfirming(null);
   };
 
@@ -325,6 +326,7 @@ function SkyStep({ todayISO, sky, onPick, onNext }: SkyStepProps) {
             <Pressable
               key={choice.referenceDay}
               accessibilityRole="button"
+              accessibilityLabel={`${isToday ? "Today's sky, " : ''}${skyCaption(choice)}`}
               accessibilityState={{ selected: picked }}
               onPress={() => onPick(picked ? undefined : choice)}
               style={picked && styles.pickedCard}

@@ -71,7 +71,6 @@ export default function StormSheet({ currentCycle, todayISO, onClose }: StormShe
       label: endBounds ? 'Storm stopped' : 'Storm started',
       note: endBounds ? 'Pick the day it stopped.' : 'Pick the day it started.',
       onPress: () => {
-        haptics.select();
         setStep('storm');
       },
     });

@@ -3,9 +3,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { formatLongDate, getMonthWeeks, MONTH_NAMES } from '../../domain/dateMath';
 import { DateBounds } from '../../domain/settings';
 import { isInBounds } from '../../domain/stormLog';
-import { colors, radii, sizes, spacing, typography } from '../../theme';
+import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
-import { haptics, PressableScale } from '../ui';
+import { PressableScale } from '../ui';
 
 interface StormCalendarProps {
   bounds: DateBounds; // only these days can be picked
@@ -43,7 +43,6 @@ export default function StormCalendar({ bounds, todayISO, value, onChange }: Sto
   const canGoForward = shown < monthIndex(monthOf(bounds.max));
 
   const go = (delta: -1 | 1) => {
-    haptics.select();
     setShown((index) => index + delta);
   };
 
@@ -75,7 +74,7 @@ export default function StormCalendar({ bounds, todayISO, value, onChange }: Sto
 
       <View style={styles.week}>
         {WEEKDAY_INITIALS.map((initial, i) => (
-          <Text key={i} style={[typography.caption, styles.cell, styles.weekday]}>
+          <Text key={i} style={[typography.caption, styles.cell, styles.weekday]} maxFontSizeMultiplier={maxFontScale.pill}>
             {initial}
           </Text>
         ))}
@@ -106,6 +105,7 @@ export default function StormCalendar({ bounds, todayISO, value, onChange }: Sto
                       !allowed && styles.dayDisabled,
                       selected && styles.daySelectedText,
                     ]}
+                    maxFontSizeMultiplier={maxFontScale.pill}
                   >
                     {Number(dateISO.slice(8))}
                   </Text>

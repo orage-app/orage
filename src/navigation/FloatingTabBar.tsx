@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon, { IconName } from '../components/Icon';
 import { haptics } from '../components/ui';
-import { colors, radii, shadows, sizes, springs, typography } from '../theme';
+import { colors, maxFontScale, radii, shadows, sizes, springs, typography } from '../theme';
 
 const TAB_ICONS: Record<string, IconName> = {
   Home: 'house',
@@ -56,7 +56,7 @@ export default function FloatingTabBar({ state, navigation, descriptors }: Botto
             >
               <Icon name={TAB_ICONS[route.name]} size={sizes.iconLg} color={focused ? colors.textPrimary : colors.iconMuted} />
               {!focused && (
-                <Text style={typography.caption} maxFontSizeMultiplier={1.2} numberOfLines={1}>
+                <Text style={typography.caption} maxFontSizeMultiplier={maxFontScale.tabBar} numberOfLines={1}>
                   {label}
                 </Text>
               )}

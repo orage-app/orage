@@ -1,5 +1,5 @@
 import { StyleSheet, Text } from 'react-native';
-import { colors, radii, sizes, spacing, typography } from '../../theme';
+import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon, { IconName } from '../Icon';
 import PressableScale from './PressableScale';
 
@@ -26,7 +26,12 @@ export default function Button({ label, onPress, variant = 'primary', icon, disa
       style={[styles.base, styles[variant], disabled && styles.disabled]}
     >
       {icon && <Icon name={icon} size={sizes.iconSm} color={textColor} />}
-      <Text style={[variant === 'link' ? typography.body : typography.bodyStrong, { color: textColor }]}>{label}</Text>
+      <Text
+        style={[variant === 'link' ? typography.body : typography.bodyStrong, { color: textColor }]}
+        maxFontSizeMultiplier={maxFontScale.pill}
+      >
+        {label}
+      </Text>
     </PressableScale>
   );
 }

@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LayoutRectangle, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { colors, durations, easings, radii, sizes, spacing, typography } from '../../theme';
-import { haptics } from './haptics';
+import { colors, durations, easings, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 
 interface UnderlineTabsProps<T extends string> {
   options: { value: T; label: string }[];
@@ -41,11 +40,13 @@ export default function UnderlineTabs<T extends string>({ options, value, onChan
             }}
             onPress={() => {
               if (active) return;
-              haptics.select();
               onChange(option.value);
             }}
           >
-            <Text style={[typography.body, { color: active ? colors.textPrimary : colors.textSecondary }]}>
+            <Text
+              style={[typography.body, { color: active ? colors.textPrimary : colors.textSecondary }]}
+              maxFontSizeMultiplier={maxFontScale.pill}
+            >
               {option.label}
             </Text>
           </Pressable>

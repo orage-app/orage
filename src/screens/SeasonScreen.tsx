@@ -49,6 +49,12 @@ function SectionIcon({ section }: { section: TipSection }) {
 export default function SeasonScreen() {
   const today = useTodayStatus();
   const [section, setSection] = useState<Section>('overview');
+  // The body fades on a tab change only; on first render it's part of the screen's reveal.
+  const [sectionPicked, setSectionPicked] = useState(false);
+  const pickSection = (next: Section) => {
+    setSectionPicked(true);
+    setSection(next);
+  };
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
   if (!today) return null;
@@ -59,6 +65,7 @@ export default function SeasonScreen() {
   return (
     <ScrollScreen
       gradient={today.gradient}
+      reveal
       backdrop={
         <SkyHeader
           referenceDay={today.status.referenceDay}
@@ -71,11 +78,11 @@ export default function SeasonScreen() {
       <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} showDot />
 
       <View style={styles.tabs}>
-        <UnderlineTabs options={SECTIONS} value={section} onChange={setSection} />
+        <UnderlineTabs options={SECTIONS} value={section} onChange={pickSection} />
       </View>
 
       {/* Keyed by section so each tab fades in when picked. */}
-      <Animated.View key={section} entering={FadeIn.duration(durations.base)} style={styles.body}>
+      <Animated.View key={section} entering={sectionPicked ? FadeIn.duration(durations.base) : undefined} style={styles.body}>
         {section === 'overview' ? (
           <>
             <View style={styles.group}>
@@ -100,7 +107,7 @@ export default function SeasonScreen() {
                 <PressableScale
                   key={key}
                   style={styles.tipCard}
-                  onPress={() => setSection(key)}
+                  onPress={() => pickSection(key)}
                   accessibilityRole="button"
                   accessibilityLabel={`${TIP_STYLE[key].title}: ${todaysTips[key].text}`}
                   accessibilityHint={`Opens the ${TIP_STYLE[key].title} tab`}

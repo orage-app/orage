@@ -1,8 +1,9 @@
-import { ReactNode, Ref } from 'react';
+import { Children, isValidElement, ReactNode, Ref } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gradient, sizes, spacing } from '../../theme';
+import Reveal from './Reveal';
 
 interface ScreenBackgroundProps {
   gradient: Gradient;
@@ -28,12 +29,21 @@ interface ScrollScreenProps {
   // Art painted behind the top of the content (SkyHeader); it scrolls with the content.
   backdrop?: ReactNode;
   topPadding?: number;
+  // Each child fades in one after another on first render (skip it when a child's layout y is read).
+  reveal?: boolean;
   children: ReactNode;
   ref?: Ref<ScrollView>;
 }
 
 // A tab screen: gradient, safe-area top padding, gutter, and room for the floating tab bar.
-export function ScrollScreen({ gradient, backdrop, topPadding = spacing.section, children, ref }: ScrollScreenProps) {
+export function ScrollScreen({
+  gradient,
+  backdrop,
+  topPadding = spacing.section,
+  reveal = false,
+  children,
+  ref,
+}: ScrollScreenProps) {
   const insets = useSafeAreaInsets();
   return (
     <ScreenBackground gradient={gradient}>
@@ -47,7 +57,13 @@ export function ScrollScreen({ gradient, backdrop, topPadding = spacing.section,
         showsVerticalScrollIndicator={false}
       >
         {backdrop}
-        {children}
+        {reveal
+          ? Children.toArray(children).map((child, i) => (
+              <Reveal key={isValidElement(child) ? child.key : i} index={i}>
+                {child}
+              </Reveal>
+            ))
+          : children}
       </ScrollView>
     </ScreenBackground>
   );

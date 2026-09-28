@@ -44,7 +44,6 @@ export default function OnboardingScreen() {
   const [cycleLength, setCycleLength] = useState<number>(ONBOARDING_DEFAULTS.cycleLength);
 
   const goTo = (next: Step) => {
-    haptics.select();
     setStep(next);
   };
 
@@ -134,8 +133,7 @@ export default function OnboardingScreen() {
                   todayISO={todayISO}
                   value={startDate}
                   onChange={(date) => {
-                    haptics.select();
-                    setStartDate(date);
+                                    setStartDate(date);
                   }}
                 />
                 <Button variant="link" label="I'm not sure of the exact day" onPress={() => goTo('start-approx')} />
@@ -227,7 +225,6 @@ function LengthPicker({
 }) {
   const { min, max } = LENGTH_BOUNDS[kind];
   const change = (delta: number) => {
-    haptics.select();
     onChange(clampLength(kind, value + delta));
   };
   return (

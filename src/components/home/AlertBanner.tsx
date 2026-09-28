@@ -1,7 +1,7 @@
 import { ReactNode, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
-import { colors, radii, sizes, spacing, typography } from '../../theme';
+import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon, { IconName } from '../Icon';
 import { PressableScale, SheetModal } from '../ui';
 
@@ -27,11 +27,11 @@ export default function AlertBanner({ icon, message, renderSheet }: AlertBannerP
         accessibilityLabel={`${message}. Update`}
       >
         <Icon name={icon} />
-        <Text style={[typography.bodyStrong, styles.message]} numberOfLines={2} maxFontSizeMultiplier={1.3}>
+        <Text style={[typography.bodyStrong, styles.message]} numberOfLines={2} maxFontSizeMultiplier={maxFontScale.pill}>
           {message}
         </Text>
         <View style={styles.action}>
-          <Text style={[typography.body, styles.actionText]} maxFontSizeMultiplier={1.3}>
+          <Text style={[typography.body, styles.actionText]} maxFontSizeMultiplier={maxFontScale.pill}>
             Update
           </Text>
           <Icon name="chevron-right" size={sizes.iconSm} color={colors.textSecondary} />

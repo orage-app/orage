@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { colors, radii, sizes, spacing, typography } from '../../theme';
+import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 
 interface HandButtonProps {
   label: string;
@@ -18,7 +18,7 @@ export default function HandButton({ label, onPress, tone = 'accent' }: HandButt
       onPress={onPress}
       style={({ pressed }) => [styles.button, { borderColor }, pressed && styles.pressed]}
     >
-      <Text style={[typography.handButton, { color }]}>{label}</Text>
+      <Text style={[typography.handButton, { color }]} maxFontSizeMultiplier={maxFontScale.pill}>{label}</Text>
     </Pressable>
   );
 }

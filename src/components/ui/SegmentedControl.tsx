@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LayoutRectangle, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { colors, durations, easings, radii, sizes, spacing, typography } from '../../theme';
-import { haptics } from './haptics';
+import { colors, durations, easings, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 
 interface SegmentedControlProps<T extends string> {
   options: { value: T; label: string }[];
@@ -44,12 +43,11 @@ export default function SegmentedControl<T extends string>({ options, value, onC
             }}
             onPress={() => {
               if (active) return;
-              haptics.select();
               onChange(option.value);
             }}
           >
             <Text
-              maxFontSizeMultiplier={1.3}
+              maxFontSizeMultiplier={maxFontScale.pill}
               style={active ? typography.bodyStrong : [typography.body, styles.inactive]}
             >
               {option.label}

@@ -8,7 +8,6 @@ import {
   Button,
   Card,
   Divider,
-  haptics,
   Row,
   ScreenTitle,
   ScrollScreen,
@@ -50,18 +49,15 @@ export default function SettingsScreen() {
   const startBounds = getStormStartBounds(currentCycle, history, todayISO);
 
   const toggle = (row: Exclude<EditingRow, null>) => {
-    haptics.select();
     setEditing(editing === row ? null : row);
   };
 
   const changeLength = (kind: LengthKind, delta: number) => {
     const key = kind === 'storm' ? 'averagePeriodLength' : 'averageCycleLength';
-    haptics.select();
     setSettings({ ...settings, [key]: clampLength(kind, settings[key] + delta) });
   };
 
   const changeStart = (dateISO: string) => {
-    haptics.select();
     setCurrentPeriodStart(dateISO);
   };
 
@@ -82,96 +78,98 @@ export default function SettingsScreen() {
   const learnedNote = (count: number) => `Learned from your last ${count} storms`;
 
   return (
-    <ScrollScreen gradient={gradients.settings}>
-      <ScreenTitle title="Settings" />
+    <>
+      <ScrollScreen gradient={gradients.settings} reveal>
+        <ScreenTitle title="Settings" />
 
-      <Card>
-        <View style={styles.statusRow}>
-          <Text style={typography.bodyStrong}>
-            {today.seasonName} · {today.phaseLabel} · Day {daysBetween(currentCycle.periodStartDate, todayISO) + 1}
-          </Text>
-          <AccentDot />
-        </View>
-      </Card>
-
-      <View style={styles.section}>
-        <SectionHeader label="My rhythm" inset />
         <Card>
-          <Row
-            label="Last storm"
-            value={formatStartDate(currentCycle.periodStartDate, todayISO)}
-            onPress={() => toggle('start')}
-          />
-          {editing === 'start' && (
-            <View style={styles.calendar}>
-              <StormCalendar
-                bounds={startBounds}
-                todayISO={todayISO}
-                value={currentCycle.periodStartDate}
-                onChange={changeStart}
+          <View style={styles.statusRow}>
+            <Text style={typography.bodyStrong}>
+              {today.seasonName} · {today.phaseLabel} · Day {daysBetween(currentCycle.periodStartDate, todayISO) + 1}
+            </Text>
+            <AccentDot />
+          </View>
+        </Card>
+
+        <View style={styles.section}>
+          <SectionHeader label="My rhythm" inset />
+          <Card>
+            <Row
+              label="Last storm"
+              value={formatStartDate(currentCycle.periodStartDate, todayISO)}
+              onPress={() => toggle('start')}
+            />
+            {editing === 'start' && (
+              <View style={styles.calendar}>
+                <StormCalendar
+                  bounds={startBounds}
+                  todayISO={todayISO}
+                  value={currentCycle.periodStartDate}
+                  onChange={changeStart}
+                />
+              </View>
+            )}
+            <Divider />
+            <Row
+              label="Storm length"
+              value={`${averages.periodLength} days`}
+              note={stormLearned ? learnedNote(stormsLearnedFrom) : undefined}
+              onPress={stormLearned ? undefined : () => toggle('storm')}
+            />
+            {editing === 'storm' && !stormLearned && (
+              <Stepper
+                value={`${settings.averagePeriodLength} days`}
+                onMinus={() => changeLength('storm', -1)}
+                onPlus={() => changeLength('storm', 1)}
+                minusDisabled={settings.averagePeriodLength <= LENGTH_BOUNDS.storm.min}
+                plusDisabled={settings.averagePeriodLength >= LENGTH_BOUNDS.storm.max}
+                minusLabel="One day less"
+                plusLabel="One day more"
               />
-            </View>
-          )}
-          <Divider />
-          <Row
-            label="Storm length"
-            value={`${averages.periodLength} days`}
-            note={stormLearned ? learnedNote(stormsLearnedFrom) : undefined}
-            onPress={stormLearned ? undefined : () => toggle('storm')}
-          />
-          {editing === 'storm' && !stormLearned && (
-            <Stepper
-              value={`${settings.averagePeriodLength} days`}
-              onMinus={() => changeLength('storm', -1)}
-              onPlus={() => changeLength('storm', 1)}
-              minusDisabled={settings.averagePeriodLength <= LENGTH_BOUNDS.storm.min}
-              plusDisabled={settings.averagePeriodLength >= LENGTH_BOUNDS.storm.max}
-              minusLabel="One day less"
-              plusLabel="One day more"
+            )}
+            <Divider />
+            <Row
+              label="Days between storms"
+              value={`${averages.cycleLength} days`}
+              note={cycleLearned ? learnedNote(cyclesLearnedFrom) : undefined}
+              onPress={cycleLearned ? undefined : () => toggle('cycle')}
             />
-          )}
-          <Divider />
-          <Row
-            label="Days between storms"
-            value={`${averages.cycleLength} days`}
-            note={cycleLearned ? learnedNote(cyclesLearnedFrom) : undefined}
-            onPress={cycleLearned ? undefined : () => toggle('cycle')}
-          />
-          {editing === 'cycle' && !cycleLearned && (
-            <Stepper
-              value={`${settings.averageCycleLength} days`}
-              onMinus={() => changeLength('cycle', -1)}
-              onPlus={() => changeLength('cycle', 1)}
-              minusDisabled={settings.averageCycleLength <= LENGTH_BOUNDS.cycle.min}
-              plusDisabled={settings.averageCycleLength >= LENGTH_BOUNDS.cycle.max}
-              minusLabel="One day less"
-              plusLabel="One day more"
+            {editing === 'cycle' && !cycleLearned && (
+              <Stepper
+                value={`${settings.averageCycleLength} days`}
+                onMinus={() => changeLength('cycle', -1)}
+                onPlus={() => changeLength('cycle', 1)}
+                minusDisabled={settings.averageCycleLength <= LENGTH_BOUNDS.cycle.min}
+                plusDisabled={settings.averageCycleLength >= LENGTH_BOUNDS.cycle.max}
+                minusLabel="One day less"
+                plusLabel="One day more"
+              />
+            )}
+          </Card>
+        </View>
+
+        <View style={styles.section}>
+          <SectionHeader label="Your data" inset />
+          <Card>
+            <Row
+              label="Export my data"
+              note={exportError ? "Couldn't export, please try again" : undefined}
+              onPress={runExport}
             />
-          )}
-        </Card>
-      </View>
+            <Divider />
+            <Row
+              label="Delete my data"
+              labelColor={colors.caution}
+              onPress={() => deleteSheet.current?.present()}
+            />
+          </Card>
+        </View>
 
-      <View style={styles.section}>
-        <SectionHeader label="Your data" inset />
-        <Card>
-          <Row
-            label="Export my data"
-            note={exportError ? "Couldn't export, please try again" : undefined}
-            onPress={runExport}
-          />
-          <Divider />
-          <Row
-            label="Delete my data"
-            labelColor={colors.caution}
-            onPress={() => deleteSheet.current?.present()}
-          />
-        </Card>
-      </View>
+        <Text style={[typography.caption, styles.version]}>Orage v{appConfig.expo.version}</Text>
 
-      <Text style={[typography.caption, styles.version]}>Orage v{appConfig.expo.version}</Text>
-
-      {__DEV__ && <JournalDevTools />}
-      {__DEV__ && <IconGallery />}
+        {__DEV__ && <JournalDevTools />}
+        {__DEV__ && <IconGallery />}
+      </ScrollScreen>
 
       <SheetModal sheetRef={deleteSheet}>
         <Text style={typography.cardTitle}>Clear the whole sky?</Text>
@@ -181,7 +179,7 @@ export default function SettingsScreen() {
         <Button label="Delete my data" variant="secondary" color={colors.caution} onPress={deleteEverything} />
         <Button label="Keep my data" variant="link" onPress={() => deleteSheet.current?.dismiss()} />
       </SheetModal>
-    </ScrollScreen>
+    </>
   );
 }
 

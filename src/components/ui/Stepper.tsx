@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radii, sizes, spacing, typography } from '../../theme';
+import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon, { IconName } from '../Icon';
 import PressableScale from './PressableScale';
 
@@ -18,7 +18,11 @@ export default function Stepper({ value, onMinus, onPlus, minusDisabled, plusDis
   return (
     <View style={styles.stepper}>
       <StepButton icon="chevron-left" label={minusLabel ?? 'Less'} onPress={onMinus} disabled={!!minusDisabled} />
-      <Text style={[typography.bodyStrong, styles.value]} accessibilityLiveRegion="polite">
+      <Text
+        style={[typography.bodyStrong, styles.value]}
+        accessibilityLiveRegion="polite"
+        maxFontSizeMultiplier={maxFontScale.pill}
+      >
         {value}
       </Text>
       <StepButton icon="chevron-right" label={plusLabel ?? 'More'} onPress={onPlus} disabled={!!plusDisabled} />

@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radii, sizes, spacing, typography } from '../../theme';
+import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon, { IconName } from '../Icon';
 
 interface ChipProps {
@@ -15,7 +15,7 @@ export default function Chip({ icon, label, background = colors.surfaceTransluce
   return (
     <View style={[styles.chip, { backgroundColor: selected ? colors.textPrimary : background }]}>
       {icon && <Icon name={icon} size={sizes.iconSm} color={color} />}
-      <Text style={[typography.bodyStrong, { color }]} maxFontSizeMultiplier={1.3}>
+      <Text style={[typography.bodyStrong, { color }]} maxFontSizeMultiplier={maxFontScale.pill}>
         {label}
       </Text>
     </View>

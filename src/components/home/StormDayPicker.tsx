@@ -4,7 +4,7 @@ import { daysBetween, formatFullMonthDay, formatWeekdayDay } from '../../domain/
 import { DateBounds } from '../../domain/settings';
 import { getRecentDays } from '../../domain/stormLog';
 import { sizes, spacing } from '../../theme';
-import { Chip, haptics, PressableScale } from '../ui';
+import { Chip, PressableScale } from '../ui';
 import StormCalendar from './StormCalendar';
 
 interface StormDayPickerProps {
@@ -31,7 +31,6 @@ export default function StormDayPicker({ bounds, todayISO, value, onChange }: St
 
   const pick = (dateISO: string) => {
     if (dateISO === value) return;
-    haptics.select();
     onChange(dateISO);
   };
 

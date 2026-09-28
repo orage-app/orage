@@ -1,8 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { MONTH_NAMES } from '../../domain/dateMath';
-import { colors, radii, sizes, spacing, typography } from '../../theme';
+import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
-import { haptics, PressableScale } from '../ui';
+import { PressableScale } from '../ui';
 
 export interface MonthKey {
   year: number;
@@ -24,7 +24,6 @@ const shortName = ({ month }: MonthKey) => MONTH_NAMES[month - 1].slice(0, 3);
 export default function MonthSwitcher({ shown, previous, next, isCurrent, onChange, onToday }: MonthSwitcherProps) {
   const go = (month: MonthKey | undefined, direction: -1 | 1) => {
     if (!month) return;
-    haptics.select();
     onChange(month, direction);
   };
 
@@ -40,7 +39,9 @@ export default function MonthSwitcher({ shown, previous, next, isCurrent, onChan
         {previous && (
           <>
             <Icon name="arrow-left" size={sizes.iconSm} color={colors.textSecondary} />
-            <Text style={[typography.body, styles.sideText]}>{shortName(previous)}</Text>
+            <Text style={[typography.body, styles.sideText]} maxFontSizeMultiplier={maxFontScale.pill}>
+              {shortName(previous)}
+            </Text>
           </>
         )}
       </PressableScale>
@@ -52,7 +53,7 @@ export default function MonthSwitcher({ shown, previous, next, isCurrent, onChan
         accessibilityRole="button"
         accessibilityLabel={`${MONTH_NAMES[shown.month - 1]} ${shown.year}${isCurrent ? '' : ', back to this month'}`}
       >
-        <Text style={typography.bodyStrong}>
+        <Text style={typography.bodyStrong} maxFontSizeMultiplier={maxFontScale.pill}>
           {MONTH_NAMES[shown.month - 1]} {shown.year}
         </Text>
       </PressableScale>
@@ -66,7 +67,9 @@ export default function MonthSwitcher({ shown, previous, next, isCurrent, onChan
       >
         {next && (
           <>
-            <Text style={[typography.body, styles.sideText]}>{shortName(next)}</Text>
+            <Text style={[typography.body, styles.sideText]} maxFontSizeMultiplier={maxFontScale.pill}>
+              {shortName(next)}
+            </Text>
             <Icon name="arrow-right" size={sizes.iconSm} color={colors.textSecondary} />
           </>
         )}

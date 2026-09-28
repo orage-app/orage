@@ -8,6 +8,7 @@ export { haptics } from './haptics';
 export { default as IconButton } from './IconButton';
 export { default as IconTile } from './IconTile';
 export { default as PressableScale } from './PressableScale';
+export { default as Reveal, useRevealStyle } from './Reveal';
 export { default as ScreenBackground, ScrollScreen } from './ScreenBackground';
 export { default as ScreenTitle } from './ScreenTitle';
 export { default as SectionHeader } from './SectionHeader';

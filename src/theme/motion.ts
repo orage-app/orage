@@ -7,6 +7,7 @@ export const durations = {
   slow: 600,
   skyCrossfade: 800,
   skyDrift: 20000,
+  stagger: 60, // between blocks of a screen fading in
 } as const;
 
 export const easings = {
@@ -20,3 +21,8 @@ export const springs = {
 } as const;
 
 export const pressedScale = 0.97;
+
+// How far a block rises while it fades in, in pt.
+export const revealOffset = 12;
+// Blocks after this one fade in together, so long screens don't wait.
+export const revealMaxIndex = 6;

@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import ForecastDayRow from '../components/forecast/ForecastDayRow';
 import MonthSwitcher, { MonthKey } from '../components/forecast/MonthSwitcher';
-import { Card, Divider, ScreenTitle, ScrollScreen } from '../components/ui';
+import { Card, Divider, Reveal, ScreenTitle, ScrollScreen, useRevealStyle } from '../components/ui';
 import { getEffectiveAverages } from '../domain/cycleStats';
 import { daysBetween, formatMonthDay, getTodayISO, MONTH_NAMES, parseISODate } from '../domain/dateMath';
 import { getMonthForecast, PhaseGroup } from '../domain/forecast';
@@ -55,6 +55,8 @@ export default function ForecastScreen() {
   const thisMonth = monthOf(todayISO);
   const [shownMonth, setShownMonth] = useState<MonthKey>(thisMonth);
   const [direction, setDirection] = useState<-1 | 1>(1); // which side the next month slides in from
+  const [monthChanged, setMonthChanged] = useState(false); // the first month is part of the screen's reveal
+  const monthReveal = useRevealStyle(2);
 
   // Opening the tab (or coming back to this month) scrolls to the group holding today.
   const scrollRef = useRef<ScrollView>(null);
@@ -85,35 +87,41 @@ export default function ForecastScreen() {
 
   const showMonth = (month: MonthKey, towards: -1 | 1) => {
     setDirection(towards);
+    setMonthChanged(true);
     setShownMonth(month);
     layout.current = {};
     scrollToToday.current = monthIndex(month) === monthIndex(thisMonth);
     if (!scrollToToday.current) scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
-  const entering = (direction === 1 ? FadeInRight : FadeInLeft).duration(durations.base);
+  const entering = monthChanged ? (direction === 1 ? FadeInRight : FadeInLeft).duration(durations.base) : undefined;
 
   return (
+    // Not ScrollScreen's `reveal`: the month's layout y must stay relative to the scroll content.
     <ScrollScreen ref={scrollRef} gradient={gradients.forecast}>
-      <ScreenTitle
-        title={`${averages.cycleLength}-Day Forecast`}
-        subtitle={`Cycle started ${formatMonthDay(currentCycle.periodStartDate)} · Day ${cycleDayNumber} of ${averages.cycleLength}`}
-      />
+      <Reveal index={0}>
+        <ScreenTitle
+          title={`${averages.cycleLength}-Day Forecast`}
+          subtitle={`Cycle started ${formatMonthDay(currentCycle.periodStartDate)} · Day ${cycleDayNumber} of ${averages.cycleLength}`}
+        />
+      </Reveal>
 
-      <MonthSwitcher
-        shown={shownMonth}
-        previous={monthIndex(previousMonth) >= monthIndex(earliestMonth) ? previousMonth : undefined}
-        next={monthIndex(nextMonth) <= monthIndex(latestMonth) ? nextMonth : undefined}
-        isCurrent={isCurrentMonth}
-        onChange={showMonth}
-        onToday={() => showMonth(thisMonth, monthIndex(thisMonth) > monthIndex(shownMonth) ? 1 : -1)}
-      />
+      <Reveal index={1}>
+        <MonthSwitcher
+          shown={shownMonth}
+          previous={monthIndex(previousMonth) >= monthIndex(earliestMonth) ? previousMonth : undefined}
+          next={monthIndex(nextMonth) <= monthIndex(latestMonth) ? nextMonth : undefined}
+          isCurrent={isCurrentMonth}
+          onChange={showMonth}
+          onToday={() => showMonth(thisMonth, monthIndex(thisMonth) > monthIndex(shownMonth) ? 1 : -1)}
+        />
+      </Reveal>
 
       {/* Keyed by month, so each month slides in from the side it came from. */}
       <Animated.View
         key={monthIndex(shownMonth)}
         entering={entering}
-        style={styles.month}
+        style={[styles.month, monthReveal]}
         onLayout={(e) => {
           layout.current.monthY = e.nativeEvent.layout.y;
           tryScrollToToday();

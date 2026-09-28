@@ -58,3 +58,10 @@ export const typography: Record<Role, TextStyle> = {
   hand: { fontFamily: fontFamilies.hand, fontSize: 22, lineHeight: 34, color: colors.handInk },
   handButton: { fontFamily: fontFamilies.hand, fontSize: 19, lineHeight: 26, color: colors.handInk },
 };
+
+// Largest system font scale for text in fixed-size pills (chips, badges, tabs, switchers),
+// so big accessibility fonts grow them without breaking their shape.
+export const maxFontScale = {
+  pill: 1.3,
+  tabBar: 1.2,
+} as const;

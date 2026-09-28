@@ -6,6 +6,9 @@ import { colors, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
 import { Badge } from '../ui';
 
+// Shown while no storm has passed yet (Home's card and the "See all" sheet).
+export const NO_PASSED_CYCLES = "Past storms will gather here once you've lived through a few.";
+
 function plural(count: number, unit: string): string {
   return `${count} ${unit}${count === 1 ? '' : 's'}`;
 }

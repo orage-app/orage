@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radii, sizes, spacing, typography } from '../../theme';
+import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon, { IconName } from '../Icon';
 
 interface BadgeProps {
@@ -12,7 +12,7 @@ interface BadgeProps {
 export default function Badge({ label, icon, background = colors.badge }: BadgeProps) {
   return (
     <View style={[styles.badge, { backgroundColor: background }]}>
-      <Text style={[typography.bodyStrong, styles.text]}>{label}</Text>
+      <Text style={[typography.bodyStrong, styles.text]} maxFontSizeMultiplier={maxFontScale.pill}>{label}</Text>
       {icon && <Icon name={icon} size={sizes.iconSm} color={colors.badgeText} />}
     </View>
   );

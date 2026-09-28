@@ -74,6 +74,7 @@ export default function HomeScreen() {
     <ScrollScreen
       gradient={today.gradient}
       topPadding={spacing.xl}
+      reveal
       backdrop={<SkyHeader referenceDay={status.referenceDay} season={today.seasonKey} gradient={today.gradient} />}
     >
       <View style={styles.headerRow}>

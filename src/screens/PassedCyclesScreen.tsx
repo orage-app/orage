@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CurrentCycleRow, PassedCycleRow } from '../components/cycles/CycleRow';
+import { CurrentCycleRow, NO_PASSED_CYCLES, PassedCycleRow } from '../components/cycles/CycleRow';
 import { Card, Divider, EmptyState, SheetScreen } from '../components/ui';
 import { getTodayISO } from '../domain/dateMath';
 import { getCurrentCycleSummary, getPassedCycles } from '../domain/forecast';
@@ -33,7 +33,7 @@ export default function PassedCyclesScreen() {
             </View>
           ))}
         </Card>
-        {passed.length === 0 && <EmptyState text="Past storms will gather here once you've lived through a few." />}
+        {passed.length === 0 && <EmptyState text={NO_PASSED_CYCLES} />}
         {passed.length > 0 && (
           <Text style={[typography.label, styles.note]}>Sunny peak dates are estimated from each cycle's length.</Text>
         )}
