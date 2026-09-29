@@ -194,8 +194,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs / 2,
-    // A circle as tall as the band, so the picked day's ring lines up with it.
-    width: sizes.forecastCalendarDay - spacing.xs * 2,
+    // The cell's full width and the band's height, so the picked day's ring fills its box.
+    width: '100%',
     height: sizes.forecastCalendarDay - spacing.xs * 2,
     borderRadius: radii.pill,
     borderWidth: sizes.sketchStroke,
