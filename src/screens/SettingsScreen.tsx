@@ -19,6 +19,7 @@ import { getCycleLengths, getPeriodLengths } from '../domain/cycleStats';
 import { daysBetween, formatMonthDay, getTodayISO, parseISODate } from '../domain/dateMath';
 import { clampLength, getStormStartBounds, LengthKind, LENGTH_BOUNDS } from '../domain/settings';
 import IconGallery from '../dev/IconGallery';
+import SkyGallery from '../dev/SkyGallery';
 import { buildSampleJournal, SAMPLE_DAYS } from '../dev/journalSeed';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { useCycleStore } from '../store/cycleStore';
@@ -169,6 +170,7 @@ export default function SettingsScreen() {
 
         {__DEV__ && <JournalDevTools />}
         {__DEV__ && <IconGallery />}
+        {__DEV__ && <SkyGallery />}
       </ScrollScreen>
 
       <SheetModal sheetRef={deleteSheet}>
