@@ -8,9 +8,9 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-// 1pt line between rows, never after the last one.
-export function Divider({ inset = true }: { inset?: boolean }) {
-  return <View style={[styles.divider, inset && styles.dividerInset]} />;
+// 1pt line between rows, never after the last one. color: on a tinted card, where grey looks dull.
+export function Divider({ inset = true, color }: { inset?: boolean; color?: string }) {
+  return <View style={[styles.divider, inset && styles.dividerInset, color !== undefined && { backgroundColor: color }]} />;
 }
 
 // Renders a list of rows with dividers between them.

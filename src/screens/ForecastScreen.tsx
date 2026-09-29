@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +14,7 @@ import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
 import { ForecastView, usePrefsStore } from '../store/prefsStore';
-import { colors, gradients, maxFontScale, radii, sizes, spacing, typography } from '../theme';
+import { colors, durations, easings, gradients, maxFontScale, radii, sizes, spacing, typography } from '../theme';
 
 const MONTHS_AHEAD = 6;
 const MONTHS_BACK = 12;
@@ -40,6 +41,13 @@ export default function ForecastScreen() {
   const setView = usePrefsStore((s) => s.setForecastView);
   const [todayVisible, setTodayVisible] = useState(true);
   const shownView = useRef<ForecastViewHandle>(null);
+  const reduceMotion = useReducedMotion();
+  const todayOpacity = useSharedValue(0);
+  useEffect(() => {
+    const target = todayVisible ? 0 : 1;
+    todayOpacity.value = reduceMotion ? target : withTiming(target, { duration: durations.base, easing: easings.standard });
+  }, [todayVisible, reduceMotion, todayOpacity]);
+  const todayStyle = useAnimatedStyle(() => ({ opacity: todayOpacity.value }));
   const openDay = useCallback((date: string) => navigation.navigate('Journal', { date }), [navigation]);
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
@@ -79,7 +87,12 @@ export default function ForecastScreen() {
           <View style={styles.switch}>
             <SegmentedControl options={VIEW_OPTIONS} value={view} onChange={setView} />
           </View>
-          {!todayVisible && (
+          {/* Always in place, only faded in while today is off screen, so the switch never moves. */}
+          <Animated.View
+            style={[todayStyle, { pointerEvents: todayVisible ? 'none' : 'auto' }]}
+            accessibilityElementsHidden={todayVisible}
+            importantForAccessibility={todayVisible ? 'no-hide-descendants' : 'auto'}
+          >
             <PressableScale
               style={styles.todayPill}
               onPress={() => shownView.current?.goToToday()}
@@ -90,7 +103,7 @@ export default function ForecastScreen() {
                 Today
               </Text>
             </PressableScale>
-          )}
+          </Animated.View>
         </View>
       </Reveal>
 

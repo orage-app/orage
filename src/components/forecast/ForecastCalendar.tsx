@@ -82,18 +82,24 @@ export default function ForecastCalendar(props: ForecastViewProps) {
             })}
           </View>
         ))}
-      </Card>
 
-      <View style={styles.legend}>
-        {LEGEND.map((phase) => (
-          <View key={phase} style={styles.legendItem}>
-            <View style={[styles.legendSwatch, { backgroundColor: colors.phaseTint[phase] }]} />
-            <Text style={typography.label} maxFontSizeMultiplier={maxFontScale.pill}>
-              {seasonName(phase)}
-            </Text>
-          </View>
-        ))}
-      </View>
+        {/* On the card's white, like the days: a band for winter and summer, a dot for the others. */}
+        <View style={styles.legend}>
+          {LEGEND.map((phase) => (
+            <View key={phase} style={styles.legendItem}>
+              <View
+                style={[
+                  isHighlightSeason(phase) ? styles.legendBand : styles.legendDot,
+                  { backgroundColor: colors.phaseTint[phase] },
+                ]}
+              />
+              <Text style={[typography.label, styles.legendText]} maxFontSizeMultiplier={maxFontScale.pill}>
+                {seasonName(phase)}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </Card>
 
       {selectedDay && (
         <DayCard
@@ -188,7 +194,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs / 2,
-    width: sizes.calendarDay,
+    // A circle as tall as the band, so the picked day's ring lines up with it.
+    width: sizes.forecastCalendarDay - spacing.xs * 2,
     height: sizes.forecastCalendarDay - spacing.xs * 2,
     borderRadius: radii.pill,
     borderWidth: sizes.sketchStroke,
@@ -200,9 +207,18 @@ const styles = StyleSheet.create({
   dayNumber: { color: colors.textPrimary },
   todayNumber: { fontFamily: typography.bodyStrong.fontFamily },
   todayMark: { position: 'absolute', bottom: 0, height: sizes.todayDot },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.lg },
+  legend: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
+  },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  legendSwatch: { width: spacing.md, height: spacing.md, borderRadius: radii.pill },
+  legendBand: { width: spacing.xl, height: spacing.md, borderRadius: radii.pill },
+  legendDot: { width: spacing.md, height: spacing.md, borderRadius: radii.pill },
+  legendText: { color: colors.textSecondary },
   dayCard: { padding: spacing.lg, gap: spacing.sm },
   dayCardTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dayWeather: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

@@ -10,12 +10,13 @@ import { cycleDayLabel, dayA11yLabel, JournalLink } from './labels';
 interface ForecastDayRowProps {
   day: ForecastDay;
   link: JournalLink;
+  onTint?: boolean; // on a tinted card: the cycle day in the darker grey
   onPress: (date: string) => void; // keep it stable: rows only redraw when their day changes
 }
 
 // [Sat 26] [• or notebook] [icon] [Day 12] ……… [Storm incoming]. Fixed columns, so every row lines up.
 // The phase isn't repeated here: the group header above names it.
-function ForecastDayRow({ day, link, onPress }: ForecastDayRowProps) {
+function ForecastDayRow({ day, link, onTint, onPress }: ForecastDayRowProps) {
   const content = (
     <>
       <Text style={[typography.body, styles.date]}>{formatWeekdayDay(day.date)}</Text>
@@ -29,7 +30,7 @@ function ForecastDayRow({ day, link, onPress }: ForecastDayRowProps) {
       <View style={styles.icon}>
         <Icon name={day.weather.icon} />
       </View>
-      <Text style={[typography.label, styles.cycleDay]} maxFontSizeMultiplier={maxFontScale.pill}>
+      <Text style={[typography.label, onTint && styles.cycleDayOnTint]} maxFontSizeMultiplier={maxFontScale.pill}>
         {cycleDayLabel(day)}
       </Text>
       <Text style={[typography.body, styles.label]} numberOfLines={1}>
@@ -69,6 +70,7 @@ export default memo(
     a.day.weather.label === b.day.weather.label &&
     a.link.canOpen === b.link.canOpen &&
     a.link.hasPage === b.link.hasPage &&
+    a.onTint === b.onTint &&
     a.onPress === b.onPress
 );
 
@@ -77,6 +79,6 @@ const styles = StyleSheet.create({
   date: { width: sizes.forecastDateColumn },
   mark: { width: sizes.forecastMarkColumn, alignItems: 'center' },
   icon: { width: sizes.iconLg + spacing.xl, alignItems: 'center' },
-  cycleDay: { color: colors.textTertiary },
+  cycleDayOnTint: { color: colors.textSecondary },
   label: { flex: 1, textAlign: 'right', color: colors.textSecondary },
 });

@@ -93,23 +93,32 @@ export default function ForecastFeed(props: ForecastViewProps) {
       // The top edge of the group's card, solid, so the rows slide under it once it's pinned.
       renderSectionHeader={({ section }) => (
         <View style={[styles.header, { backgroundColor: colors.phaseTint[section.group.phase] }]}>
-          <Text style={typography.label} maxFontSizeMultiplier={maxFontScale.pill} numberOfLines={1}>
+          <Text style={[typography.label, styles.headerText]} maxFontSizeMultiplier={maxFontScale.pill} numberOfLines={1}>
             {groupDatesLabel(section.group)}
           </Text>
         </View>
       )}
-      renderItem={({ item, index, section }) => (
-        <View
-          style={[
-            styles.row,
-            isHighlightSeason(section.group.phase) && { backgroundColor: colors.phaseTint[section.group.phase] },
-            index === section.data.length - 1 && styles.rowLast,
-          ]}
-        >
-          <Divider inset={false} />
-          <ForecastDayRow day={item} link={journalLink(item.date, todayISO, logsByDate)} onPress={onOpenDay} />
-        </View>
-      )}
+      renderItem={({ item, index, section }) => {
+        // Winter and summer cards are tinted: white lines between their rows, darker quiet text.
+        const onTint = isHighlightSeason(section.group.phase);
+        return (
+          <View
+            style={[
+              styles.row,
+              onTint && { backgroundColor: colors.phaseTint[section.group.phase] },
+              index === section.data.length - 1 && styles.rowLast,
+            ]}
+          >
+            <Divider inset={false} color={onTint ? colors.surfaceSolid : undefined} />
+            <ForecastDayRow
+              day={item}
+              link={journalLink(item.date, todayISO, logsByDate)}
+              onTint={onTint}
+              onPress={onOpenDay}
+            />
+          </View>
+        );
+      }}
       renderSectionFooter={() => <View style={styles.sectionGap} />}
       onScrollBeginDrag={(e) => {
         scrolled.current = true;
@@ -145,6 +154,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radii.card,
     borderTopRightRadius: radii.card,
   },
+  // Every header is tinted, so its text takes the darker grey.
+  headerText: { color: colors.textSecondary },
   row: { backgroundColor: colors.surfaceSolid },
   rowLast: { borderBottomLeftRadius: radii.card, borderBottomRightRadius: radii.card },
   sectionGap: { height: spacing.lg },
