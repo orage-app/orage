@@ -1,4 +1,5 @@
 import { LEGACY_SKY_DAYS, PAINTING_WEATHER, PaintingId, SKY_DAYS } from '../content/skies';
+import type { CycleStatus } from './cycleStatus';
 import { JournalSky, Phase } from './types';
 import type { DayWeather } from './weather';
 
@@ -19,6 +20,15 @@ export function getPaintingForDate(dateISO: string, referenceDay: number): Paint
   const paintings = SKY_DAYS[referenceDay];
   if (!paintings || paintings.length === 0) throw new Error(`No paintings for reference day ${referenceDay}`);
   return paintings[hashDate(dateISO) % paintings.length];
+}
+
+// A day marked "Light rain" on Home's Update sheet shows this painting instead.
+export const LIGHT_RAIN_PAINTING: PaintingId = 'day-07-a';
+
+// The painting a day shows: its own, or the light rain one when marked (storm days keep theirs;
+// the mark never changes the cycle).
+export function getDayPainting(dateISO: string, status: CycleStatus, isLightRain: boolean): PaintingId {
+  return isLightRain && status.kind !== 'period' ? LIGHT_RAIN_PAINTING : getPaintingForDate(dateISO, status.referenceDay);
 }
 
 export function getPaintingWeather(painting: PaintingId): DayWeather {

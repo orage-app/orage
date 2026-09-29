@@ -1,5 +1,5 @@
 import { CycleStatus } from './cycleStatus';
-import { getPaintingForDate, getPaintingWeather } from './skies';
+import { getDayPainting, getPaintingWeather, LIGHT_RAIN_PAINTING } from './skies';
 
 // Names from the Orage icon set (src/components/icons/manifest.json).
 export type WeatherIcon =
@@ -21,15 +21,10 @@ export interface DayWeather {
 export const STORM_INCOMING_DAYS = 3;
 
 // Every day's word and icon (Home, Forecast, journal): the sky its painting shows ("Heavy storm",
-// "Pink dawn", …).
-export function getDayWeather(status: CycleStatus, dateISO: string): DayWeather {
-  return getPaintingWeather(getPaintingForDate(dateISO, status.referenceDay));
+// "Pink dawn", …), light rain included.
+export function getDayWeather(status: CycleStatus, dateISO: string, isLightRain = false): DayWeather {
+  return getPaintingWeather(getDayPainting(dateISO, status, isLightRain));
 }
 
-// A day marked "Light rain" on Home's Update sheet: a little rain, not a storm. Storm days keep
-// their own weather; the mark never changes the cycle.
-export const LIGHT_RAIN: DayWeather = { icon: 'cloud-drizzle', label: 'Light rain' };
-
-export function withLightRain(weather: DayWeather, status: CycleStatus, isLightRain: boolean): DayWeather {
-  return isLightRain && status.kind !== 'period' ? LIGHT_RAIN : weather;
-}
+// The word and icon of a day marked "Light rain".
+export const LIGHT_RAIN: DayWeather = getPaintingWeather(LIGHT_RAIN_PAINTING);

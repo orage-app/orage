@@ -90,7 +90,7 @@ export const PAINTING_WEATHER: Record<PaintingId, DayWeather> = {
   'day-05-b': { icon: 'wind', label: 'Gale' },
   'day-06-a': { icon: 'sunrise', label: 'Pink dawn' },
   'day-06-b': { icon: 'sunrise', label: 'First light' },
-  'day-07-a': { icon: 'cloud-drizzle', label: 'Passing shower' },
+  'day-07-a': { icon: 'cloud-drizzle', label: 'Light rain' },
   'day-07-b': { icon: 'cloud-sun', label: 'Peeking sun' },
   'day-08-a': { icon: 'cloud-sun', label: 'Pink clouds' },
   'day-08-b': { icon: 'sun', label: 'Sun and rainbow' },

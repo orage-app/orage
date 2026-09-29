@@ -1,7 +1,7 @@
 import { CycleStatus } from '../cycleStatus';
 import { PAINTING_WEATHER } from '../../content/skies';
-import { getPaintingForDate } from '../skies';
-import { getDayWeather, LIGHT_RAIN, withLightRain } from '../weather';
+import { getDayPainting, getPaintingForDate, LIGHT_RAIN_PAINTING } from '../skies';
+import { getDayWeather, LIGHT_RAIN } from '../weather';
 
 function storm(dayOfPeriod: number): CycleStatus {
   return { kind: 'period', dayOfPeriod, overdue: false, referenceDay: 1 };
@@ -19,15 +19,17 @@ describe('getDayWeather', () => {
   });
 });
 
-describe('withLightRain', () => {
-  it('turns a marked day into light rain', () => {
+describe('light rain', () => {
+  it('shows the light rain painting and its word on a marked day', () => {
     const status = cycle('luteal', 'mid');
-    expect(withLightRain(getDayWeather(status, '2026-06-10'), status, true)).toEqual(LIGHT_RAIN);
+    expect(getDayWeather(status, '2026-06-10', true)).toEqual(LIGHT_RAIN);
+    expect(getDayPainting('2026-06-10', status, true)).toBe(LIGHT_RAIN_PAINTING);
+    expect(LIGHT_RAIN.label).toBe('Light rain');
   });
 
   it('leaves unmarked days and storm days alone', () => {
     const status = cycle('follicular', 'early');
-    expect(withLightRain(getDayWeather(status, '2026-06-10'), status, false)).toEqual(getDayWeather(status, '2026-06-10'));
-    expect(withLightRain(getDayWeather(storm(2), '2026-06-10'), storm(2), true)).toEqual(getDayWeather(storm(2), '2026-06-10'));
+    expect(getDayWeather(status, '2026-06-10', false)).toEqual(getDayWeather(status, '2026-06-10'));
+    expect(getDayWeather(storm(2), '2026-06-10', true)).toEqual(getDayWeather(storm(2), '2026-06-10'));
   });
 });

@@ -4,7 +4,7 @@ import { ForecastPhase, getStatusPhase } from './forecast';
 import { getPhaseContent } from './phaseContent';
 import { DayLog, JournalSky, Phase } from './types';
 import type { PaintingId } from '../content/skies';
-import { getPaintingForDate, getPaintingWeather, LegacyJournalSky, repairJournalSky } from './skies';
+import { getPaintingWeather, LegacyJournalSky, repairJournalSky } from './skies';
 
 export const MAX_MOODS = 4;
 
@@ -70,13 +70,10 @@ export const SKY_CHOICE_COUNT = 4;
 
 // Today's sky first, then the phases that follow it in the cycle, so the grid always
 // offers every other season.
-// Today's card shows the same painting as Home's sky.
-export function getSkyChoices(todayStatus: CycleStatus, todayISO: string): SkyChoice[] {
+// Today's card shows the painting Home's sky shows (todayPainting, light rain included).
+export function getSkyChoices(todayStatus: CycleStatus, todayPainting: PaintingId): SkyChoice[] {
   const todayPhase: ForecastPhase = getStatusPhase(todayStatus);
-  const today: SkyChoice = {
-    ...skyOf(getPaintingForDate(todayISO, todayStatus.referenceDay), todayPhase),
-    isToday: true,
-  };
+  const today: SkyChoice = { ...skyOf(todayPainting, todayPhase), isToday: true };
 
   const start = todayPhase === 'late' ? 0 : CYCLE_ORDER.indexOf(todayPhase) + 1;
   const others: SkyChoice[] = [];

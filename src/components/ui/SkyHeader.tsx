@@ -2,13 +2,12 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getTodayISO } from '../../domain/dateMath';
-import { getPaintingForDate } from '../../domain/skies';
+import type { PaintingId } from '../../content/skies';
 import { getPaintingSource } from '../../illustrations';
 import { durations, Gradient, gradientColorAt, Season, sizes, skyVeil, withAlpha } from '../../theme';
 
 interface SkyHeaderProps {
-  referenceDay: number;
+  painting: PaintingId;
   season: Season;
   gradient: Gradient; // the screen's background, so the sky fades into it
   height?: number; // band height below the safe area
@@ -16,11 +15,11 @@ interface SkyHeaderProps {
 
 // Today's watercolor sky painted behind a screen header: full-bleed, veiled so ink text reads on
 // dark skies, and fading out into the background gradient. Place it first inside a ScrollScreen.
-export default function SkyHeader({ referenceDay, season, gradient, height: bandHeight = sizes.skyHeaderHeight }: SkyHeaderProps) {
+export default function SkyHeader({ painting, season, gradient, height: bandHeight = sizes.skyHeaderHeight }: SkyHeaderProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const height = insets.top + bandHeight;
-  const source = getPaintingSource(getPaintingForDate(getTodayISO(), referenceDay));
+  const source = getPaintingSource(painting);
   const fadeTo = gradientColorAt(gradient, height / windowHeight);
 
   return (

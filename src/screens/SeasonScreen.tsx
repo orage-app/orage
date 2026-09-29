@@ -68,7 +68,7 @@ export default function SeasonScreen() {
       reveal
       backdrop={
         <SkyHeader
-          referenceDay={today.status.referenceDay}
+          painting={today.painting}
           season={today.seasonKey}
           gradient={today.gradient}
           height={sizes.skyHeaderHeightShort}

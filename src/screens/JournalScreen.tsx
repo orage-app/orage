@@ -28,6 +28,7 @@ import {
   JournalDraft,
   MAX_MOODS,
 } from '../domain/journal';
+import { getDayPainting } from '../domain/skies';
 import { DayLog, JournalSky } from '../domain/types';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
@@ -319,12 +320,13 @@ function SkyStep({ todayISO, sky, onPick }: SkyStepProps) {
   const settings = useCycleStore((s) => s.settings);
   const currentCycle = useCycleStore((s) => s.currentCycle);
   const history = useCycleStore((s) => s.history);
+  const lightRainToday = useLogStore((s) => s.lightRainDays.includes(todayISO));
   // RootNavigator only shows Journal once onboarding has set settings + a current cycle.
   if (!settings || !currentCycle) return null;
 
   // Same status as Home, so today's card matches the painting shown there.
   const todayStatus = getCycleStatus(settings, currentCycle, history);
-  const choices = getSkyChoices(todayStatus, todayISO);
+  const choices = getSkyChoices(todayStatus, getDayPainting(todayISO, todayStatus, lightRainToday));
   const cardWidth = (width - sizes.screenGutter * 2 - spacing.lg) / 2;
   const isPicked = (choice: JournalSky) => sky?.painting === choice.painting;
 

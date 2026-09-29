@@ -13,6 +13,7 @@ import {
   ONBOARDING_DEFAULTS,
 } from '../../domain/onboarding';
 import { clampLength, LengthKind, LENGTH_BOUNDS } from '../../domain/settings';
+import { getPaintingForDate } from '../../domain/skies';
 import { useCycleStore } from '../../store/cycleStore';
 import { colors, durations, gradients, radii, sizes, spacing, typography } from '../../theme';
 
@@ -98,7 +99,7 @@ export default function OnboardingScreen() {
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
-        <SkyHeader referenceDay={WELCOME_REFERENCE_DAY} season="spring" gradient={GRADIENT} />
+        <SkyHeader painting={getPaintingForDate(todayISO, WELCOME_REFERENCE_DAY)} season="spring" gradient={GRADIENT} />
 
         <View style={styles.header}>
           <Wordmark />

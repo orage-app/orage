@@ -91,6 +91,7 @@ describe('toggleMood', () => {
 });
 
 const TODAY = '2026-06-10';
+const todayOf = (status: CycleStatus) => getPaintingForDate(TODAY, status.referenceDay);
 
 describe('getSkyChoices', () => {
   const stormDay: CycleStatus = { kind: 'period', dayOfPeriod: 1, overdue: false, referenceDay: 1 };
@@ -106,28 +107,28 @@ describe('getSkyChoices', () => {
   const lateDay: CycleStatus = { kind: 'late', daysLate: 2, referenceDay: 30 };
 
   it(`offers ${SKY_CHOICE_COUNT} skies, today's first: the painting Home shows, with its word`, () => {
-    const choices = getSkyChoices(stormDay, TODAY);
     const painting = getPaintingForDate(TODAY, 1);
+    const choices = getSkyChoices(stormDay, painting);
     expect(choices).toHaveLength(SKY_CHOICE_COUNT);
     expect(choices[0]).toEqual({ painting, phase: 'menstrual', weather: PAINTING_WEATHER[painting].label, isToday: true });
   });
 
   it('follows with the other phases in cycle order', () => {
-    expect(getSkyChoices(stormDay, TODAY).map((c) => c.phase)).toEqual(['menstrual', 'follicular', 'ovulation', 'luteal']);
-    expect(getSkyChoices(lutealDay, TODAY).map((c) => c.phase)).toEqual(['luteal', 'menstrual', 'follicular', 'ovulation']);
+    expect(getSkyChoices(stormDay, todayOf(stormDay)).map((c) => c.phase)).toEqual(['menstrual', 'follicular', 'ovulation', 'luteal']);
+    expect(getSkyChoices(lutealDay, todayOf(lutealDay)).map((c) => c.phase)).toEqual(['luteal', 'menstrual', 'follicular', 'ovulation']);
   });
 
   it('only marks the first sky as today', () => {
-    expect(getSkyChoices(lutealDay, TODAY).filter((c) => c.isToday)).toHaveLength(1);
+    expect(getSkyChoices(lutealDay, todayOf(lutealDay)).filter((c) => c.isToday)).toHaveLength(1);
   });
 
   it('starts over from the storm when the storm is overdue', () => {
-    expect(getSkyChoices(lateDay, TODAY).map((c) => c.phase)).toEqual(['late', 'menstrual', 'follicular', 'ovulation']);
+    expect(getSkyChoices(lateDay, todayOf(lateDay)).map((c) => c.phase)).toEqual(['late', 'menstrual', 'follicular', 'ovulation']);
   });
 
   it('never repeats a painting', () => {
     for (const status of [stormDay, lutealDay, lateDay]) {
-      const paintings = getSkyChoices(status, TODAY).map((c) => c.painting);
+      const paintings = getSkyChoices(status, todayOf(status)).map((c) => c.painting);
       expect(new Set(paintings).size).toBe(paintings.length);
     }
   });

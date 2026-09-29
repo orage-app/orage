@@ -2,7 +2,9 @@ import { getEffectiveAverages } from '../domain/cycleStats';
 import { getCycleStatus } from '../domain/cycleStatus';
 import { daysBetween, getTodayISO } from '../domain/dateMath';
 import { getDailyPhaseContent, getPhaseLabel, getSeasonDay } from '../domain/phaseContent';
+import { getDayPainting } from '../domain/skies';
 import { useCycleStore } from '../store/cycleStore';
+import { useLogStore } from '../store/logStore';
 import { gradients, Season } from '../theme';
 
 // Everything the season-led screens (Home, Season) show about today.
@@ -11,9 +13,10 @@ export function useTodayStatus() {
   const settings = useCycleStore((s) => s.settings);
   const currentCycle = useCycleStore((s) => s.currentCycle);
   const history = useCycleStore((s) => s.history);
+  const todayISO = getTodayISO();
+  const lightRainToday = useLogStore((s) => s.lightRainDays.includes(todayISO));
   if (!settings || !currentCycle) return null;
 
-  const todayISO = getTodayISO();
   const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
   const status = getCycleStatus(settings, currentCycle, history);
   const season = getSeasonDay(status, averages.periodLength);
@@ -33,6 +36,7 @@ export function useTodayStatus() {
     todayISO,
     averages,
     status,
+    painting: getDayPainting(todayISO, status, lightRainToday), // today's sky, light rain included
     season,
     daily,
     seasonName: season.betweenSeasons ? 'Between seasons' : daily.content.displayName,

@@ -2,7 +2,7 @@ import { CurrentCycle, CycleRecord, CycleSettings, Phase } from './types';
 import { addDays, daysBetween, getTodayISO, monthBounds } from './dateMath';
 import { getEffectiveAverages } from './cycleStats';
 import { CycleAverages, CycleStatus, getStatusForCycleDay } from './cycleStatus';
-import { DayWeather, getDayWeather, withLightRain } from './weather';
+import { DayWeather, getDayWeather } from './weather';
 
 export type ForecastPhase = Phase | 'late';
 
@@ -169,7 +169,7 @@ export function getForecastRange(
       date,
       phase,
       cycleDay: dayStatus.cycleDay,
-      weather: withLightRain(getDayWeather(dayStatus.status, date), dayStatus.status, lightRainDays.includes(date)),
+      weather: getDayWeather(dayStatus.status, date, lightRainDays.includes(date)),
       isToday: date === todayISO,
     };
 
