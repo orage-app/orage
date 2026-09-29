@@ -12,21 +12,21 @@ import { daysBetween, formatMonthDay, getTodayISO, monthIndex, monthOf, shiftMon
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
+import { ForecastView, usePrefsStore } from '../store/prefsStore';
 import { colors, gradients, maxFontScale, radii, sizes, spacing, typography } from '../theme';
 
 const MONTHS_AHEAD = 6;
 const MONTHS_BACK = 12;
 
 type ForecastNavigation = NativeStackNavigationProp<RootStackParamList>;
-type ForecastView = 'list' | 'calendar';
-
 const VIEW_OPTIONS: { value: ForecastView; label: string }[] = [
   { value: 'list', label: 'List' },
   { value: 'calendar', label: 'Calendar' },
 ];
 
-// Two ways to read the same forecast: a list from today onwards, or a month calendar. The title,
-// the switch and the "Today" pill (while today is off screen) stay pinned above either.
+// Two ways to read the same forecast: a list from today onwards, or a month calendar, reopened on
+// the one last picked. The title, the switch and the "Today" pill (while today is off screen) stay
+// pinned above either.
 export default function ForecastScreen() {
   const navigation = useNavigation<ForecastNavigation>();
   const insets = useSafeAreaInsets();
@@ -36,7 +36,8 @@ export default function ForecastScreen() {
   const logsByDate = useLogStore((s) => s.logsByDate);
   const lightRainDays = useLogStore((s) => s.lightRainDays);
 
-  const [view, setView] = useState<ForecastView>('list');
+  const view = usePrefsStore((s) => s.forecastView);
+  const setView = usePrefsStore((s) => s.setForecastView);
   const [todayVisible, setTodayVisible] = useState(true);
   const shownView = useRef<ForecastViewHandle>(null);
   const openDay = useCallback((date: string) => navigation.navigate('Journal', { date }), [navigation]);
