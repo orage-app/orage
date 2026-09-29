@@ -40,11 +40,12 @@ export const colors = {
   tilePlan: '#f4effe',
   tilePlanIcon: '#7c3aed',
 
-  // Forecast calendar: a soft band behind the days of each phase, in its season's colour.
+  // Forecast: each season's colour. Winter and summer fill whole cards and bands, so they're a
+  // shade lighter to keep text and strokes readable; the others only tint a header or a number.
   phaseTint: {
-    menstrual: '#dde3ec', // winter: misty grey-blue
+    menstrual: '#e9edf3', // winter: misty grey-blue
     follicular: '#e6efd9', // spring: fresh green
-    ovulation: '#fbeac4', // summer: gold
+    ovulation: '#fcf1d9', // summer: gold
     luteal: '#f4dfd1', // autumn: amber rose
     late: '#e7e5e8', // between seasons: overcast
   },

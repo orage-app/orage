@@ -2,12 +2,13 @@ import { useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { SectionList, StyleSheet, Text, View, ViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addDays, daysBetween, monthBounds } from '../../domain/dateMath';
-import { ForecastDay, ForecastPhase, PhaseGroup } from '../../domain/forecast';
+import { ForecastDay, PhaseGroup } from '../../domain/forecast';
 import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import { Divider } from '../ui';
 import ForecastDayRow from './ForecastDayRow';
 import { ForecastViewProps, useForecastRange } from './forecastView';
 import { groupDatesLabel, journalLink } from './labels';
+import { isHighlightSeason } from './seasonTint';
 
 // Days added each time the list reaches one of its ends.
 const CHUNK_DAYS = 28;
@@ -18,29 +19,6 @@ interface Section {
   key: string;
   group: PhaseGroup;
   data: ForecastDay[];
-}
-
-// TEST, one colour treatment per season while we pick one:
-// tint = the whole group card in its season's colour (winter, summer, between seasons),
-// stripe = white card with a band down its left edge (spring), header = only the pinned header (autumn).
-type Tint = 'tint' | 'stripe' | 'header';
-const TINT_BY_PHASE: Record<ForecastPhase, Tint> = {
-  menstrual: 'tint',
-  follicular: 'stripe',
-  ovulation: 'tint',
-  luteal: 'header',
-  late: 'tint',
-};
-
-function headerTint(phase: ForecastPhase) {
-  const tint = colors.phaseTint[phase];
-  return TINT_BY_PHASE[phase] === 'stripe' ? { borderLeftWidth: spacing.sm, borderLeftColor: tint } : { backgroundColor: tint };
-}
-
-function rowTint(phase: ForecastPhase) {
-  const tint = colors.phaseTint[phase];
-  if (TINT_BY_PHASE[phase] === 'stripe') return { borderLeftWidth: spacing.sm, borderLeftColor: tint };
-  return TINT_BY_PHASE[phase] === 'tint' ? { backgroundColor: tint } : undefined;
 }
 
 // Stays the same while the range grows, so a group keeps its header when earlier days join it.
@@ -114,14 +92,20 @@ export default function ForecastFeed(props: ForecastViewProps) {
       stickySectionHeadersEnabled
       // The top edge of the group's card, solid, so the rows slide under it once it's pinned.
       renderSectionHeader={({ section }) => (
-        <View style={[styles.header, headerTint(section.group.phase)]}>
+        <View style={[styles.header, { backgroundColor: colors.phaseTint[section.group.phase] }]}>
           <Text style={typography.label} maxFontSizeMultiplier={maxFontScale.pill} numberOfLines={1}>
             {groupDatesLabel(section.group)}
           </Text>
         </View>
       )}
       renderItem={({ item, index, section }) => (
-        <View style={[styles.row, rowTint(section.group.phase), index === section.data.length - 1 && styles.rowLast]}>
+        <View
+          style={[
+            styles.row,
+            isHighlightSeason(section.group.phase) && { backgroundColor: colors.phaseTint[section.group.phase] },
+            index === section.data.length - 1 && styles.rowLast,
+          ]}
+        >
           <Divider inset={false} />
           <ForecastDayRow day={item} link={journalLink(item.date, todayISO, logsByDate)} onPress={onOpenDay} />
         </View>
@@ -150,8 +134,9 @@ export default function ForecastFeed(props: ForecastViewProps) {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: sizes.screenGutter },
-  // Each group reads as one card: its header on top, then its rows. Solid white rather than
-  // `surface`, so nothing shows through the pinned header.
+  // Each group reads as one card: its header on top in the season's colour, then its rows, white
+  // or tinted too for winter and summer (seasonTint.ts). Solid colours rather than `surface`, so
+  // nothing shows through the pinned header.
   header: {
     height: sizes.forecastFeedHeader,
     justifyContent: 'flex-end',
@@ -159,7 +144,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
     borderTopLeftRadius: radii.card,
     borderTopRightRadius: radii.card,
-    backgroundColor: colors.surfaceSolid,
   },
   row: { backgroundColor: colors.surfaceSolid },
   rowLast: { borderBottomLeftRadius: radii.card, borderBottomRightRadius: radii.card },

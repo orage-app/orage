@@ -9,11 +9,13 @@ import { AccentDot, Badge, Card, Divider, Row } from '../ui';
 import { ForecastViewProps, useForecastRange } from './forecastView';
 import { cycleDayLabel, dayA11yLabel, journalLink, JournalLink, phaseName, seasonName } from './labels';
 import MonthSwitcher from './MonthSwitcher';
+import { isHighlightSeason } from './seasonTint';
 
 const WEEKDAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const LEGEND: ForecastPhase[] = ['menstrual', 'follicular', 'ovulation', 'luteal'];
 
-// The Forecast as a month: each day's weather in a grid, over a soft band in its season's colour.
+// The Forecast as a month: each day's weather in a grid. Winter and summer days sit on a band in
+// their season's colour; the other seasons only tint the day number (seasonTint.ts).
 // Tapping a day shows it in the card below; today is picked when the month holds it.
 export default function ForecastCalendar(props: ForecastViewProps) {
   const { logsByDate, todayISO, earliest, latest, onOpenDay, onTodayVisibleChange, ref } = props;
@@ -114,6 +116,8 @@ interface CalendarDayProps {
 
 // Plain Pressable (no press animation): a month redraws ~30 of these at once.
 const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selected, onPress }: CalendarDayProps) {
+  const tint = colors.phaseTint[day.phase];
+  const highlight = isHighlightSeason(day.phase);
   return (
     <Pressable
       style={styles.cell}
@@ -122,21 +126,18 @@ const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selec
       accessibilityLabel={dayA11yLabel(day)}
       accessibilityState={{ selected }}
     >
-      <View
-        style={[
-          styles.band,
-          { backgroundColor: colors.phaseTint[day.phase] },
-          startsBand && styles.bandStart,
-          endsBand && styles.bandEnd,
-        ]}
-      />
+      {highlight && (
+        <View style={[styles.band, { backgroundColor: tint }, startsBand && styles.bandStart, endsBand && styles.bandEnd]} />
+      )}
       <View style={[styles.day, selected && styles.daySelected]}>
-        <Text
-          style={[typography.label, styles.dayNumber, day.isToday && styles.todayNumber]}
-          maxFontSizeMultiplier={maxFontScale.pill}
-        >
-          {Number(day.date.slice(8))}
-        </Text>
+        <View style={[styles.number, !highlight && { backgroundColor: tint }]}>
+          <Text
+            style={[typography.label, styles.dayNumber, day.isToday && styles.todayNumber]}
+            maxFontSizeMultiplier={maxFontScale.pill}
+          >
+            {Number(day.date.slice(8))}
+          </Text>
+        </View>
         <Icon name={day.weather.icon} size={sizes.iconSm} color={colors.textSecondary} />
       </View>
       <View style={styles.todayMark}>{day.isToday && <AccentDot size={sizes.todayDot} />}</View>
@@ -194,6 +195,8 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   daySelected: { borderColor: colors.textPrimary },
+  // The tinted pill behind a quiet season's number; clear for winter and summer, which have the band.
+  number: { minWidth: sizes.iconMd, alignItems: 'center', paddingHorizontal: spacing.xs, borderRadius: radii.pill },
   dayNumber: { color: colors.textPrimary },
   todayNumber: { fontFamily: typography.bodyStrong.fontFamily },
   todayMark: { position: 'absolute', bottom: 0, height: sizes.todayDot },
