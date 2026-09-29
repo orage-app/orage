@@ -58,6 +58,8 @@ export const sizes = {
   segmentPadding: 3,
   monthSwitcherHeight: 40,
   calendarDay: 36, // day circle in the storm date calendar
+  forecastFeedHeader: 40, // pinned phase header above each group in the Forecast list
+  forecastCalendarDay: 52, // day cell in the Forecast calendar: number over a weather icon
   passedRowHeight: 58,
   forecastDateColumn: 60, // "Wed 23" in the Forecast rows
   forecastMarkColumn: 20, // today dot or journal-page mark

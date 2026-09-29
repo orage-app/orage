@@ -1,5 +1,5 @@
 import { CurrentCycle, CycleRecord, CycleSettings, Phase } from './types';
-import { addDays, daysBetween, getTodayISO, toISODate } from './dateMath';
+import { addDays, daysBetween, getTodayISO, monthBounds } from './dateMath';
 import { getEffectiveAverages } from './cycleStats';
 import { CycleAverages, CycleStatus, getStatusForCycleDay } from './cycleStatus';
 import { DayWeather, getDayWeather, withLightRain } from './weather';
@@ -132,6 +132,7 @@ export function getDayStatus(
 export interface ForecastDay {
   date: string;
   phase: ForecastPhase;
+  cycleDay: number;
   weather: DayWeather;
   isToday: boolean;
 }
@@ -143,30 +144,31 @@ export interface PhaseGroup {
   days: ForecastDay[];
 }
 
-// One group per run of consecutive days sharing a phase within the same cycle.
-// month is 1-12. Days in lightRainDays read "Light rain" (storm days excepted).
-export function getMonthForecast(
+// One group per run of consecutive days sharing a phase within the same cycle, from fromISO to
+// toISO (both included). A group cut by either end only holds the days inside the range.
+// Days in lightRainDays read "Light rain" (storm days excepted).
+export function getForecastRange(
   settings: CycleSettings,
   currentCycle: CurrentCycle,
   history: CycleRecord[],
-  year: number,
-  month: number,
+  fromISO: string,
+  toISO: string,
   todayISO: string = getTodayISO(),
   lightRainDays: string[] = []
 ): PhaseGroup[] {
   const groups: PhaseGroup[] = [];
   let lastCycleStart: string | null = null;
-  const firstDay = toISODate(new Date(Date.UTC(year, month - 1, 1)));
-  const dayCount = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const dayCount = daysBetween(fromISO, toISO) + 1;
 
   for (let i = 0; i < dayCount; i++) {
-    const date = addDays(firstDay, i);
+    const date = addDays(fromISO, i);
     const dayStatus = getDayStatus(settings, currentCycle, history, date, todayISO);
 
     const phase = getStatusPhase(dayStatus.status);
     const day: ForecastDay = {
       date,
       phase,
+      cycleDay: dayStatus.cycleDay,
       weather: withLightRain(getDayWeather(dayStatus.status), dayStatus.status, lightRainDays.includes(date)),
       isToday: date === todayISO,
     };
@@ -187,6 +189,20 @@ export function getMonthForecast(
   }
 
   return groups;
+}
+
+// The groups of one calendar month (month is 1-12).
+export function getMonthForecast(
+  settings: CycleSettings,
+  currentCycle: CurrentCycle,
+  history: CycleRecord[],
+  year: number,
+  month: number,
+  todayISO: string = getTodayISO(),
+  lightRainDays: string[] = []
+): PhaseGroup[] {
+  const { firstISO, lastISO } = monthBounds({ year, month });
+  return getForecastRange(settings, currentCycle, history, firstISO, lastISO, todayISO, lightRainDays);
 }
 
 export interface PassedCycle {

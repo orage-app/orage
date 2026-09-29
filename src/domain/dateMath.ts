@@ -85,3 +85,35 @@ export function getMonthWeeks(year: number, month: number): (string | null)[][] 
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
   return weeks;
 }
+
+// A calendar month; month is 1-12.
+export interface MonthKey {
+  year: number;
+  month: number;
+}
+
+export function monthOf(dateISO: string): MonthKey {
+  const [year, month] = dateISO.split('-').map(Number);
+  return { year, month };
+}
+
+// Consecutive months get consecutive indexes, so months compare and step as numbers.
+export function monthIndex({ year, month }: MonthKey): number {
+  return year * 12 + month - 1;
+}
+
+export function monthFromIndex(index: number): MonthKey {
+  return { year: Math.floor(index / 12), month: (index % 12) + 1 };
+}
+
+export function shiftMonth(month: MonthKey, delta: number): MonthKey {
+  return monthFromIndex(monthIndex(month) + delta);
+}
+
+// The month's first and last days.
+export function monthBounds({ year, month }: MonthKey): { firstISO: string; lastISO: string } {
+  return {
+    firstISO: toISODate(new Date(Date.UTC(year, month - 1, 1))),
+    lastISO: toISODate(new Date(Date.UTC(year, month, 0))),
+  };
+}

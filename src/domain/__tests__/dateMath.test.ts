@@ -1,4 +1,8 @@
 import {
+  monthBounds,
+  monthIndex,
+  monthOf,
+  shiftMonth,
   addDays,
   daysBetween,
   formatFullMonthDay,
@@ -116,5 +120,25 @@ describe('getMonthWeeks', () => {
   it('handles a month starting on a Monday and leap Februaries', () => {
     expect(getMonthWeeks(2026, 6)[0][0]).toBe('2026-06-01');
     expect(getMonthWeeks(2028, 2).flat().filter(Boolean)).toHaveLength(29);
+  });
+});
+
+describe('months', () => {
+  it('reads the month of a day', () => {
+    expect(monthOf('2026-09-29')).toEqual({ year: 2026, month: 9 });
+  });
+
+  it('steps across year ends both ways', () => {
+    expect(shiftMonth({ year: 2026, month: 12 }, 1)).toEqual({ year: 2027, month: 1 });
+    expect(shiftMonth({ year: 2026, month: 1 }, -1)).toEqual({ year: 2025, month: 12 });
+    expect(shiftMonth({ year: 2026, month: 9 }, -12)).toEqual({ year: 2025, month: 9 });
+  });
+
+  it('orders months by index', () => {
+    expect(monthIndex({ year: 2027, month: 1 }) - monthIndex({ year: 2026, month: 12 })).toBe(1);
+  });
+
+  it('gives the first and last days, leap Februaries included', () => {
+    expect(monthBounds({ year: 2028, month: 2 })).toEqual({ firstISO: '2028-02-01', lastISO: '2028-02-29' });
   });
 });

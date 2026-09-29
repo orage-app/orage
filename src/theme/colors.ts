@@ -40,6 +40,15 @@ export const colors = {
   tilePlan: '#f4effe',
   tilePlanIcon: '#7c3aed',
 
+  // Forecast calendar: a soft band behind the days of each phase, in its season's colour.
+  phaseTint: {
+    menstrual: '#dde3ec', // winter: misty grey-blue
+    follicular: '#e6efd9', // spring: fresh green
+    ovulation: '#fbeac4', // summer: gold
+    luteal: '#f4dfd1', // autumn: amber rose
+    late: '#e7e5e8', // between seasons: overcast
+  },
+
   // Journal: a lined notebook page with pencil-like strokes.
   paper: '#f8fbfe', // page background
   paperLine: '#eceff2', // ruled lines

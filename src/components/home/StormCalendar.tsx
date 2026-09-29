@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { formatLongDate, getMonthWeeks, MONTH_NAMES } from '../../domain/dateMath';
+import { formatLongDate, getMonthWeeks, MONTH_NAMES, monthFromIndex, monthIndex, monthOf } from '../../domain/dateMath';
 import { DateBounds } from '../../domain/settings';
 import { isInBounds } from '../../domain/stormLog';
 import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
@@ -14,31 +14,13 @@ interface StormCalendarProps {
   onChange: (dateISO: string) => void;
 }
 
-interface MonthKey {
-  year: number;
-  month: number; // 1-12
-}
-
 const WEEKDAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
-function monthOf(dateISO: string): MonthKey {
-  const [year, month] = dateISO.split('-').map(Number);
-  return { year, month };
-}
-
-function monthIndex({ year, month }: MonthKey): number {
-  return year * 12 + month - 1;
-}
-
-function fromIndex(index: number): MonthKey {
-  return { year: Math.floor(index / 12), month: (index % 12) + 1 };
-}
 
 // "Other date…" in the Update sheet: a month of days, the ones the storm rules allow tappable.
 // Opens on the picked day's month; the arrows stop at the months the bounds reach.
 export default function StormCalendar({ bounds, todayISO, value, onChange }: StormCalendarProps) {
   const [shown, setShown] = useState(() => monthIndex(monthOf(value)));
-  const { year, month } = fromIndex(shown);
+  const { year, month } = monthFromIndex(shown);
   const canGoBack = !bounds.min || shown > monthIndex(monthOf(bounds.min));
   const canGoForward = shown < monthIndex(monthOf(bounds.max));
 

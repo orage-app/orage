@@ -1,5 +1,12 @@
 import { CurrentCycle, CycleRecord, CycleSettings } from '../types';
-import { getCurrentCycleSummary, getDayStatus, getMonthForecast, getPassedCycles, getStatusPhase } from '../forecast';
+import {
+  getCurrentCycleSummary,
+  getDayStatus,
+  getForecastRange,
+  getMonthForecast,
+  getPassedCycles,
+  getStatusPhase,
+} from '../forecast';
 
 const fallback: CycleSettings = { averageCycleLength: 28, averagePeriodLength: 5 };
 
@@ -114,6 +121,39 @@ describe('getDayStatus — before the first recorded cycle', () => {
   it('does not mark recorded days as estimated', () => {
     expect(dayOn(currentCycle, '2026-01-01', '2026-02-02', history)?.isEstimated).toBe(false);
     expect(dayOn(currentCycle, '2026-02-01', '2026-02-02', history)?.isEstimated).toBe(false);
+  });
+});
+
+describe('getForecastRange', () => {
+  const currentCycle: CurrentCycle = { periodStartDate: '2026-03-01', periodEndDate: '2026-03-05' };
+
+  it('covers every day from start to end, both included', () => {
+    const groups = getForecastRange(fallback, currentCycle, [], '2026-03-10', '2026-04-20', '2026-03-10');
+    const dates = groups.flatMap((g) => g.days.map((d) => d.date));
+    expect(dates).toHaveLength(42);
+    expect(dates[0]).toBe('2026-03-10');
+    expect(dates[dates.length - 1]).toBe('2026-04-20');
+  });
+
+  it('keeps a phase running across a month end in one group', () => {
+    const groups = getForecastRange(fallback, currentCycle, [], '2026-03-17', '2026-04-05', '2026-03-10');
+    expect(groups.map((g) => [g.phase, g.cycleDayRange])).toEqual([
+      ['luteal', [17, 28]],
+      ['menstrual', [1, 5]],
+      ['follicular', [6, 8]],
+    ]);
+  });
+
+  it('starts a group cut by the range at the cycle day it starts on', () => {
+    const groups = getForecastRange(fallback, currentCycle, [], '2026-03-08', '2026-03-09', '2026-03-10');
+    expect(groups).toHaveLength(1);
+    expect(groups[0].cycleDayRange).toEqual([8, 9]);
+    expect(groups[0].days.map((d) => d.cycleDay)).toEqual([8, 9]);
+  });
+
+  it('matches the month view for the same days', () => {
+    const range = getForecastRange(fallback, currentCycle, [], '2026-03-01', '2026-03-31', '2026-03-10');
+    expect(range).toEqual(getMonthForecast(fallback, currentCycle, [], 2026, 3, '2026-03-10'));
   });
 });
 

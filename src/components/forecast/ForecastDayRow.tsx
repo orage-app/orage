@@ -1,20 +1,21 @@
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatWeekdayDay } from '../../domain/dateMath';
 import { ForecastDay } from '../../domain/forecast';
-import { colors, sizes, spacing, typography } from '../../theme';
+import { colors, maxFontScale, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
 import { AccentDot, cardStyles, PressableScale } from '../ui';
+import { cycleDayLabel, dayA11yLabel, JournalLink } from './labels';
 
 interface ForecastDayRowProps {
   day: ForecastDay;
-  hasPage: boolean; // a journal page was written or let rest that day
-  canOpen: boolean; // today, or a past day with a page
-  onPress: () => void;
+  link: JournalLink;
+  onPress: (date: string) => void; // keep it stable: rows only redraw when their day changes
 }
 
-// [Sat 26] [• or notebook] [icon] ……… [Storm incoming]. Fixed columns, so every row lines up.
+// [Sat 26] [• or notebook] [icon] [Day 12] ……… [Storm incoming]. Fixed columns, so every row lines up.
 // The phase isn't repeated here: the group header above names it.
-export default function ForecastDayRow({ day, hasPage, canOpen, onPress }: ForecastDayRowProps) {
+function ForecastDayRow({ day, link, onPress }: ForecastDayRowProps) {
   const content = (
     <>
       <Text style={[typography.body, styles.date]}>{formatWeekdayDay(day.date)}</Text>
@@ -22,36 +23,60 @@ export default function ForecastDayRow({ day, hasPage, canOpen, onPress }: Forec
         {day.isToday ? (
           <AccentDot size={sizes.todayDot} />
         ) : (
-          hasPage && <Icon name="notebook" size={sizes.iconSm - spacing.xs} color={colors.iconMuted} />
+          link.hasPage && <Icon name="notebook" size={sizes.iconSm - spacing.xs} color={colors.iconMuted} />
         )}
       </View>
       <View style={styles.icon}>
         <Icon name={day.weather.icon} />
       </View>
+      <Text style={[typography.label, styles.cycleDay]} maxFontSizeMultiplier={maxFontScale.pill}>
+        {cycleDayLabel(day)}
+      </Text>
       <Text style={[typography.body, styles.label]} numberOfLines={1}>
         {day.weather.label}
       </Text>
     </>
   );
 
-  if (!canOpen) return <View style={[cardStyles.row, styles.row]}>{content}</View>;
+  if (!link.canOpen) {
+    return (
+      <View style={[cardStyles.row, styles.row]} accessible accessibilityLabel={dayA11yLabel(day)}>
+        {content}
+      </View>
+    );
+  }
   return (
     <PressableScale
       style={[cardStyles.row, styles.row]}
-      onPress={onPress}
+      onPress={() => onPress(day.date)}
       accessibilityRole="button"
-      accessibilityLabel={`${formatWeekdayDay(day.date)}, ${day.weather.label}${day.isToday ? ', today' : ''}`}
-      accessibilityHint="Opens the journal page"
+      accessibilityLabel={dayA11yLabel(day)}
+      accessibilityHint={link.label}
     >
       {content}
     </PressableScale>
   );
 }
 
+// Days are rebuilt whenever the list grows, so compare what the row shows, not the objects.
+export default memo(
+  ForecastDayRow,
+  (a, b) =>
+    a.day.date === b.day.date &&
+    a.day.isToday === b.day.isToday &&
+    a.day.cycleDay === b.day.cycleDay &&
+    a.day.weather.icon === b.day.weather.icon &&
+    a.day.weather.label === b.day.weather.label &&
+    a.link.canOpen === b.link.canOpen &&
+    a.link.hasPage === b.link.hasPage &&
+    a.onPress === b.onPress
+);
+
 const styles = StyleSheet.create({
   row: { gap: 0 },
   date: { width: sizes.forecastDateColumn },
   mark: { width: sizes.forecastMarkColumn, alignItems: 'center' },
   icon: { width: sizes.iconLg + spacing.xl, alignItems: 'center' },
+  cycleDay: { color: colors.textTertiary },
   label: { flex: 1, textAlign: 'right', color: colors.textSecondary },
 });

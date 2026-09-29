@@ -1,27 +1,20 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { MONTH_NAMES } from '../../domain/dateMath';
+import { MONTH_NAMES, MonthKey } from '../../domain/dateMath';
 import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
 import { PressableScale } from '../ui';
-
-export interface MonthKey {
-  year: number;
-  month: number; // 1-12
-}
 
 interface MonthSwitcherProps {
   shown: MonthKey;
   previous?: MonthKey; // undefined past the earliest month
   next?: MonthKey;
-  isCurrent: boolean;
   onChange: (month: MonthKey, direction: -1 | 1) => void;
-  onToday: () => void;
 }
 
 const shortName = ({ month }: MonthKey) => MONTH_NAMES[month - 1].slice(0, 3);
 
-// "← May   [June 2025]   July →". Tapping the middle pill comes back to this month.
-export default function MonthSwitcher({ shown, previous, next, isCurrent, onChange, onToday }: MonthSwitcherProps) {
+// "← May   [June 2025]   July →". The way back to this month is the screen's "Today" pill.
+export default function MonthSwitcher({ shown, previous, next, onChange }: MonthSwitcherProps) {
   const go = (month: MonthKey | undefined, direction: -1 | 1) => {
     if (!month) return;
     onChange(month, direction);
@@ -46,17 +39,11 @@ export default function MonthSwitcher({ shown, previous, next, isCurrent, onChan
         )}
       </PressableScale>
 
-      <PressableScale
-        style={styles.current}
-        disabled={isCurrent}
-        onPress={onToday}
-        accessibilityRole="button"
-        accessibilityLabel={`${MONTH_NAMES[shown.month - 1]} ${shown.year}${isCurrent ? '' : ', back to this month'}`}
-      >
+      <View style={styles.current} accessibilityRole="header">
         <Text style={typography.bodyStrong} maxFontSizeMultiplier={maxFontScale.pill}>
           {MONTH_NAMES[shown.month - 1]} {shown.year}
         </Text>
-      </PressableScale>
+      </View>
 
       <PressableScale
         style={[styles.side, styles.sideRight]}
