@@ -1,4 +1,5 @@
 import source from '../../content/phaseContent.source.json';
+import { CLINICAL_WORDS } from '../clinicalWords';
 import { CycleStatus } from '../cycleStatus';
 import { getDailyPhaseContent, getPhaseContent, getPhaseLabel, getSeasonDay, getStageLabel } from '../phaseContent';
 import { Phase } from '../types';
@@ -107,7 +108,6 @@ describe('phase content copy', () => {
   it('keeps to weather and season words (clinical names aside)', () => {
     const { phases } = source as { phases: { clinicalName: string }[] };
     const copy = JSON.stringify(phases.map(({ clinicalName, ...rest }) => rest));
-    const banned = /\b(period|flow|blood|bleed\w*|menstruat\w*|uter\w*|cramp\w*|pms|estrogen|progesterone|hormon\w*|ovar\w*|egg|pregnan\w*|spotting)\b/i;
-    expect(copy).not.toMatch(banned);
+    expect(copy).not.toMatch(CLINICAL_WORDS);
   });
 });

@@ -1,0 +1,208 @@
+import { CurrentCycle, CycleRecord, CycleSettings } from '../types';
+import { CLINICAL_WORDS } from '../clinicalWords';
+import { ForecastPhase } from '../forecast';
+import {
+  DEFAULT_JOURNAL_TIME,
+  getJournalReminderText,
+  planReminders,
+  REMINDER_COPY,
+  ReminderInput,
+  ReminderKind,
+  ReminderPrefs,
+} from '../reminders';
+
+const fallback: CycleSettings = { averageCycleLength: 28, averagePeriodLength: 5 };
+const allOn: ReminderPrefs = {
+  enabled: { stormComing: true, stormLate: true, stormStillLogged: true, journal: true },
+  journalTime: DEFAULT_JOURNAL_TIME,
+};
+const stormOver: CurrentCycle = { periodStartDate: '2026-03-01', periodEndDate: '2026-03-05' };
+const stormUnderWay: CurrentCycle = { periodStartDate: '2026-03-01' };
+
+function plan(overrides: Partial<ReminderInput>) {
+  return planReminders({
+    settings: fallback,
+    currentCycle: stormOver,
+    history: [],
+    journalDates: [],
+    prefs: allOn,
+    todayISO: '2026-03-10',
+    ...overrides,
+  });
+}
+
+function ofKind(kind: ReminderKind, overrides: Partial<ReminderInput>) {
+  return plan(overrides).filter((r) => r.kind === kind);
+}
+
+describe('planReminders — storm reminders', () => {
+  it('warns 2 days and 1 day before the forecast storm, in the evening', () => {
+    // Next storm expected on day 29, Sunday March 29.
+    expect(ofKind('stormComing', {})).toEqual([
+      {
+        kind: 'stormComing',
+        date: '2026-03-27',
+        time: { hour: 19, minute: 0 },
+        title: 'Clouds are gathering',
+        body: 'Your storm may roll in around Sunday.',
+      },
+      {
+        kind: 'stormComing',
+        date: '2026-03-28',
+        time: { hour: 19, minute: 0 },
+        title: 'The sky is darkening',
+        body: 'Your storm may roll in tomorrow.',
+      },
+    ]);
+  });
+
+  it('asks about a late storm on the first day past the forecast window', () => {
+    // 28 days + a 2-day window: day 31 is the first late day.
+    const [late] = ofKind('stormLate', {});
+    expect(late).toMatchObject({ date: '2026-03-31', time: { hour: 19, minute: 0 } });
+  });
+
+  it('asks in the morning whether a storm still logged has passed, 3 days past its usual length', () => {
+    const reminders = plan({ currentCycle: stormUnderWay, todayISO: '2026-03-03' });
+    const stillLogged = reminders.filter((r) => r.kind === 'stormStillLogged');
+    expect(stillLogged).toEqual([
+      {
+        kind: 'stormStillLogged',
+        date: '2026-03-08',
+        time: { hour: 9, minute: 0 },
+        title: 'Has your storm passed?',
+        body: 'Your storm has been going for 8 days. Tap to update your sky.',
+      },
+    ]);
+    expect(reminders.some((r) => r.kind === 'stormLate')).toBe(false);
+  });
+
+  it('never asks whether a storm has passed once it is logged as stopped', () => {
+    expect(ofKind('stormStillLogged', {})).toEqual([]);
+  });
+
+  it('drops reminders whose day has gone by, keeps today’s', () => {
+    expect(ofKind('stormComing', { todayISO: '2026-03-28' }).map((r) => r.date)).toEqual(['2026-03-28']);
+    expect(ofKind('stormComing', { todayISO: '2026-03-29' })).toEqual([]);
+    expect(ofKind('stormLate', { todayISO: '2026-03-31' })).toHaveLength(1);
+    expect(ofKind('stormLate', { todayISO: '2026-04-01' })).toEqual([]);
+    expect(ofKind('stormStillLogged', { currentCycle: stormUnderWay, todayISO: '2026-03-09' })).toEqual([]);
+  });
+
+  it('follows the lengths learned from past storms', () => {
+    // Three 30-day cycles: the next storm is expected 30 days after the current one started.
+    const history: CycleRecord[] = [
+      { periodStartDate: '2025-11-02', periodEndDate: '2025-11-05' },
+      { periodStartDate: '2025-12-02', periodEndDate: '2025-12-05' },
+      { periodStartDate: '2026-01-01', periodEndDate: '2026-01-04' },
+    ];
+    const currentCycle: CurrentCycle = { periodStartDate: '2026-01-31', periodEndDate: '2026-02-03' };
+    const reminders = plan({ history, currentCycle, todayISO: '2026-02-10' });
+    expect(reminders.filter((r) => r.kind === 'stormComing').map((r) => r.date)).toEqual(['2026-02-28', '2026-03-01']); // storm on Mar 2
+    // Regular cycles narrow the window to 1 day: day 32 is the first late day.
+    expect(reminders.find((r) => r.kind === 'stormLate')?.date).toBe('2026-03-03');
+  });
+});
+
+describe('planReminders — journal nudge', () => {
+  it('nudges 14 days after the last page, then 14 days later, at its own time', () => {
+    const nudges = ofKind('journal', {
+      journalDates: ['2026-02-20', '2026-03-05'],
+      prefs: { ...allOn, journalTime: { hour: 20, minute: 30 } },
+    });
+    expect(nudges.map((n) => n.date)).toEqual(['2026-03-19', '2026-04-02']);
+    expect(nudges[0].time).toEqual({ hour: 20, minute: 30 });
+  });
+
+  it('counts from the day the nudge was switched on when that is later than the last page', () => {
+    const nudges = ofKind('journal', { journalDates: ['2026-03-01'], prefs: { ...allOn, journalSince: '2026-03-08' } });
+    expect(nudges.map((n) => n.date)).toEqual(['2026-03-22', '2026-04-05']);
+  });
+
+  it('counts from today with no page and no start day', () => {
+    expect(ofKind('journal', {}).map((n) => n.date)).toEqual(['2026-03-24', '2026-04-07']);
+  });
+
+  it('keeps the 14-day rhythm after a long silence', () => {
+    // Jan 1 + 14 × 5 = Mar 12.
+    expect(ofKind('journal', { journalDates: ['2026-01-01'] }).map((n) => n.date)).toEqual(['2026-03-12', '2026-03-26']);
+  });
+});
+
+describe('planReminders — journal messages by season', () => {
+  const texts = (phase: ForecastPhase) => REMINDER_COPY.journal[phase].map((t) => t.title);
+
+  it('picks the message from the season of the nudge’s day', () => {
+    // Mar 24 is day 24 (autumn); Apr 7 is day 10 of the next cycle (spring).
+    const [autumn, spring] = ofKind('journal', { journalDates: ['2026-03-10'] });
+    expect(texts('luteal')).toContain(autumn.title);
+    expect(texts('follicular')).toContain(spring.title);
+  });
+
+  it('uses the winter messages on a storm day', () => {
+    // Journal switched on Feb 15: the first nudge lands on Mar 1, the storm's first day.
+    const [nudge] = ofKind('journal', { todayISO: '2026-02-20', prefs: { ...allOn, journalSince: '2026-02-15' } });
+    expect(nudge.date).toBe('2026-03-01');
+    expect(texts('menstrual')).toContain(nudge.title);
+  });
+
+  it('gives each season, and the in-between days, several messages, the same one for the same date', () => {
+    for (const phase of ['menstrual', 'follicular', 'ovulation', 'luteal', 'late'] as const) {
+      expect(REMINDER_COPY.journal[phase].length).toBeGreaterThanOrEqual(2);
+      expect(getJournalReminderText(phase, '2026-05-04')).toEqual(getJournalReminderText(phase, '2026-05-04'));
+    }
+  });
+
+  it('uses every message of a season across a month of dates', () => {
+    const seen = new Set<string>();
+    for (let day = 1; day <= 30; day++) {
+      seen.add(getJournalReminderText('luteal', `2026-06-${String(day).padStart(2, '0')}`).title);
+    }
+    expect(seen.size).toBe(REMINDER_COPY.journal.luteal.length);
+  });
+});
+
+describe('planReminders — switches and order', () => {
+  it('plans nothing with every switch off', () => {
+    const allOff: ReminderPrefs = {
+      ...allOn,
+      enabled: { stormComing: false, stormLate: false, stormStillLogged: false, journal: false },
+    };
+    expect(plan({ prefs: allOff })).toEqual([]);
+  });
+
+  it('plans only the reminders switched on', () => {
+    const onlyLate: ReminderPrefs = { ...allOn, enabled: { ...allOn.enabled, stormComing: false, journal: false } };
+    expect(plan({ prefs: onlyLate }).map((r) => r.kind)).toEqual(['stormLate']);
+  });
+
+  it('lists reminders in time order', () => {
+    const reminders = plan({ journalDates: ['2026-03-10'] });
+    expect(reminders.map((r) => `${r.date} ${r.kind}`)).toEqual([
+      '2026-03-24 journal',
+      '2026-03-27 stormComing',
+      '2026-03-28 stormComing',
+      '2026-03-31 stormLate',
+      '2026-04-07 journal',
+    ]);
+  });
+});
+
+describe('reminder copy', () => {
+  const allTexts = [
+    REMINDER_COPY.stormComing.twoDaysBefore('Thursday'),
+    REMINDER_COPY.stormComing.dayBefore,
+    REMINDER_COPY.stormLate,
+    REMINDER_COPY.stormStillLogged(8),
+    ...Object.values(REMINDER_COPY.journal).flat(),
+  ];
+
+  it('keeps to weather and season words', () => {
+    expect(JSON.stringify(allTexts)).not.toMatch(CLINICAL_WORDS);
+  });
+
+  it('says "your storm", never "the storm" or "a storm"', () => {
+    const copy = allTexts.map((t) => `${t.title} ${t.body}`).join(' ');
+    expect(copy).not.toMatch(/\b(the|a) storm\b/i);
+  });
+});

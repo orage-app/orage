@@ -5,7 +5,7 @@ import type { DayWeather } from './weather';
 
 // FNV-1a over the date string: the same date always lands on the same painting, and neighbouring
 // dates spread across a day's paintings.
-function hashDate(dateISO: string): number {
+export function hashDate(dateISO: string): number {
   let hash = 0x811c9dc5;
   for (let i = 0; i < dateISO.length; i++) {
     hash ^= dateISO.charCodeAt(i);
