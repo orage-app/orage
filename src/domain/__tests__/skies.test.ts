@@ -63,3 +63,13 @@ describe('repairJournalSky', () => {
     expect(repairJournalSky({ referenceDay: 17, variant: 1, phase: 'luteal', weather: 'Steady' }).painting).toBe('day-17-b');
   });
 });
+
+describe('sky words', () => {
+  // The words the app used before each painting had its own: each still describes some sky.
+  it.each(['Heavy storm', 'Peak storm', 'Storm', 'Clearing', 'Last drops', 'Rising', 'Bright', 'Full sun', 'Steady', 'Storm incoming', 'Overcast'])(
+    'keeps "%s" on at least one painting',
+    (word) => {
+      expect(ALL_PAINTINGS.some((p) => PAINTING_WEATHER[p].label === word)).toBe(true);
+    }
+  );
+});

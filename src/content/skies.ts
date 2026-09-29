@@ -70,16 +70,16 @@ export type PaintingId =
   | 'day-28-c';
 
 export const PAINTING_WEATHER: Record<PaintingId, DayWeather> = {
-  'shared-backup-clearing-sky': { icon: 'sunrise', label: 'Sunrise' },
+  'shared-backup-clearing-sky': { icon: 'sunrise', label: 'Rising' },
   'shared-backup-dusk': { icon: 'cloud', label: 'Dusk' },
   'shared-backup-lightning': { icon: 'cloud-lightning', label: 'Distant thunder' },
   'shared-backup-lightning-2': { icon: 'cloud-lightning', label: 'Thunderheads' },
   'shared-backup-pastel-sun': { icon: 'sun', label: 'Soft sun' },
-  'shared-backup-soft-rain': { icon: 'cloud-drizzle', label: 'Soft rain' },
+  'shared-backup-soft-rain': { icon: 'cloud-drizzle', label: 'Last drops' },
   'shared-backup-storm-rain': { icon: 'cloud-rain', label: 'Heavy rain' },
   'day-01-a': { icon: 'cloud-lightning', label: 'Heavy storm' },
   'day-01-b': { icon: 'cloud-rain', label: 'Downpour' },
-  'day-01-c': { icon: 'cloud-lightning', label: 'Storm clouds' },
+  'day-01-c': { icon: 'cloud-lightning', label: 'Storm' },
   'day-02-a': { icon: 'cloud-lightning', label: 'Peak storm' },
   'day-02-b': { icon: 'cloud-sun', label: 'Calming skies' },
   'day-03-a': { icon: 'cloud-rain', label: 'Steady rain' },
@@ -100,7 +100,7 @@ export const PAINTING_WEATHER: Record<PaintingId, DayWeather> = {
   'day-12': { icon: 'cloud-drizzle', label: 'Night rain' },
   'day-13-a': { icon: 'sun', label: 'Sunny' },
   'day-13-b': { icon: 'cloud', label: 'Evening haze' },
-  'day-13-c': { icon: 'cloud', label: 'Grey skies' },
+  'day-13-c': { icon: 'cloud', label: 'Overcast' },
   'day-14-a': { icon: 'sun', label: 'Full sun' },
   'day-14-b': { icon: 'sun', label: 'Golden skies' },
   'day-15-a': { icon: 'sun', label: 'Sunbeams' },
