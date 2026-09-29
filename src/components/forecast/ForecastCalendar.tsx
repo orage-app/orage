@@ -206,7 +206,8 @@ const styles = StyleSheet.create({
   number: { minWidth: sizes.iconMd, alignItems: 'center', paddingHorizontal: spacing.xs, borderRadius: radii.pill },
   dayNumber: { color: colors.textPrimary },
   todayNumber: { fontFamily: typography.bodyStrong.fontFamily },
-  todayMark: { position: 'absolute', bottom: 0, height: sizes.todayDot },
+  // Just under the ring, in the gap between weeks, so it doesn't sit on the ring's edge.
+  todayMark: { position: 'absolute', bottom: -(spacing.xs + spacing.xs / 2), height: sizes.todayDot },
   legend: {
     flexDirection: 'row',
     flexWrap: 'wrap',
