@@ -12,7 +12,7 @@ import StormSheet from '../components/home/StormSheet';
 import { IconButton, ScreenTitle, ScrollScreen, SectionHeader, SkyHeader } from '../components/ui';
 import { addDays, formatRelativeDay } from '../domain/dateMath';
 import { getCurrentCycleSummary, getDayStatus, getPassedCycles } from '../domain/forecast';
-import { getHomeWeather, LIGHT_RAIN, STORM_INCOMING_DAYS, withLightRain } from '../domain/weather';
+import { getDayWeather, LIGHT_RAIN, STORM_INCOMING_DAYS, withLightRain } from '../domain/weather';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { MainTabsParamList } from '../navigation/TabNavigator';
@@ -41,7 +41,8 @@ export default function HomeScreen() {
   const { status, todayISO, settings, currentCycle, history, daily } = today;
 
   let bannerMessage: string;
-  let bannerIcon: IconName = getHomeWeather(status).icon;
+  // An ordinary day's banner takes the icon of today's painting, like the row below.
+  let bannerIcon: IconName = getDayWeather(status, todayISO).icon;
 
   if (status.kind === 'period') {
     bannerMessage = status.overdue ? 'This storm is lasting longer than usual.' : 'Storm under way — take it easy.';
@@ -66,7 +67,7 @@ export default function HomeScreen() {
   const days: DayForecast[] = Array.from({ length: FORECAST_DAYS }, (_, i) => {
     const date = addDays(todayISO, i);
     const dayStatus = i === 0 ? status : getDayStatus(settings, currentCycle, history, date, todayISO).status;
-    const weather = withLightRain(getHomeWeather(dayStatus), dayStatus, i === 0 && lightRainToday);
+    const weather = withLightRain(getDayWeather(dayStatus, date), dayStatus, i === 0 && lightRainToday);
     return { date, label: formatRelativeDay(date, todayISO), weather };
   });
 
