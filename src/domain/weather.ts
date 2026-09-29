@@ -1,7 +1,17 @@
 import { CycleStatus } from './cycleStatus';
+import { getPaintingForDate, getPaintingWeather } from './skies';
 
 // Names from the Orage icon set (src/components/icons/manifest.json).
-export type WeatherIcon = 'cloud-lightning' | 'cloud-drizzle' | 'sunrise' | 'sun' | 'cloud-sun' | 'cloud';
+export type WeatherIcon =
+  | 'cloud-lightning'
+  | 'cloud-rain'
+  | 'cloud-drizzle'
+  | 'sunrise'
+  | 'sun'
+  | 'cloud-sun'
+  | 'cloud'
+  | 'cloud-moon'
+  | 'wind';
 
 export interface DayWeather {
   icon: WeatherIcon;
@@ -21,11 +31,12 @@ export type WeatherKey =
   | 'stormIncoming'
   | 'overcast';
 
-const STORM_DAY_LABELS = ['Heavy storm', 'Peak storm', 'Storm'];
+// The first storm days are the storm itself; the rest are clearing.
+const STORM_DAYS = 3;
 
 export function getWeatherKey(status: CycleStatus): WeatherKey {
   if (status.kind === 'late') return 'overcast';
-  if (status.kind === 'period') return status.dayOfPeriod <= STORM_DAY_LABELS.length ? 'storm' : 'clearing';
+  if (status.kind === 'period') return status.dayOfPeriod <= STORM_DAYS ? 'storm' : 'clearing';
 
   switch (status.phase) {
     case 'follicular':
@@ -37,32 +48,25 @@ export function getWeatherKey(status: CycleStatus): WeatherKey {
   }
 }
 
-const WEATHER: Record<WeatherKey, { icon: WeatherIcon; label: string; homeLabel: string }> = {
-  storm: { icon: 'cloud-lightning', label: 'Storm', homeLabel: 'Storm' },
-  clearing: { icon: 'cloud-drizzle', label: 'Last drops', homeLabel: 'Clearing' },
-  rising: { icon: 'sunrise', label: 'Rising', homeLabel: 'Rising' },
-  bright: { icon: 'sun', label: 'Bright', homeLabel: 'High energy' },
-  fullSun: { icon: 'sun', label: 'Full sun', homeLabel: 'High energy' },
-  steady: { icon: 'cloud-sun', label: 'Steady', homeLabel: 'Steady' },
-  stormIncoming: { icon: 'cloud-lightning', label: 'Storm incoming', homeLabel: 'Storm incoming' },
-  overcast: { icon: 'cloud', label: 'Overcast', homeLabel: 'Overcast' },
+// Home wording: how the day feels ("High energy", "Steady", …).
+const HOME_WEATHER: Record<WeatherKey, DayWeather> = {
+  storm: { icon: 'cloud-lightning', label: 'Storm' },
+  clearing: { icon: 'cloud-drizzle', label: 'Clearing' },
+  rising: { icon: 'sunrise', label: 'Rising' },
+  bright: { icon: 'sun', label: 'High energy' },
+  fullSun: { icon: 'sun', label: 'High energy' },
+  steady: { icon: 'cloud-sun', label: 'Steady' },
+  stormIncoming: { icon: 'cloud-lightning', label: 'Storm incoming' },
+  overcast: { icon: 'cloud', label: 'Overcast' },
 };
 
-// Forecast wording: storm days get their own word ("Heavy storm", "Peak storm", …).
-export function getDayWeather(status: CycleStatus): DayWeather {
-  const key = getWeatherKey(status);
-  if (status.kind === 'period') {
-    const { dayOfPeriod } = status;
-    if (key === 'storm') return { icon: WEATHER.storm.icon, label: STORM_DAY_LABELS[dayOfPeriod - 1] };
-    return { icon: WEATHER.clearing.icon, label: dayOfPeriod === 4 ? 'Clearing' : 'Last drops' };
-  }
-  return { icon: WEATHER[key].icon, label: WEATHER[key].label };
+// Forecast and journal wording: the sky the day's painting shows ("Heavy storm", "Pink dawn", …).
+export function getDayWeather(status: CycleStatus, dateISO: string): DayWeather {
+  return getPaintingWeather(getPaintingForDate(dateISO, status.referenceDay));
 }
 
-// Home wording: how the day feels ("High energy", "Steady", …).
 export function getHomeWeather(status: CycleStatus): DayWeather {
-  const { icon, homeLabel } = WEATHER[getWeatherKey(status)];
-  return { icon, label: homeLabel };
+  return HOME_WEATHER[getWeatherKey(status)];
 }
 
 // A day marked "Light rain" on Home's Update sheet: a little rain, not a storm. Storm days keep

@@ -3,7 +3,7 @@ import { Image, StyleSheet, Text } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { getPhaseLabel } from '../../domain/phaseContent';
 import { JournalSky } from '../../domain/types';
-import { getIllustration } from '../../illustrations';
+import { getPaintingSource } from '../../illustrations';
 import { colors, radii, shadows, sizes, spacing, springs, typography } from '../../theme';
 
 interface SkyPolaroidProps {
@@ -45,7 +45,7 @@ export default function SkyPolaroid({ sky, width = sizes.polaroid, tilted = fals
   return (
     <Animated.View style={[styles.frame, { width }, tilted && styles.centered, motionStyle]}>
       <Image
-        source={getIllustration(sky.referenceDay, sky.variant)}
+        source={getPaintingSource(sky.painting)}
         style={[styles.image, { width: imageWidth, height: imageWidth / IMAGE_RATIO }]}
         resizeMode="cover"
       />

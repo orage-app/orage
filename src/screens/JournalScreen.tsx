@@ -27,10 +27,8 @@ import {
   getSkyChoices,
   JournalDraft,
   MAX_MOODS,
-  SkyChoice,
 } from '../domain/journal';
 import { DayLog, JournalSky } from '../domain/types';
-import { getIllustrationVariantForDate } from '../illustrations';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
@@ -326,21 +324,15 @@ function SkyStep({ todayISO, sky, onPick }: SkyStepProps) {
 
   // Same status as Home, so today's card matches the painting shown there.
   const todayStatus = getCycleStatus(settings, currentCycle, history);
-  const choices = getSkyChoices(todayStatus).map(
-    (choice): JournalSky & Pick<SkyChoice, 'isToday'> => ({
-      ...choice,
-      // Today's card shows the same painting as Home; the others their first variant.
-      variant: choice.isToday ? getIllustrationVariantForDate(todayISO, choice.referenceDay) : 0,
-    })
-  );
+  const choices = getSkyChoices(todayStatus, todayISO);
   const cardWidth = (width - sizes.screenGutter * 2 - spacing.lg) / 2;
-  const isPicked = (choice: JournalSky) => sky?.referenceDay === choice.referenceDay && sky.variant === choice.variant;
+  const isPicked = (choice: JournalSky) => sky?.painting === choice.painting;
 
   return (
     <>
       <View style={styles.skySpot}>
         {sky ? (
-          <SkyPolaroid key={`${sky.referenceDay}-${sky.variant}`} sky={sky} tilted animateIn />
+          <SkyPolaroid key={sky.painting} sky={sky} tilted animateIn />
         ) : (
           <View style={styles.skyFrame}>
             <Text style={[typography.label, styles.skyFrameText]}>Place your sky here</Text>
@@ -357,7 +349,7 @@ function SkyStep({ todayISO, sky, onPick }: SkyStepProps) {
           const picked = isPicked(choice);
           return (
             <Pressable
-              key={choice.referenceDay}
+              key={choice.painting}
               accessibilityRole="button"
               accessibilityLabel={`${isToday ? "Today's sky, " : ''}${skyCaption(choice)}`}
               accessibilityState={{ selected: picked }}

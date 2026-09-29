@@ -1,6 +1,9 @@
+import { PAINTING_WEATHER } from '../../content/skies';
+import { getPaintingForDate } from '../skies';
 import { glyphs } from '../../components/icons/glyphs.generated';
 import { MOOD_ICONS, SEASON_MOOD_COUNT, SEASON_MOODS } from '../../content/moodIcons';
 import { CycleStatus } from '../cycleStatus';
+import { DayLog } from '../types';
 import {
   buildDayLog,
   buildSkippedLog,
@@ -13,6 +16,7 @@ import {
   replaceMood,
   SKY_CHOICE_COUNT,
   toggleMood,
+  repairDayLogs,
 } from '../journal';
 
 describe('canOpenJournal', () => {
@@ -86,6 +90,8 @@ describe('toggleMood', () => {
   });
 });
 
+const TODAY = '2026-06-10';
+
 describe('getSkyChoices', () => {
   const stormDay: CycleStatus = { kind: 'period', dayOfPeriod: 1, overdue: false, referenceDay: 1 };
   const lutealDay: CycleStatus = {
@@ -99,34 +105,36 @@ describe('getSkyChoices', () => {
   };
   const lateDay: CycleStatus = { kind: 'late', daysLate: 2, referenceDay: 30 };
 
-  it(`offers ${SKY_CHOICE_COUNT} skies, today's first with its own weather`, () => {
-    const choices = getSkyChoices(stormDay);
+  it(`offers ${SKY_CHOICE_COUNT} skies, today's first: the painting Home shows, with its word`, () => {
+    const choices = getSkyChoices(stormDay, TODAY);
+    const painting = getPaintingForDate(TODAY, 1);
     expect(choices).toHaveLength(SKY_CHOICE_COUNT);
-    expect(choices[0]).toEqual({ phase: 'menstrual', referenceDay: 1, weather: 'Heavy storm', isToday: true });
+    expect(choices[0]).toEqual({ painting, phase: 'menstrual', weather: PAINTING_WEATHER[painting].label, isToday: true });
   });
 
   it('follows with the other phases in cycle order', () => {
-    expect(getSkyChoices(stormDay).map((c) => c.phase)).toEqual(['menstrual', 'follicular', 'ovulation', 'luteal']);
-    expect(getSkyChoices(lutealDay).map((c) => c.phase)).toEqual(['luteal', 'menstrual', 'follicular', 'ovulation']);
+    expect(getSkyChoices(stormDay, TODAY).map((c) => c.phase)).toEqual(['menstrual', 'follicular', 'ovulation', 'luteal']);
+    expect(getSkyChoices(lutealDay, TODAY).map((c) => c.phase)).toEqual(['luteal', 'menstrual', 'follicular', 'ovulation']);
   });
 
   it('only marks the first sky as today', () => {
-    expect(getSkyChoices(lutealDay).filter((c) => c.isToday)).toHaveLength(1);
+    expect(getSkyChoices(lutealDay, TODAY).filter((c) => c.isToday)).toHaveLength(1);
   });
 
   it('starts over from the storm when the storm is overdue', () => {
-    expect(getSkyChoices(lateDay).map((c) => c.phase)).toEqual(['late', 'menstrual', 'follicular', 'ovulation']);
-    expect(getSkyChoices(lateDay)[0].weather).toBe('Overcast');
+    expect(getSkyChoices(lateDay, TODAY).map((c) => c.phase)).toEqual(['late', 'menstrual', 'follicular', 'ovulation']);
   });
 
   it('never repeats a painting', () => {
-    const days = getSkyChoices(lutealDay).map((c) => c.referenceDay);
-    expect(new Set(days).size).toBe(days.length);
+    for (const status of [stormDay, lutealDay, lateDay]) {
+      const paintings = getSkyChoices(status, TODAY).map((c) => c.painting);
+      expect(new Set(paintings).size).toBe(paintings.length);
+    }
   });
 });
 
 describe('buildDayLog', () => {
-  const sky = { referenceDay: 2, variant: 0, phase: 'menstrual' as const, weather: 'Storm' };
+  const sky = { painting: 'day-02-a' as const, phase: 'menstrual' as const, weather: 'Peak storm' };
 
   it('keeps every filled field, with trimmed notes', () => {
     expect(buildDayLog('2026-06-10', { sky, mood: ['sun'], notes: '  light and ready  ' })).toEqual({
@@ -191,5 +199,27 @@ describe('replaceMood', () => {
     expect(replaceMood(full, 0, 'moon')).toBe(full);
     expect(replaceMood(full, 4, 'sofa')).toBe(full);
     expect(replaceMood(full, -1, 'sofa')).toBe(full);
+  });
+});
+
+describe('repairDayLogs', () => {
+  it('gives skies saved before the painting ids the painting they showed', () => {
+    // Day 2's second painting in the old table was day-02-a.
+    const legacy = { date: '2026-06-02', sky: { referenceDay: 2, variant: 1, phase: 'menstrual', weather: 'Peak storm' } };
+    const repaired = repairDayLogs({ '2026-06-02': legacy as unknown as DayLog });
+    expect(repaired['2026-06-02'].sky).toEqual({ painting: 'day-02-a', phase: 'menstrual', weather: 'Peak storm' });
+  });
+
+  it('falls back to the first painting when the saved index is gone', () => {
+    const legacy = { date: '2026-06-02', sky: { referenceDay: 9, variant: 4, phase: 'follicular', weather: 'Bright' } };
+    expect(repairDayLogs({ '2026-06-02': legacy as unknown as DayLog })['2026-06-02'].sky?.painting).toBe('day-09');
+  });
+
+  it('returns the same object when nothing needs repairing', () => {
+    const logs: Record<string, DayLog> = {
+      '2026-06-03': { date: '2026-06-03', sky: { painting: 'day-03-a', phase: 'menstrual', weather: 'Steady rain' } },
+      '2026-06-04': { date: '2026-06-04', skipped: true },
+    };
+    expect(repairDayLogs(logs)).toBe(logs);
   });
 });

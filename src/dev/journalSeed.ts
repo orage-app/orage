@@ -5,6 +5,7 @@ import { addDays } from '../domain/dateMath';
 import { getDayStatus, getStatusPhase } from '../domain/forecast';
 import { MAX_MOODS } from '../domain/journal';
 import { CurrentCycle, CycleRecord, CycleSettings, DayLog } from '../domain/types';
+import { getPaintingForDate } from '../domain/skies';
 import { getDayWeather } from '../domain/weather';
 
 export const SAMPLE_DAYS = 21;
@@ -50,10 +51,9 @@ export function buildSampleJournal(
     logs.push({
       date,
       sky: {
-        referenceDay: status.referenceDay,
-        variant: 0,
+        painting: getPaintingForDate(date, status.referenceDay),
         phase: getStatusPhase(status),
-        weather: getDayWeather(status).label,
+        weather: getDayWeather(status, date).label,
       },
       mood,
       ...(random() < NOTE_CHANCE && { notes: pick(SAMPLE_NOTES) }),

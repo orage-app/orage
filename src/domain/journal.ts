@@ -3,7 +3,8 @@ import { MOOD_ICONS, SEASON_MOODS } from '../content/moodIcons';
 import { ForecastPhase, getStatusPhase } from './forecast';
 import { getPhaseContent } from './phaseContent';
 import { DayLog, JournalSky, Phase } from './types';
-import { getDayWeather } from './weather';
+import type { PaintingId } from '../content/skies';
+import { getPaintingForDate, getPaintingWeather, LegacyJournalSky, repairJournalSky } from './skies';
 
 export const MAX_MOODS = 4;
 
@@ -49,28 +50,31 @@ export function getMoodChoices(skyPhase: Phase | 'late' | undefined, showAll: bo
   return offered.concat(MOOD_ICONS.map((m) => m.id).filter((id) => !offered.includes(id)));
 }
 
-export type SkyChoice = Omit<JournalSky, 'variant'> & { isToday: boolean };
+export type SkyChoice = JournalSky & { isToday: boolean };
 
 const CYCLE_ORDER: Phase[] = ['menstrual', 'follicular', 'ovulation', 'luteal'];
 
-// One representative sky per phase, offered next to today's.
-const PHASE_SKIES: Record<Phase, Omit<SkyChoice, 'isToday'>> = {
-  menstrual: { phase: 'menstrual', referenceDay: 2, weather: 'Storm' },
-  follicular: { phase: 'follicular', referenceDay: 10, weather: 'Bright' },
-  ovulation: { phase: 'ovulation', referenceDay: 15, weather: 'Full sun' },
-  luteal: { phase: 'luteal', referenceDay: 21, weather: 'Steady' },
+// One representative painting per phase, offered next to today's.
+const PHASE_PAINTINGS: Record<Phase, PaintingId> = {
+  menstrual: 'day-02-a',
+  follicular: 'day-13-a',
+  ovulation: 'day-15-a',
+  luteal: 'day-21-b',
 };
+
+function skyOf(painting: PaintingId, phase: ForecastPhase): JournalSky {
+  return { painting, phase, weather: getPaintingWeather(painting).label };
+}
 
 export const SKY_CHOICE_COUNT = 4;
 
 // Today's sky first, then the phases that follow it in the cycle, so the grid always
 // offers every other season.
-export function getSkyChoices(todayStatus: CycleStatus): SkyChoice[] {
+// Today's card shows the same painting as Home's sky.
+export function getSkyChoices(todayStatus: CycleStatus, todayISO: string): SkyChoice[] {
   const todayPhase: ForecastPhase = getStatusPhase(todayStatus);
   const today: SkyChoice = {
-    phase: todayPhase,
-    referenceDay: todayStatus.referenceDay,
-    weather: getDayWeather(todayStatus).label,
+    ...skyOf(getPaintingForDate(todayISO, todayStatus.referenceDay), todayPhase),
     isToday: true,
   };
 
@@ -78,7 +82,7 @@ export function getSkyChoices(todayStatus: CycleStatus): SkyChoice[] {
   const others: SkyChoice[] = [];
   for (let i = 0; others.length < SKY_CHOICE_COUNT - 1; i++) {
     const phase = CYCLE_ORDER[(start + i) % CYCLE_ORDER.length];
-    if (phase !== todayPhase) others.push({ ...PHASE_SKIES[phase], isToday: false });
+    if (phase !== todayPhase) others.push({ ...skyOf(PHASE_PAINTINGS[phase], phase), isToday: false });
   }
   return [today, ...others];
 }
@@ -102,4 +106,16 @@ export function buildDayLog(dateISO: string, draft: JournalDraft): DayLog {
 
 export function buildSkippedLog(dateISO: string): DayLog {
   return { date: dateISO, skipped: true };
+}
+
+// Saved pages whose sky predates the painting ids get it back from the old table. Returns the
+// same object when nothing needed repairing, so the caller knows whether to write it back.
+export function repairDayLogs(logsByDate: Record<string, DayLog>): Record<string, DayLog> {
+  let repaired: Record<string, DayLog> | null = null;
+  for (const [date, log] of Object.entries(logsByDate)) {
+    if (!log.sky || 'painting' in log.sky) continue;
+    repaired ??= { ...logsByDate };
+    repaired[date] = { ...log, sky: repairJournalSky(log.sky as JournalSky | LegacyJournalSky) };
+  }
+  return repaired ?? logsByDate;
 }

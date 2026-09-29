@@ -1,3 +1,4 @@
+import type { PaintingId } from '../content/skies';
 export type Phase = 'menstrual' | 'follicular' | 'ovulation' | 'luteal';
 
 export interface CycleSettings {
@@ -19,10 +20,9 @@ export type FlowIntensity = 'spotting' | 'light' | 'medium' | 'heavy';
 
 // The sky picked on a journal page, with the caption it was shown with.
 export interface JournalSky {
-  referenceDay: number; // illustration reference day
-  variant: number; // index among that day's illustration variants
+  painting: PaintingId; // the sky painting (src/content/skies.ts)
   phase: Phase | 'late';
-  weather: string; // e.g. "Storm"
+  weather: string; // the painting's word when saved, e.g. "Heavy storm"
 }
 
 export interface DayLog {

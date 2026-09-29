@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { repairDayLogs } from '../domain/journal';
 import { DayLog } from '../domain/types';
 import { getJSON, setJSON } from './storage';
 
@@ -8,6 +9,15 @@ const DAY_LOGS_KEY = 'dayLogs';
 const LIGHT_RAIN_KEY = 'lightRainDays';
 
 type DayLogsByDate = Record<string, DayLog>;
+
+// Reads the saved pages, giving skies saved before the painting ids their painting back, and
+// writes the repair back so it runs once.
+function loadDayLogs(): DayLogsByDate {
+  const saved = getJSON<DayLogsByDate>(DAY_LOGS_KEY) ?? {};
+  const repaired = repairDayLogs(saved);
+  if (repaired !== saved) setJSON(DAY_LOGS_KEY, repaired);
+  return repaired;
+}
 
 interface LogStore {
   logsByDate: DayLogsByDate;
@@ -21,7 +31,7 @@ interface LogStore {
 }
 
 export const useLogStore = create<LogStore>((set, get) => ({
-  logsByDate: getJSON<DayLogsByDate>(DAY_LOGS_KEY) ?? {},
+  logsByDate: loadDayLogs(),
   getLog: (date) => get().logsByDate[date],
   setLog: (log) => {
     const next = { ...get().logsByDate, [log.date]: log };

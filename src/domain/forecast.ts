@@ -169,7 +169,7 @@ export function getForecastRange(
       date,
       phase,
       cycleDay: dayStatus.cycleDay,
-      weather: withLightRain(getDayWeather(dayStatus.status), dayStatus.status, lightRainDays.includes(date)),
+      weather: withLightRain(getDayWeather(dayStatus.status, date), dayStatus.status, lightRainDays.includes(date)),
       isToday: date === todayISO,
     };
 

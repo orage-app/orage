@@ -3,7 +3,8 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getTodayISO } from '../../domain/dateMath';
-import { getIllustrationForDate } from '../../illustrations';
+import { getPaintingForDate } from '../../domain/skies';
+import { getPaintingSource } from '../../illustrations';
 import { durations, Gradient, gradientColorAt, Season, sizes, skyVeil, withAlpha } from '../../theme';
 
 interface SkyHeaderProps {
@@ -19,7 +20,7 @@ export default function SkyHeader({ referenceDay, season, gradient, height: band
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const height = insets.top + bandHeight;
-  const source = getIllustrationForDate(getTodayISO(), referenceDay);
+  const source = getPaintingSource(getPaintingForDate(getTodayISO(), referenceDay));
   const fadeTo = gradientColorAt(gradient, height / windowHeight);
 
   return (
