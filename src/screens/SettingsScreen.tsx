@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, StyleSheet, Text, View } from 'react-native';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import appConfig from '../../app.json';
 import StormCalendar from '../components/home/StormCalendar';
@@ -7,16 +7,29 @@ import {
   AccentDot,
   Button,
   Card,
+  Chip,
   Divider,
+  PressableScale,
   Row,
   ScreenTitle,
   ScrollScreen,
   SectionHeader,
   SheetModal,
   Stepper,
+  Toggle,
 } from '../components/ui';
 import { getCycleLengths, getPeriodLengths } from '../domain/cycleStats';
 import { daysBetween, formatMonthDay, getTodayISO, parseISODate } from '../domain/dateMath';
+import {
+  formatReminderTime,
+  isJournalTimeAtBound,
+  JOURNAL_FREQUENCIES,
+  journalFrequencyLabel,
+  journalFrequencyNote,
+  JournalFrequency,
+  ReminderKind,
+  shiftJournalTime,
+} from '../domain/reminders';
 import { clampLength, getStormStartBounds, LengthKind, LENGTH_BOUNDS } from '../domain/settings';
 import IconGallery from '../dev/IconGallery';
 import SkyGallery from '../dev/SkyGallery';
@@ -24,6 +37,14 @@ import { buildSampleJournal, SAMPLE_DAYS } from '../dev/journalSeed';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
+import {
+  getNotificationPermission,
+  NotificationPermission,
+  notificationsSupported,
+  openNotificationSettings,
+  requestNotificationPermission,
+} from '../store/notifications';
+import { usePrefsStore } from '../store/prefsStore';
 import { clearAllData, exportAllData } from '../store/userData';
 import { colors, gradients, spacing, typography } from '../theme';
 
@@ -149,6 +170,8 @@ export default function SettingsScreen() {
           </Card>
         </View>
 
+        {notificationsSupported && <RemindersSection todayISO={todayISO} />}
+
         <View style={styles.section}>
           <SectionHeader label="Your data" inset />
           <Card>
@@ -196,6 +219,112 @@ function formatStartDate(dateISO: string, todayISO: string): string {
     : `${label}, ${parseISODate(dateISO).getUTCFullYear()}`;
 }
 
+const STORM_REMINDER_ROWS: { kind: ReminderKind; label: string; note: string }[] = [
+  { kind: 'stormComing', label: 'Storm coming', note: '2 days and 1 day before, in the evening' },
+  { kind: 'stormLate', label: 'Storm running late', note: 'If your storm hasn’t come by the end of its window' },
+  { kind: 'stormStillLogged', label: 'Has your storm stopped?', note: 'A morning check if your storm runs longer than usual' },
+];
+
+type JournalEditing = 'frequency' | 'time' | null;
+
+// Each reminder has its own switch. The first one switched on asks the phone for permission; if
+// it's refused, the switch stays off and a row leads to the phone's settings.
+function RemindersSection({ todayISO }: { todayISO: string }) {
+  const reminders = usePrefsStore((s) => s.reminders);
+  const setReminderEnabled = usePrefsStore((s) => s.setReminderEnabled);
+  const setJournalTime = usePrefsStore((s) => s.setJournalTime);
+  const setJournalFrequency = usePrefsStore((s) => s.setJournalFrequency);
+  const [permission, setPermission] = useState<NotificationPermission | null>(null);
+  const [refused, setRefused] = useState(false);
+  const [journalEditing, setJournalEditing] = useState<JournalEditing>(null);
+  const editJournal = (row: Exclude<JournalEditing, null>) => setJournalEditing(journalEditing === row ? null : row);
+
+  // Checked again on coming back to the app: notifications may have been allowed in the phone's settings.
+  useEffect(() => {
+    const refresh = () => getNotificationPermission().then(setPermission);
+    refresh();
+    const subscription = AppState.addEventListener('change', (state) => state === 'active' && refresh());
+    return () => subscription.remove();
+  }, []);
+
+  const switchReminder = async (kind: ReminderKind, on: boolean) => {
+    if (!on) {
+      setReminderEnabled(kind, false, todayISO);
+      return;
+    }
+    const result = await requestNotificationPermission();
+    setPermission(result);
+    setRefused(result !== 'granted');
+    if (result === 'granted') setReminderEnabled(kind, true, todayISO);
+  };
+
+  const anyOn = Object.values(reminders.enabled).some(Boolean);
+  const showBlocked = permission !== null && permission !== 'granted' && (anyOn || refused);
+  const { journalTime, journalEvery } = reminders;
+  const reminderToggle = (kind: ReminderKind, label: string) => (
+    <Toggle label={label} value={reminders.enabled[kind]} onChange={(on) => switchReminder(kind, on)} />
+  );
+
+  return (
+    <View style={styles.section}>
+      <SectionHeader label="Reminders" inset />
+      <Card>
+        {STORM_REMINDER_ROWS.map(({ kind, label, note }) => (
+          <View key={kind}>
+            <Row label={label} note={note} right={reminderToggle(kind, label)} />
+            <Divider />
+          </View>
+        ))}
+        <Row label="Journal" note={journalFrequencyNote(journalEvery)} right={reminderToggle('journal', 'Journal')} />
+        {reminders.enabled.journal && (
+          <>
+            <Divider />
+            <Row label="How often" value={journalFrequencyLabel(journalEvery)} onPress={() => editJournal('frequency')} />
+            {journalEditing === 'frequency' && (
+              <View style={styles.choices}>
+                {JOURNAL_FREQUENCIES.map((every: JournalFrequency) => (
+                  <PressableScale
+                    key={every}
+                    onPress={() => setJournalFrequency(every, todayISO)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: every === journalEvery }}
+                  >
+                    <Chip label={journalFrequencyLabel(every)} background={colors.divider} selected={every === journalEvery} />
+                  </PressableScale>
+                ))}
+              </View>
+            )}
+            <Divider />
+            <Row label="Time" value={formatReminderTime(journalTime)} onPress={() => editJournal('time')} />
+            {journalEditing === 'time' && (
+              <Stepper
+                value={formatReminderTime(journalTime)}
+                onMinus={() => setJournalTime(shiftJournalTime(journalTime, -1))}
+                onPlus={() => setJournalTime(shiftJournalTime(journalTime, 1))}
+                minusDisabled={isJournalTimeAtBound(journalTime, 'earliest')}
+                plusDisabled={isJournalTimeAtBound(journalTime, 'latest')}
+                minusLabel="Half an hour earlier"
+                plusLabel="Half an hour later"
+              />
+            )}
+          </>
+        )}
+        {showBlocked && (
+          <>
+            <Divider />
+            <Row
+              label="Notifications are off for Orage"
+              note="Allow them in your phone’s settings"
+              labelColor={colors.caution}
+              onPress={() => openNotificationSettings()}
+            />
+          </>
+        )}
+      </Card>
+    </View>
+  );
+}
+
 // Dev builds only: lets a fresh install try past journal pages and rewrite today's.
 function JournalDevTools() {
   const settings = useCycleStore((s) => s.settings);
@@ -228,6 +357,7 @@ const styles = StyleSheet.create({
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.lg },
   section: { gap: spacing.md },
   calendar: { paddingHorizontal: spacing.sm, paddingBottom: spacing.sm },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   secondary: { color: colors.textSecondary },
   version: { textAlign: 'center' },
 });

@@ -23,16 +23,67 @@ export const STORM_REMINDER_TIMES: Record<Exclude<ReminderKind, 'journal'>, Remi
 
 export const DEFAULT_JOURNAL_TIME: ReminderTime = { hour: 21, minute: 0 };
 
+// The journal time moves in half hours, from early morning to late evening.
+export const JOURNAL_TIME_STEP_MINUTES = 30;
+export const JOURNAL_TIME_BOUNDS = { earliest: { hour: 6, minute: 0 }, latest: { hour: 23, minute: 30 } };
+
+function toMinutes({ hour, minute }: ReminderTime): number {
+  return hour * 60 + minute;
+}
+
+export function shiftJournalTime(time: ReminderTime, steps: number): ReminderTime {
+  const minutes = toMinutes(time) + steps * JOURNAL_TIME_STEP_MINUTES;
+  const clamped = Math.min(Math.max(minutes, toMinutes(JOURNAL_TIME_BOUNDS.earliest)), toMinutes(JOURNAL_TIME_BOUNDS.latest));
+  return { hour: Math.floor(clamped / 60), minute: clamped % 60 };
+}
+
+export function isJournalTimeAtBound(time: ReminderTime, bound: keyof typeof JOURNAL_TIME_BOUNDS): boolean {
+  return toMinutes(time) === toMinutes(JOURNAL_TIME_BOUNDS[bound]);
+}
+
+// "9:00 PM" or "21:00", as the phone shows times.
+export function formatReminderTime({ hour, minute }: ReminderTime): string {
+  return new Date(2000, 0, 1, hour, minute).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
 export const STORM_COMING_DAYS_BEFORE = [2, 1];
 export const STILL_LOGGED_EXTRA_DAYS = 3;
-export const JOURNAL_NUDGE_EVERY_DAYS = 14;
-const JOURNAL_NUDGES_AHEAD = 2;
+// How often the journal nudge may come, in days; every 2 weeks unless changed.
+export const JOURNAL_FREQUENCIES = [1, 3, 7, 14] as const;
+export type JournalFrequency = (typeof JOURNAL_FREQUENCIES)[number];
+export const DEFAULT_JOURNAL_FREQUENCY: JournalFrequency = 14;
+// Nudges are planned this many days ahead (at least 2), in case the app isn't opened for a while.
+const JOURNAL_PLAN_AHEAD_DAYS = 28;
+const JOURNAL_MIN_NUDGES_AHEAD = 2;
+
+const FREQUENCY_SPANS: Record<JournalFrequency, { label: string; span: string }> = {
+  1: { label: 'Every day', span: 'a day' },
+  3: { label: 'Every 3 days', span: '3 days' },
+  7: { label: 'Every week', span: 'a week' },
+  14: { label: 'Every 2 weeks', span: '2 weeks' },
+};
+
+export function journalFrequencyLabel(days: JournalFrequency): string {
+  return FREQUENCY_SPANS[days].label;
+}
+
+// The Settings note under the journal switch.
+export function journalFrequencyNote(days: JournalFrequency): string {
+  return days === 1 ? 'Every day you haven’t written yet' : `If you haven’t written for ${FREQUENCY_SPANS[days].span}`;
+}
 
 export interface ReminderPrefs {
   enabled: Record<ReminderKind, boolean>;
   journalTime: ReminderTime;
-  journalSince?: string; // ISO date the journal nudge was switched on
+  journalEvery: JournalFrequency; // days
+  journalSince?: string; // ISO date the journal nudge was switched on, or its frequency changed
 }
+
+export const DEFAULT_REMINDER_PREFS: ReminderPrefs = {
+  enabled: { stormComing: false, stormLate: false, stormStillLogged: false, journal: false },
+  journalTime: DEFAULT_JOURNAL_TIME,
+  journalEvery: DEFAULT_JOURNAL_FREQUENCY,
+};
 
 export interface ReminderInput {
   settings: CycleSettings;
@@ -67,7 +118,7 @@ export const REMINDER_COPY = {
   },
   stormLate: { title: 'Your storm is running late', body: 'Has it arrived? Tap to update your sky.' },
   stormStillLogged: (days: number): ReminderText => ({
-    title: 'Has your storm passed?',
+    title: 'Has your storm stopped?',
     body: `Your storm has been going for ${days} days. Tap to update your sky.`,
   }),
   // Picked by the season of the nudge's day, to meet the mood it usually brings.
@@ -142,15 +193,21 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
     );
   }
 
+  // A nudge comes once `every` days have gone by without a page: `every` days after the last
+  // page, and on the `every`-th day counted from the day the nudge was set (tonight, when daily).
+  const every = prefs.journalEvery;
   const lastPage = journalDates.filter((d) => d <= todayISO).sort().at(-1);
-  const since = [lastPage, prefs.journalSince].filter((d): d is string => !!d).sort().at(-1) ?? todayISO;
-  // The first nudge still ahead, then the next one, every JOURNAL_NUDGE_EVERY_DAYS from `since`.
-  let nudge = addDays(since, JOURNAL_NUDGE_EVERY_DAYS);
-  while (nudge < todayISO) nudge = addDays(nudge, JOURNAL_NUDGE_EVERY_DAYS);
-  for (let i = 0; i < JOURNAL_NUDGES_AHEAD; i++) {
+  const firstNudges = [
+    lastPage && addDays(lastPage, every),
+    prefs.journalSince && addDays(prefs.journalSince, every - 1),
+  ].filter((d): d is string => !!d);
+  let nudge = firstNudges.sort().at(-1) ?? addDays(todayISO, every - 1);
+  while (nudge < todayISO) nudge = addDays(nudge, every);
+  const planUntil = addDays(todayISO, JOURNAL_PLAN_AHEAD_DAYS);
+  for (let i = 0; i < JOURNAL_MIN_NUDGES_AHEAD || nudge <= planUntil; i++) {
     const phase = getStatusPhase(getDayStatus(settings, currentCycle, history, nudge, todayISO).status);
     add('journal', nudge, prefs.journalTime, getJournalReminderText(phase, nudge));
-    nudge = addDays(nudge, JOURNAL_NUDGE_EVERY_DAYS);
+    nudge = addDays(nudge, every);
   }
 
   return reminders.sort((a, b) => (a.date + pad(a.time)).localeCompare(b.date + pad(b.time)));

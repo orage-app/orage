@@ -1,0 +1,16 @@
+// Web has no local notifications: Settings hides the Reminders section.
+export const REMINDER_CHANNEL_ID = 'reminders';
+
+export type NotificationPermission = 'granted' | 'denied' | 'blocked';
+
+export const notificationsSupported = false;
+
+export async function getNotificationPermission(): Promise<NotificationPermission> {
+  return 'blocked';
+}
+
+export async function requestNotificationPermission(): Promise<NotificationPermission> {
+  return 'blocked';
+}
+
+export async function openNotificationSettings(): Promise<void> {}

@@ -35,6 +35,13 @@
           "resizeMode": "contain",
           "backgroundColor": "#ddeef8"
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#5f958d"
+        }
       ]
     ]
   }

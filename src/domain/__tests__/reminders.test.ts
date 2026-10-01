@@ -3,7 +3,12 @@ import { CLINICAL_WORDS } from '../clinicalWords';
 import { ForecastPhase } from '../forecast';
 import {
   DEFAULT_JOURNAL_TIME,
+  DEFAULT_REMINDER_PREFS,
   getJournalReminderText,
+  isJournalTimeAtBound,
+  journalFrequencyLabel,
+  journalFrequencyNote,
+  shiftJournalTime,
   planReminders,
   REMINDER_COPY,
   ReminderInput,
@@ -15,6 +20,7 @@ const fallback: CycleSettings = { averageCycleLength: 28, averagePeriodLength: 5
 const allOn: ReminderPrefs = {
   enabled: { stormComing: true, stormLate: true, stormStillLogged: true, journal: true },
   journalTime: DEFAULT_JOURNAL_TIME,
+  journalEvery: 14,
 };
 const stormOver: CurrentCycle = { periodStartDate: '2026-03-01', periodEndDate: '2026-03-05' };
 const stormUnderWay: CurrentCycle = { periodStartDate: '2026-03-01' };
@@ -70,7 +76,7 @@ describe('planReminders — storm reminders', () => {
         kind: 'stormStillLogged',
         date: '2026-03-08',
         time: { hour: 9, minute: 0 },
-        title: 'Has your storm passed?',
+        title: 'Has your storm stopped?',
         body: 'Your storm has been going for 8 days. Tap to update your sky.',
       },
     ]);
@@ -114,13 +120,37 @@ describe('planReminders — journal nudge', () => {
     expect(nudges[0].time).toEqual({ hour: 20, minute: 30 });
   });
 
-  it('counts from the day the nudge was switched on when that is later than the last page', () => {
+  it('counts from the day the nudge was set when that is later than the last page', () => {
+    // Set on Mar 8: the 14th day counting Mar 8 is Mar 21.
     const nudges = ofKind('journal', { journalDates: ['2026-03-01'], prefs: { ...allOn, journalSince: '2026-03-08' } });
-    expect(nudges.map((n) => n.date)).toEqual(['2026-03-22', '2026-04-05']);
+    expect(nudges.map((n) => n.date)).toEqual(['2026-03-21', '2026-04-04']);
   });
 
   it('counts from today with no page and no start day', () => {
-    expect(ofKind('journal', {}).map((n) => n.date)).toEqual(['2026-03-24', '2026-04-07']);
+    expect(ofKind('journal', {}).map((n) => n.date)).toEqual(['2026-03-23', '2026-04-06']);
+  });
+
+  it('daily: comes tonight when set today, then every evening for 4 weeks', () => {
+    const nudges = ofKind('journal', { prefs: { ...allOn, journalEvery: 1, journalSince: '2026-03-10' } });
+    expect(nudges[0].date).toBe('2026-03-10');
+    expect(nudges.at(-1)?.date).toBe('2026-04-07');
+    expect(nudges).toHaveLength(29);
+  });
+
+  it('daily: skips today once today’s page is written', () => {
+    const nudges = ofKind('journal', {
+      journalDates: ['2026-03-10'],
+      prefs: { ...allOn, journalEvery: 1, journalSince: '2026-03-01' },
+    });
+    expect(nudges[0].date).toBe('2026-03-11');
+  });
+
+  it('every 3 days: 3 days after the last page, then every 3 days', () => {
+    const nudges = ofKind('journal', {
+      journalDates: ['2026-03-09'],
+      prefs: { ...allOn, journalEvery: 3, journalSince: '2026-03-01' },
+    });
+    expect(nudges.slice(0, 3).map((n) => n.date)).toEqual(['2026-03-12', '2026-03-15', '2026-03-18']);
   });
 
   it('keeps the 14-day rhythm after a long silence', () => {
@@ -140,8 +170,8 @@ describe('planReminders — journal messages by season', () => {
   });
 
   it('uses the winter messages on a storm day', () => {
-    // Journal switched on Feb 15: the first nudge lands on Mar 1, the storm's first day.
-    const [nudge] = ofKind('journal', { todayISO: '2026-02-20', prefs: { ...allOn, journalSince: '2026-02-15' } });
+    // Journal set on Feb 16: the first nudge lands on Mar 1, the storm's first day.
+    const [nudge] = ofKind('journal', { todayISO: '2026-02-20', prefs: { ...allOn, journalSince: '2026-02-16' } });
     expect(nudge.date).toBe('2026-03-01');
     expect(texts('menstrual')).toContain(nudge.title);
   });
@@ -185,6 +215,35 @@ describe('planReminders — switches and order', () => {
       '2026-03-31 stormLate',
       '2026-04-07 journal',
     ]);
+  });
+});
+
+describe('journal time', () => {
+  it('moves in half hours', () => {
+    expect(shiftJournalTime({ hour: 21, minute: 0 }, 1)).toEqual({ hour: 21, minute: 30 });
+    expect(shiftJournalTime({ hour: 21, minute: 0 }, -3)).toEqual({ hour: 19, minute: 30 });
+  });
+
+  it('stays between 6:00 and 23:30', () => {
+    expect(shiftJournalTime({ hour: 23, minute: 30 }, 1)).toEqual({ hour: 23, minute: 30 });
+    expect(shiftJournalTime({ hour: 6, minute: 0 }, -1)).toEqual({ hour: 6, minute: 0 });
+    expect(isJournalTimeAtBound({ hour: 23, minute: 30 }, 'latest')).toBe(true);
+    expect(isJournalTimeAtBound({ hour: 6, minute: 0 }, 'earliest')).toBe(true);
+    expect(isJournalTimeAtBound(DEFAULT_JOURNAL_TIME, 'latest')).toBe(false);
+  });
+
+  it('starts with every reminder off and the journal at 21:00, every 2 weeks', () => {
+    expect(Object.values(DEFAULT_REMINDER_PREFS.enabled).every((on) => !on)).toBe(true);
+    expect(DEFAULT_REMINDER_PREFS.journalTime).toEqual({ hour: 21, minute: 0 });
+    expect(DEFAULT_REMINDER_PREFS.journalEvery).toBe(14);
+  });
+
+  it('names each frequency and its note', () => {
+    expect(journalFrequencyLabel(1)).toBe('Every day');
+    expect(journalFrequencyLabel(14)).toBe('Every 2 weeks');
+    expect(journalFrequencyNote(1)).toBe('Every day you haven’t written yet');
+    expect(journalFrequencyNote(7)).toBe('If you haven’t written for a week');
+    expect(journalFrequencyNote(14)).toBe('If you haven’t written for 2 weeks');
   });
 });
 

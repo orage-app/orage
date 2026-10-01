@@ -37,10 +37,11 @@ interface RowProps {
   chevron?: boolean; // defaults to true when the row is tappable
   onPress?: () => void;
   accessibilityLabel?: string;
+  right?: ReactNode; // a control at the end of the row (a Toggle), instead of the value
 }
 
-// A 52pt card row: [icon] label (+ note) … value ›
-export function Row({ label, value, note, icon, valueColor, labelColor, chevron, onPress, accessibilityLabel }: RowProps) {
+// A 52pt card row: [icon] label (+ note) … value › (or … [control])
+export function Row({ label, value, note, icon, valueColor, labelColor, chevron, onPress, accessibilityLabel, right }: RowProps) {
   const showChevron = chevron ?? !!onPress;
   const content = (
     <>
@@ -50,6 +51,7 @@ export function Row({ label, value, note, icon, valueColor, labelColor, chevron,
         {note && <Text style={typography.label}>{note}</Text>}
       </View>
       {value && <Text style={[typography.body, { color: valueColor ?? colors.textSecondary }]}>{value}</Text>}
+      {right}
       {showChevron && <Icon name="chevron-right" size={sizes.iconSm} color={colors.textTertiary} />}
     </>
   );
