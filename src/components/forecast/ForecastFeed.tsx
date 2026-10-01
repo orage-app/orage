@@ -10,10 +10,10 @@ import { ForecastViewProps, useForecastRange } from './forecastView';
 import { groupDatesLabel, journalLink } from './labels';
 import { isHighlightSeason } from './seasonTint';
 
-// Days added each time the list reaches one of its ends.
-const CHUNK_DAYS = 28;
-// The list opens on the next few weeks and grows as it's scrolled, up to the last forecast month.
-const FIRST_DAYS_AHEAD = 41;
+// Days added each time the list reaches one of its ends: small batches keep each load short.
+const CHUNK_DAYS = 14;
+// The list opens on the next four weeks and grows as it's scrolled, up to the last forecast month.
+const FIRST_DAYS_AHEAD = 27;
 
 interface Section {
   key: string;

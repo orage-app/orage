@@ -2,8 +2,10 @@ import { CurrentCycle, CycleRecord, CycleSettings } from '../types';
 import {
   getCurrentCycleSummary,
   getDayStatus,
+  getForecastDayInfo,
   getForecastRange,
   getMonthForecast,
+  groupForecastDays,
   getPassedCycles,
   getStatusPhase,
 } from '../forecast';
@@ -229,5 +231,21 @@ describe('getCurrentCycleSummary', () => {
       stormDays: 5,
       cycleDay: 10,
     });
+  });
+});
+
+describe('groupForecastDays', () => {
+  it('groups days worked out one by one the same way as the whole range', () => {
+    const history: CycleRecord[] = [{ periodStartDate: '2026-01-04', periodEndDate: '2026-01-08' }];
+    const currentCycle: CurrentCycle = { periodStartDate: '2026-02-02', periodEndDate: '2026-02-06' };
+    const today = '2026-02-20';
+    const days = [];
+    for (let i = 0; i < 120; i++) {
+      const date = new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
+      days.push(getForecastDayInfo(fallback, currentCycle, history, date, today, ['2026-02-15']));
+    }
+    expect(groupForecastDays(days)).toEqual(
+      getForecastRange(fallback, currentCycle, history, '2026-01-01', '2026-04-30', today, ['2026-02-15'])
+    );
   });
 });

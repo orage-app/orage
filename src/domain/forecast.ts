@@ -144,9 +144,63 @@ export interface PhaseGroup {
   days: ForecastDay[];
 }
 
-// One group per run of consecutive days sharing a phase within the same cycle, from fromISO to
-// toISO (both included). A group cut by either end only holds the days inside the range.
-// Days in lightRainDays read "Light rain" (storm days excepted).
+// One forecast day, with what grouping needs: which cycle it belongs to and whether that cycle
+// is estimated. Days in lightRainDays read "Light rain" (storm days excepted).
+export interface ForecastDayInfo {
+  day: ForecastDay;
+  cycleStartDate: string;
+  isEstimated: boolean;
+}
+
+export function getForecastDayInfo(
+  settings: CycleSettings,
+  currentCycle: CurrentCycle,
+  history: CycleRecord[],
+  date: string,
+  todayISO: string = getTodayISO(),
+  lightRainDays: string[] = []
+): ForecastDayInfo {
+  const dayStatus = getDayStatus(settings, currentCycle, history, date, todayISO);
+  return {
+    day: {
+      date,
+      phase: getStatusPhase(dayStatus.status),
+      cycleDay: dayStatus.cycleDay,
+      weather: getDayWeather(dayStatus.status, date, lightRainDays.includes(date)),
+      isToday: date === todayISO,
+    },
+    cycleStartDate: dayStatus.cycleStartDate,
+    isEstimated: dayStatus.isEstimated,
+  };
+}
+
+// One group per run of consecutive days sharing a phase within the same cycle. Days must be
+// consecutive and in order.
+export function groupForecastDays(days: ForecastDayInfo[]): PhaseGroup[] {
+  const groups: PhaseGroup[] = [];
+  let lastCycleStart: string | null = null;
+
+  for (const { day, cycleStartDate, isEstimated } of days) {
+    const current = groups[groups.length - 1];
+    if (current && current.phase === day.phase && lastCycleStart === cycleStartDate) {
+      current.days.push(day);
+      current.cycleDayRange[1] = day.cycleDay;
+    } else {
+      groups.push({
+        phase: day.phase,
+        cycleDayRange: [day.cycleDay, day.cycleDay],
+        isEstimated,
+        days: [day],
+      });
+    }
+    lastCycleStart = cycleStartDate;
+  }
+
+  return groups;
+}
+
+// The groups from fromISO to toISO (both included). A group cut by either end only holds the
+// days inside the range.
 export function getForecastRange(
   settings: CycleSettings,
   currentCycle: CurrentCycle,
@@ -156,39 +210,11 @@ export function getForecastRange(
   todayISO: string = getTodayISO(),
   lightRainDays: string[] = []
 ): PhaseGroup[] {
-  const groups: PhaseGroup[] = [];
-  let lastCycleStart: string | null = null;
-  const dayCount = daysBetween(fromISO, toISO) + 1;
-
-  for (let i = 0; i < dayCount; i++) {
-    const date = addDays(fromISO, i);
-    const dayStatus = getDayStatus(settings, currentCycle, history, date, todayISO);
-
-    const phase = getStatusPhase(dayStatus.status);
-    const day: ForecastDay = {
-      date,
-      phase,
-      cycleDay: dayStatus.cycleDay,
-      weather: getDayWeather(dayStatus.status, date, lightRainDays.includes(date)),
-      isToday: date === todayISO,
-    };
-
-    const current = groups[groups.length - 1];
-    if (current && current.phase === phase && lastCycleStart === dayStatus.cycleStartDate) {
-      current.days.push(day);
-      current.cycleDayRange[1] = dayStatus.cycleDay;
-    } else {
-      groups.push({
-        phase,
-        cycleDayRange: [dayStatus.cycleDay, dayStatus.cycleDay],
-        isEstimated: dayStatus.isEstimated,
-        days: [day],
-      });
-    }
-    lastCycleStart = dayStatus.cycleStartDate;
+  const days: ForecastDayInfo[] = [];
+  for (let date = fromISO; date <= toISO; date = addDays(date, 1)) {
+    days.push(getForecastDayInfo(settings, currentCycle, history, date, todayISO, lightRainDays));
   }
-
-  return groups;
+  return groupForecastDays(days);
 }
 
 // The groups of one calendar month (month is 1-12).

@@ -1,6 +1,6 @@
 import { Ref, useMemo } from 'react';
-import { MonthKey } from '../../domain/dateMath';
-import { getForecastRange, PhaseGroup } from '../../domain/forecast';
+import { addDays, MonthKey } from '../../domain/dateMath';
+import { ForecastDayInfo, getForecastDayInfo, groupForecastDays, PhaseGroup } from '../../domain/forecast';
 import { CurrentCycle, CycleRecord, CycleSettings, DayLog } from '../../domain/types';
 
 // What both Forecast views (list and calendar) take and expose, so the screen swaps one for the
@@ -23,14 +23,27 @@ export interface ForecastViewHandle {
   goToToday: () => void;
 }
 
-// The phase groups from fromISO to toISO, both included.
+// The phase groups from fromISO to toISO, both included. Days already worked out are kept until
+// the cycle, light rain or today changes, so a growing range (the list) only computes its new days.
 export function useForecastRange(
   { settings, currentCycle, history, todayISO, lightRainDays }: ForecastViewProps,
   fromISO: string,
   toISO: string
 ): PhaseGroup[] {
-  return useMemo(
-    () => getForecastRange(settings, currentCycle, history, fromISO, toISO, todayISO, lightRainDays),
-    [settings, currentCycle, history, fromISO, toISO, todayISO, lightRainDays]
+  const known = useMemo(
+    () => new Map<string, ForecastDayInfo>(),
+    [settings, currentCycle, history, todayISO, lightRainDays]
   );
+  return useMemo(() => {
+    const days: ForecastDayInfo[] = [];
+    for (let date = fromISO; date <= toISO; date = addDays(date, 1)) {
+      let day = known.get(date);
+      if (!day) {
+        day = getForecastDayInfo(settings, currentCycle, history, date, todayISO, lightRainDays);
+        known.set(date, day);
+      }
+      days.push(day);
+    }
+    return groupForecastDays(days);
+  }, [known, fromISO, toISO, settings, currentCycle, history, todayISO, lightRainDays]);
 }
