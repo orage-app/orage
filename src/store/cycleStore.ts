@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { CycleLog, endStorm, reopenStorm, repairCycleLog, startStorm, StormResult } from '../domain/stormLog';
+import { addStorm, CycleLog, deleteStorm, editStorm, repairCycleLog, StormResult } from '../domain/stormLog';
 import { CurrentCycle, CycleRecord, CycleSettings } from '../domain/types';
 import { getJSON, removeKey, setJSON } from './storage';
 
@@ -14,9 +14,10 @@ interface CycleStore {
   completeOnboarding: (settings: CycleSettings, currentCycle: CurrentCycle) => void;
   setSettings: (settings: CycleSettings) => void;
   // Storm log changes follow the rules in domain/stormLog; each returns false if it was refused.
-  confirmPeriodStarted: (date: string, todayISO: string) => boolean;
-  confirmPeriodStopped: (date: string, todayISO: string) => boolean;
-  reopenStorm: () => boolean; // "It wasn't over"
+  // Storms are addressed by their place in the log, oldest first (the current cycle's is last).
+  addStorm: (storm: CycleRecord, todayISO: string) => boolean;
+  editStorm: (index: number, storm: CycleRecord, todayISO: string) => boolean;
+  deleteStorm: (index: number) => boolean;
   setCurrentPeriodStart: (date: string) => void; // correct the current storm's start (Settings)
   clearAll: () => void;
 }
@@ -65,9 +66,9 @@ export const useCycleStore = create<CycleStore>((set, get) => {
       set({ settings });
     },
 
-    confirmPeriodStarted: (date, todayISO) => applyStormChange((log) => startStorm(log, date, todayISO)),
-    confirmPeriodStopped: (date, todayISO) => applyStormChange((log) => endStorm(log, date, todayISO)),
-    reopenStorm: () => applyStormChange(reopenStorm),
+    addStorm: (storm, todayISO) => applyStormChange((log) => addStorm(log, storm, todayISO)),
+    editStorm: (index, storm, todayISO) => applyStormChange((log) => editStorm(log, index, storm, todayISO)),
+    deleteStorm: (index) => applyStormChange((log) => deleteStorm(log, index)),
 
     setCurrentPeriodStart: (date) => {
       const { currentCycle } = get();

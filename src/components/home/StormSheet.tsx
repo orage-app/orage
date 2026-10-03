@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { daysBetween, formatFullMonthDay } from '../../domain/dateMath';
-import { getNewStormBounds, getStormEndBounds, isSoonAfterStorm } from '../../domain/stormLog';
+import { addDays } from '../../domain/dateMath';
+import { DateBounds } from '../../domain/settings';
+import { getEndBounds } from '../../domain/stormLog';
 import { CurrentCycle } from '../../domain/types';
 import { useCycleStore } from '../../store/cycleStore';
 import { useLogStore } from '../../store/logStore';
@@ -15,10 +16,6 @@ interface StormSheetProps {
   onClose: () => void;
 }
 
-function pluralDays(count: number): string {
-  return count === 1 ? '1 day' : `${count} days`;
-}
-
 interface Choice {
   key: string;
   icon: 'cloud-drizzle' | 'cloud-lightning';
@@ -30,17 +27,15 @@ interface Choice {
 // Content of Home's "Update" sheet. It first asks what's going on: light rain (marks today, the
 // cycle stays as it is; hidden during a storm) or the storm starting / stopping. The storm choice
 // then asks the day: while a storm is under way when it stopped, otherwise when a new one started.
-// A start soon after the last storm asks whether it's the same storm ("It wasn't over") or a new
-// cycle. Only days the storm rules allow can be picked.
+// Only days the storm rules allow can be picked. (Replaced by one start / end screen next.)
 export default function StormSheet({ currentCycle, todayISO, onClose }: StormSheetProps) {
-  const confirmPeriodStarted = useCycleStore((s) => s.confirmPeriodStarted);
-  const confirmPeriodStopped = useCycleStore((s) => s.confirmPeriodStopped);
-  const reopenStorm = useCycleStore((s) => s.reopenStorm);
+  const history = useCycleStore((s) => s.history);
+  const addStorm = useCycleStore((s) => s.addStorm);
+  const editStorm = useCycleStore((s) => s.editStorm);
   const lightRainToday = useLogStore((s) => s.lightRainDays.includes(todayISO));
   const setLightRain = useLogStore((s) => s.setLightRain);
   const [step, setStep] = useState<'choose' | 'storm'>('choose');
   const [date, setDate] = useState(todayISO);
-  const [asking, setAsking] = useState(false);
 
   const done = (applied: boolean) => {
     if (applied) haptics.success();
@@ -48,8 +43,9 @@ export default function StormSheet({ currentCycle, todayISO, onClose }: StormShe
   };
 
   const back = <Button variant="link" label="Back" onPress={() => setStep('choose')} />;
-  const lastEnd = currentCycle.periodEndDate;
-  const endBounds = getStormEndBounds(currentCycle, todayISO);
+  const { periodStartDate, periodEndDate: lastEnd } = currentCycle;
+  const current = history.length; // the current cycle's storm is the latest
+  const endBounds = lastEnd ? null : getEndBounds({ currentCycle, history }, current, periodStartDate, todayISO);
 
   if (step === 'choose') {
     const choices: Choice[] = [];
@@ -96,39 +92,27 @@ export default function StormSheet({ currentCycle, todayISO, onClose }: StormShe
       <>
         <Heading title="Has the storm passed?" hint="Pick the day it stopped, so the forecast learns how long your storms last." />
         <StormDayPicker bounds={endBounds} todayISO={todayISO} value={date} onChange={setDate} />
-        <Button label="It stopped" onPress={() => done(confirmPeriodStopped(date, todayISO))} />
+        <Button
+          label="It stopped"
+          onPress={() => done(editStorm(current, { periodStartDate, periodEndDate: date }, todayISO))}
+        />
         {back}
       </>
     );
   }
 
-  const reopen = <Button variant={asking ? 'secondary' : 'primary'} label="It wasn't over" onPress={() => done(reopenStorm())} />;
-
   // Marked over today: no day fits a new storm yet, so the only change is taking that back.
-  const startBounds = getNewStormBounds(currentCycle, todayISO);
-  if (!startBounds || !lastEnd) {
+  const firstFree = addDays(lastEnd!, 1);
+  const startBounds: DateBounds | null = firstFree > todayISO ? null : { min: firstFree, max: todayISO };
+  if (!startBounds) {
     return (
       <>
         <Heading
           title="Is the storm still going?"
           hint="It was marked as over today. If it isn't over, reopen it and it carries on where it was."
         />
-        {reopen}
+        <Button label="It wasn't over" onPress={() => done(editStorm(current, { periodStartDate }, todayISO))} />
         {back}
-      </>
-    );
-  }
-
-  if (asking) {
-    return (
-      <>
-        <Heading
-          title="Same storm, or a new cycle?"
-          hint={`The last storm ended ${formatFullMonthDay(lastEnd)}, ${pluralDays(daysBetween(lastEnd, date))} before. If it wasn't really over, reopen it. Otherwise a new cycle starts ${formatFullMonthDay(date)}.`}
-        />
-        <Button label="New cycle" onPress={() => done(confirmPeriodStarted(date, todayISO))} />
-        {reopen}
-        <Button variant="link" label="Back" onPress={() => setAsking(false)} />
       </>
     );
   }
@@ -137,12 +121,7 @@ export default function StormSheet({ currentCycle, todayISO, onClose }: StormShe
     <>
       <Heading title="Has a storm started?" hint="Pick the day it started. Your seasons and forecast will start over from that day." />
       <StormDayPicker bounds={startBounds} todayISO={todayISO} value={date} onChange={setDate} />
-      <Button
-        label="It started"
-        onPress={() =>
-          isSoonAfterStorm(currentCycle, date) ? setAsking(true) : done(confirmPeriodStarted(date, todayISO))
-        }
-      />
+      <Button label="It started" onPress={() => done(addStorm({ periodStartDate: date }, todayISO))} />
       {back}
     </>
   );

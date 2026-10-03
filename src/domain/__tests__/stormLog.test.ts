@@ -4,18 +4,18 @@ import { addDays, parseISODate } from '../dateMath';
 import { getCurrentCycleSummary, getDayStatus, getMonthForecast, getPassedCycles } from '../forecast';
 import { getDailyPhaseContent, getSeasonDay } from '../phaseContent';
 import {
+  addStorm,
+  canAddStormOn,
   CycleLog,
-  endStorm,
-  getNewStormBounds,
+  deleteStorm,
+  editStorm,
+  getEndBounds,
   getRecentDays,
-  getStormEndBounds,
-  isSoonAfterStorm,
+  getStartBounds,
+  isInBounds,
   isValidCycleLog,
-  reopenStorm,
   repairCycleLog,
   RECENT_DAY_COUNT,
-  SOON_AFTER_STORM_DAYS,
-  startStorm,
   StormResult,
 } from '../stormLog';
 import { CycleSettings } from '../types';
@@ -45,102 +45,106 @@ function renderScreens(log: CycleLog, todayISO: string, days = 60) {
   return { averages, status };
 }
 
-describe('the same-day sequence: stop, start, stop, start', () => {
-  // What the Update sheet offers after each step, applied in order, all on the same day.
-  const initial: CycleLog = { currentCycle: { periodStartDate: today }, history: [] };
+// Three storms: two past ones and the current one, ended.
+const three: CycleLog = {
+  history: [
+    { periodStartDate: '2026-07-01', periodEndDate: '2026-07-05' },
+    { periodStartDate: '2026-07-30', periodEndDate: '2026-08-03' },
+  ],
+  currentCycle: { periodStartDate: '2026-08-28', periodEndDate: '2026-09-01' },
+};
 
-  it('never adds a cycle: "It started" the day it stopped becomes "It wasn\'t over"', () => {
-    let log = applied(endStorm(initial, today, today));
-    expect(getNewStormBounds(log.currentCycle, today)).toBeNull(); // no day fits a new storm
-    expect(startStorm(log, today, today).ok).toBe(false);
-
-    log = applied(reopenStorm(log));
-    log = applied(endStorm(log, today, today));
-    log = applied(reopenStorm(log));
-
-    expect(log).toEqual({ currentCycle: { periodStartDate: today }, history: [] });
-    expect(() => renderScreens(log, today)).not.toThrow();
-  });
-
-  it('also holds for a storm that started days earlier', () => {
-    const earlier: CycleLog = { currentCycle: { periodStartDate: addDays(today, -3) }, history: [] };
-    let log = applied(endStorm(earlier, today, today));
-    expect(startStorm(log, today, today).ok).toBe(false);
-    log = applied(reopenStorm(log));
-    expect(log).toEqual(earlier);
-  });
-});
-
-describe('endStorm', () => {
-  const underWay: CycleLog = { currentCycle: { periodStartDate: '2026-09-20' }, history: [] };
-
-  it.each([
-    ['the start day', '2026-09-20', true],
-    ['a day in between', '2026-09-24', true],
-    ['today', today, true],
-    ['the day before the start', '2026-09-19', false],
-    ['tomorrow', '2026-09-28', false],
-  ])('on %s: allowed %s', (_, date, allowed) => {
-    expect(endStorm(underWay, date, today).ok).toBe(allowed);
-  });
-
-  it('refuses a second stop once the storm has ended', () => {
-    const ended = applied(endStorm(underWay, '2026-09-24', today));
-    expect(getStormEndBounds(ended.currentCycle, today)).toBeNull();
-    expect(endStorm(ended, '2026-09-25', today).ok).toBe(false);
-  });
-});
-
-describe('startStorm', () => {
-  const ended: CycleLog = { currentCycle: { periodStartDate: '2026-08-01', periodEndDate: '2026-08-05' }, history: [] };
-
-  it.each([
-    ['the day after it ended', '2026-08-06', true],
-    ['today', today, true],
-    ['the day it ended', '2026-08-05', false],
-    ['inside the storm', '2026-08-03', false],
-    ['tomorrow', '2026-09-28', false],
-  ])('on %s: allowed %s', (_, date, allowed) => {
-    expect(startStorm(ended, date, today).ok).toBe(allowed);
-  });
-
-  it('moves the current cycle into history and starts a new one', () => {
-    expect(applied(startStorm(ended, '2026-08-29', today))).toEqual({
-      history: [{ periodStartDate: '2026-08-01', periodEndDate: '2026-08-05' }],
-      currentCycle: { periodStartDate: '2026-08-29' },
+describe('addStorm', () => {
+  it('starts a new cycle after the last storm', () => {
+    expect(applied(addStorm(three, { periodStartDate: '2026-09-25' }, today))).toEqual({
+      history: [...three.history, three.currentCycle],
+      currentCycle: { periodStartDate: '2026-09-25' },
     });
   });
 
-  it('refuses while a storm is under way (it has to stop first)', () => {
-    const underWay: CycleLog = { currentCycle: { periodStartDate: '2026-09-20' }, history: [] };
-    expect(getNewStormBounds(underWay.currentCycle, today)).toBeNull();
-    expect(startStorm(underWay, today, today).ok).toBe(false);
+  it('fits a forgotten storm between two older ones', () => {
+    const log = applied(addStorm(three, { periodStartDate: '2026-07-15', periodEndDate: '2026-07-18' }, today));
+    expect(log.history.map((storm) => storm.periodStartDate)).toEqual(['2026-07-01', '2026-07-15', '2026-07-30']);
+    expect(log.currentCycle).toEqual(three.currentCycle);
+  });
+
+  it('can go before the oldest storm', () => {
+    const log = applied(addStorm(three, { periodStartDate: '2026-06-02', periodEndDate: '2026-06-06' }, today));
+    expect(log.history[0]).toEqual({ periodStartDate: '2026-06-02', periodEndDate: '2026-06-06' });
+  });
+
+  it.each([
+    ['inside a storm', '2026-07-03', false],
+    ['on a storm\'s last day', '2026-08-03', false],
+    ['the day after a storm', '2026-08-04', true],
+    ['today', today, true],
+    ['tomorrow', '2026-09-28', false],
+  ])('starting %s: allowed %s', (_, date, allowed) => {
+    expect(canAddStormOn(three, date, today)).toBe(allowed);
+    expect(addStorm(three, { periodStartDate: date }, today).ok).toBe(allowed);
+  });
+
+  it('refuses an end that runs into the next storm', () => {
+    expect(getEndBounds(three, null, '2026-07-20', today)).toEqual({ min: '2026-07-20', max: '2026-07-29' });
+    expect(addStorm(three, { periodStartDate: '2026-07-20', periodEndDate: '2026-07-30' }, today).ok).toBe(false);
+  });
+
+  it('lets a new storm start after one never marked over, which keeps no end', () => {
+    const open: CycleLog = { history: [], currentCycle: { periodStartDate: '2026-08-28' } };
+    expect(canAddStormOn(open, '2026-08-29', today)).toBe(true);
+    expect(applied(addStorm(open, { periodStartDate: '2026-09-25' }, today))).toEqual({
+      history: [{ periodStartDate: '2026-08-28' }],
+      currentCycle: { periodStartDate: '2026-09-25' },
+    });
   });
 
   it('allows a short cycle: there is no minimum length', () => {
-    const log = applied(startStorm(ended, '2026-08-09', today));
-    expect(getCycleLengths(log.history, log.currentCycle.periodStartDate)).toEqual([8]);
+    const log = applied(addStorm(three, { periodStartDate: '2026-09-05' }, today));
+    expect(getCycleLengths(log.history, log.currentCycle.periodStartDate)).toEqual([29, 29, 8]);
   });
 });
 
-describe('isSoonAfterStorm', () => {
-  const cycle = { periodStartDate: '2026-08-01', periodEndDate: '2026-08-05' };
+describe('editStorm', () => {
+  it('ends the storm under way, and reopens it', () => {
+    const underWay: CycleLog = { history: [], currentCycle: { periodStartDate: '2026-09-20' } };
+    const ended = applied(editStorm(underWay, 0, { periodStartDate: '2026-09-20', periodEndDate: '2026-09-24' }, today));
+    expect(ended.currentCycle.periodEndDate).toBe('2026-09-24');
+    expect(applied(editStorm(ended, 0, { periodStartDate: '2026-09-20' }, today))).toEqual(underWay);
+  });
 
-  it(`asks "same storm or new cycle" for a start within ${SOON_AFTER_STORM_DAYS} days of the end`, () => {
-    expect(isSoonAfterStorm(cycle, '2026-08-06')).toBe(true);
-    expect(isSoonAfterStorm(cycle, addDays('2026-08-05', SOON_AFTER_STORM_DAYS - 1))).toBe(true);
-    expect(isSoonAfterStorm(cycle, addDays('2026-08-05', SOON_AFTER_STORM_DAYS))).toBe(false);
+  it('moves a past storm between its neighbours', () => {
+    expect(getStartBounds(three, 1, today)).toEqual({ min: '2026-07-06', max: '2026-08-27' });
+    const log = applied(editStorm(three, 1, { periodStartDate: '2026-07-27', periodEndDate: '2026-07-31' }, today));
+    expect(log.history[1]).toEqual({ periodStartDate: '2026-07-27', periodEndDate: '2026-07-31' });
+  });
+
+  it('gives the oldest storm no earlier limit, and the latest one today', () => {
+    expect(getStartBounds(three, 0, today)).toEqual({ min: undefined, max: '2026-07-29' });
+    expect(getStartBounds(three, 2, today)).toEqual({ min: '2026-08-04', max: today });
+    expect(getEndBounds(three, 2, '2026-08-28', today)).toEqual({ min: '2026-08-28', max: today });
+  });
+
+  it('refuses an overlap, an end before the start, and a day after today', () => {
+    expect(editStorm(three, 1, { periodStartDate: '2026-07-04', periodEndDate: '2026-07-08' }, today).ok).toBe(false);
+    expect(editStorm(three, 1, { periodStartDate: '2026-07-30', periodEndDate: '2026-07-29' }, today).ok).toBe(false);
+    expect(editStorm(three, 2, { periodStartDate: '2026-08-28', periodEndDate: '2026-09-28' }, today).ok).toBe(false);
+    expect(editStorm(three, 3, { periodStartDate: '2026-09-20' }, today).ok).toBe(false);
   });
 });
 
-describe('reopenStorm', () => {
-  it('clears the end and keeps the start', () => {
-    const log: CycleLog = { currentCycle: { periodStartDate: '2026-09-20', periodEndDate: '2026-09-24' }, history: [] };
-    expect(applied(reopenStorm(log)).currentCycle).toEqual({ periodStartDate: '2026-09-20' });
+describe('deleteStorm', () => {
+  it('merges a past storm\'s cycle into the one before', () => {
+    const log = applied(deleteStorm(three, 1));
+    expect(log).toEqual({ history: [three.history[0]], currentCycle: three.currentCycle });
+    expect(getCycleLengths(log.history, log.currentCycle.periodStartDate)).toEqual([58]);
   });
 
-  it('refuses while the storm is still under way', () => {
-    expect(reopenStorm({ currentCycle: { periodStartDate: '2026-09-20' }, history: [] }).ok).toBe(false);
+  it('makes the storm before the current one when the latest is deleted', () => {
+    expect(applied(deleteStorm(three, 2))).toEqual({ history: [three.history[0]], currentCycle: three.history[1] });
+  });
+
+  it('keeps the only storm (it can be moved, not deleted)', () => {
+    expect(deleteStorm({ history: [], currentCycle: { periodStartDate: today } }, 0).ok).toBe(false);
   });
 });
 
@@ -202,7 +206,7 @@ describe('repairCycleLog', () => {
   });
 });
 
-describe('random tap sequences', () => {
+describe('random storm changes', () => {
   // Small seeded generator so a failure can be replayed.
   function random(seed: number) {
     return () => {
@@ -213,6 +217,8 @@ describe('random tap sequences', () => {
     };
   }
 
+  // Any storm, any dates near today: whatever the bounds offer must be accepted, and any change
+  // the rules accept must leave a valid log the screens can draw.
   it.each(Array.from({ length: 300 }, (_, i) => i + 1))('seed %i keeps the log valid and the screens working', (seed) => {
     const next = random(seed);
     const pick = <T,>(items: T[]) => items[Math.floor(next() * items.length)];
@@ -221,16 +227,33 @@ describe('random tap sequences', () => {
     let log: CycleLog = { currentCycle: { periodStartDate: day }, history: [] };
 
     for (let step = 0; step < 60; step++) {
-      day = addDays(day, pick([0, 0, 0, 1, 2, 5, 12, 25])); // same-day taps are common on purpose
-      // Any date, valid or not, near today: the rules must refuse the wrong ones.
-      const date = addDays(day, -pick([-1, 0, 0, 1, 2, 3, 6, 10, 30]));
-      const action = pick(['start', 'stop', 'reopen'] as const);
+      day = addDays(day, pick([0, 0, 0, 1, 2, 5, 12, 25])); // same-day changes are common on purpose
+      const start = addDays(day, -pick([-1, 0, 0, 1, 2, 3, 6, 10, 30, 60]));
+      const end = pick([undefined, start, addDays(start, pick([-1, 1, 3, 5, 9]))]);
+      const storm = end === undefined ? { periodStartDate: start } : { periodStartDate: start, periodEndDate: end };
+      const count = log.history.length + 1;
+      const index = Math.floor(next() * count);
+      const action = pick(['add', 'add', 'edit', 'edit', 'delete'] as const);
+
+      const fits =
+        action === 'add'
+          ? canAddStormOn(log, start, day) && (end === undefined || isInBounds(end, getEndBounds(log, null, start, day)))
+          : action === 'edit'
+            ? isInBounds(start, getStartBounds(log, index, day)) &&
+              (end === undefined || isInBounds(end, getEndBounds(log, index, start, day)))
+            : count > 1;
 
       const before = log;
       const result =
-        action === 'start' ? startStorm(log, date, day) : action === 'stop' ? endStorm(log, date, day) : reopenStorm(log);
+        action === 'add'
+          ? addStorm(log, storm, day)
+          : action === 'edit'
+            ? editStorm(log, index, storm, day)
+            : deleteStorm(log, index);
+      if (fits && !result.ok) throw new Error(`seed ${seed}, step ${step}: ${action} offered but refused`);
+      if (action === 'add') expect(result.ok).toBe(fits); // adding: the bounds are exactly the rules
       if (result.ok) log = result.log;
-      else expect(log).toBe(before); // a refused tap changes nothing
+      else expect(log).toBe(before); // a refused change changes nothing
 
       if (!isValidCycleLog(log)) throw new Error(`seed ${seed}, step ${step}: invalid log ${JSON.stringify(log)}`);
       const { averages } = renderScreens(log, day, step % 10 === 9 ? 60 : 3);
