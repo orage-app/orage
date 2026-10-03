@@ -56,21 +56,17 @@ export const DEFAULT_JOURNAL_FREQUENCY: JournalFrequency = 14;
 const JOURNAL_PLAN_AHEAD_DAYS = 28;
 const JOURNAL_MIN_NUDGES_AHEAD = 2;
 
-const FREQUENCY_SPANS: Record<JournalFrequency, { label: string; span: string }> = {
-  1: { label: 'Every day', span: 'a day' },
-  3: { label: 'Every 3 days', span: '3 days' },
-  7: { label: 'Every week', span: 'a week' },
-  14: { label: 'Every 2 weeks', span: '2 weeks' },
+const FREQUENCY_LABELS: Record<JournalFrequency, string> = {
+  1: 'Every day',
+  3: 'Every 3 days',
+  7: 'Every week',
+  14: 'Every 2 weeks',
 };
 
 export function journalFrequencyLabel(days: JournalFrequency): string {
-  return FREQUENCY_SPANS[days].label;
+  return FREQUENCY_LABELS[days];
 }
 
-// The Settings note under the journal switch.
-export function journalFrequencyNote(days: JournalFrequency): string {
-  return days === 1 ? 'Every day you haven’t written yet' : `If you haven’t written for ${FREQUENCY_SPANS[days].span}`;
-}
 
 export interface ReminderPrefs {
   enabled: Record<ReminderKind, boolean>;
@@ -211,6 +207,12 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
   }
 
   return reminders.sort((a, b) => (a.date + pad(a.time)).localeCompare(b.date + pad(b.time)));
+}
+
+// When a reminder goes off, on the phone's clock.
+export function reminderMoment({ date, time }: Pick<PlannedReminder, 'date' | 'time'>): Date {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day, time.hour, time.minute);
 }
 
 function pad({ hour, minute }: ReminderTime): string {

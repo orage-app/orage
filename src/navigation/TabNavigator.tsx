@@ -6,7 +6,7 @@ import SettingsScreen from '../screens/SettingsScreen';
 import FloatingTabBar from './FloatingTabBar';
 
 export type MainTabsParamList = {
-  Home: undefined;
+  Home: { openUpdate?: number } | undefined; // openUpdate: a new value opens the Update sheet (a reminder tap)
   Forecast: undefined;
   Season: undefined;
   Settings: undefined;

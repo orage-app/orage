@@ -40,9 +40,10 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#5f958d"
+          "color": "#fbeccd"
         }
-      ]
+      ],
+      "./plugins/withDevVariant"
     ]
   }
 }

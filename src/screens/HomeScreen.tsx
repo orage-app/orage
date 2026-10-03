@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
+import { CompositeNavigationProp, RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Wordmark from '../components/brand/Wordmark';
@@ -32,6 +32,7 @@ function pluralDays(count: number): string {
 
 export default function HomeScreen() {
   const navigation = useNavigation<HomeNavigation>();
+  const openUpdate = useRoute<RouteProp<MainTabsParamList, 'Home'>>().params?.openUpdate;
   const today = useTodayStatus();
   const todayPageBlank = useLogStore((s) => (today ? !s.logsByDate[today.todayISO] : false));
   const lightRainToday = useLogStore((s) => (today ? s.lightRainDays.includes(today.todayISO) : false));
@@ -95,6 +96,7 @@ export default function HomeScreen() {
           icon={bannerIcon}
           message={bannerMessage}
           renderSheet={(close) => <StormSheet currentCycle={currentCycle} todayISO={todayISO} onClose={close} />}
+          openSignal={openUpdate}
         />
       </View>
 

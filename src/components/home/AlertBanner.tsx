@@ -1,4 +1,4 @@
-import { ReactNode, useRef } from 'react';
+import { ReactNode, useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
@@ -10,13 +10,18 @@ interface AlertBannerProps {
   message: string;
   // The "Update" sheet's content (StormSheet); close() dismisses the sheet.
   renderSheet: (close: () => void) => ReactNode;
+  openSignal?: number; // each new value opens the sheet (a storm reminder was tapped)
 }
 
 // Rounded pill under the season title: today's sky news, with "Update ›" opening a small sheet
 // asking what's going on: light rain, or a storm starting / stopping (a tap on the banner alone
 // never changes anything).
-export default function AlertBanner({ icon, message, renderSheet }: AlertBannerProps) {
+export default function AlertBanner({ icon, message, renderSheet, openSignal }: AlertBannerProps) {
   const sheetRef = useRef<BottomSheetModal>(null);
+
+  useEffect(() => {
+    if (openSignal) sheetRef.current?.present();
+  }, [openSignal]);
 
   return (
     <>

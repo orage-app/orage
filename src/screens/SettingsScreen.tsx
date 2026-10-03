@@ -25,7 +25,6 @@ import {
   isJournalTimeAtBound,
   JOURNAL_FREQUENCIES,
   journalFrequencyLabel,
-  journalFrequencyNote,
   JournalFrequency,
   ReminderKind,
   shiftJournalTime,
@@ -45,6 +44,7 @@ import {
   requestNotificationPermission,
 } from '../store/notifications';
 import { usePrefsStore } from '../store/prefsStore';
+import { getScheduledReminders, ScheduledReminder, sendTestReminders } from '../store/reminderScheduler';
 import { clearAllData, exportAllData } from '../store/userData';
 import { colors, gradients, spacing, typography } from '../theme';
 
@@ -191,6 +191,7 @@ export default function SettingsScreen() {
 
         <Text style={[typography.caption, styles.version]}>Orage v{appConfig.expo.version}</Text>
 
+        {__DEV__ && notificationsSupported && <ReminderDevTools />}
         {__DEV__ && <JournalDevTools />}
         {__DEV__ && <IconGallery />}
         {__DEV__ && <SkyGallery />}
@@ -275,7 +276,7 @@ function RemindersSection({ todayISO }: { todayISO: string }) {
             <Divider />
           </View>
         ))}
-        <Row label="Journal" note={journalFrequencyNote(journalEvery)} right={reminderToggle('journal', 'Journal')} />
+        <Row label="Journal" note="A quiet moment to write down your inner weather" right={reminderToggle('journal', 'Journal')} />
         {reminders.enabled.journal && (
           <>
             <Divider />
@@ -320,6 +321,44 @@ function RemindersSection({ todayISO }: { todayISO: string }) {
             />
           </>
         )}
+      </Card>
+    </View>
+  );
+}
+
+// Dev builds only: every reminder sent a few seconds apart, and the list of what's booked.
+function ReminderDevTools() {
+  const [scheduled, setScheduled] = useState<ScheduledReminder[] | null>(null);
+  const [sent, setSent] = useState(false);
+
+  const send = async () => {
+    await requestNotificationPermission();
+    await sendTestReminders();
+    setSent(true);
+  };
+  const toggleList = async () => setScheduled(scheduled ? null : await getScheduledReminders());
+
+  return (
+    <View style={styles.section}>
+      <SectionHeader label="Reminders (dev)" inset />
+      <Card>
+        <Row
+          label="Send test reminders"
+          note={sent ? 'Five on their way, 5 seconds apart' : 'Each reminder, 5 seconds apart'}
+          onPress={send}
+        />
+        <Divider />
+        <Row
+          label="Planned reminders"
+          value={scheduled ? `${scheduled.length}` : undefined}
+          onPress={toggleList}
+        />
+        {scheduled?.map((reminder) => (
+          <View key={reminder.id}>
+            <Divider />
+            <Row label={reminder.title} note={reminder.at ? reminder.at.toLocaleString() : 'No date'} />
+          </View>
+        ))}
       </Card>
     </View>
   );

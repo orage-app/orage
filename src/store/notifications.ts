@@ -9,7 +9,7 @@ export type NotificationPermission = 'granted' | 'denied' | 'blocked';
 export const notificationsSupported = true;
 
 // Android 13+ asks only once a channel exists, so the channel is made first.
-async function ensureChannel(): Promise<void> {
+export async function ensureChannel(): Promise<void> {
   await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
     name: 'Reminders',
     importance: Notifications.AndroidImportance.DEFAULT,

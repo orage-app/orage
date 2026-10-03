@@ -7,9 +7,9 @@ import {
   getJournalReminderText,
   isJournalTimeAtBound,
   journalFrequencyLabel,
-  journalFrequencyNote,
   shiftJournalTime,
   planReminders,
+  reminderMoment,
   REMINDER_COPY,
   ReminderInput,
   ReminderKind,
@@ -238,12 +238,18 @@ describe('journal time', () => {
     expect(DEFAULT_REMINDER_PREFS.journalEvery).toBe(14);
   });
 
-  it('names each frequency and its note', () => {
+  it('names each frequency', () => {
     expect(journalFrequencyLabel(1)).toBe('Every day');
     expect(journalFrequencyLabel(14)).toBe('Every 2 weeks');
-    expect(journalFrequencyNote(1)).toBe('Every day you haven’t written yet');
-    expect(journalFrequencyNote(7)).toBe('If you haven’t written for a week');
-    expect(journalFrequencyNote(14)).toBe('If you haven’t written for 2 weeks');
+  });
+});
+
+describe('reminderMoment', () => {
+  it('is the reminder’s day and time on the phone’s clock', () => {
+    const moment = reminderMoment({ date: '2026-03-27', time: { hour: 19, minute: 30 } });
+    expect([moment.getFullYear(), moment.getMonth(), moment.getDate(), moment.getHours(), moment.getMinutes()]).toEqual([
+      2026, 2, 27, 19, 30,
+    ]);
   });
 });
 
