@@ -180,7 +180,7 @@ describe('getMonthForecast', () => {
   });
 
   it('attaches weather to each day', () => {
-    expect(groups[0].days[0].weather).toEqual({ icon: 'cloud-lightning', label: 'Heavy storm' });
+    expect(groups[0].days[0].weather).toEqual({ icon: 'cloud-lightning', label: 'Storm' });
   });
 
   it('splits estimated cycles from recorded ones', () => {

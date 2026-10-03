@@ -141,8 +141,10 @@ export const PAINTING_WEATHER: Record<PaintingId, DayWeather> = {
 // or shorter ones; 29-33 once the storm is late). Every painting on a day fits its meaning:
 // 1-3 storm, 4-5 clearing, 6-8 rising, 9-13 bright, 14-16 full sun, 17-24 steady,
 // 25-28 storm incoming, 29-33 storm late. A painting can sit on more than one day.
+// Four files are copies of another (day-01-a, day-12, day-13-b, day-26-b): they keep their word
+// for pages saved with them, but no day offers them, so a picture never shows under two words.
 export const SKY_DAYS: Record<number, PaintingId[]> = {
-  1: ['shared-backup-storm-rain', 'day-01-a', 'day-01-b', 'day-01-c'],
+  1: ['shared-backup-storm-rain', 'day-01-b', 'day-01-c'],
   2: ['shared-backup-storm-rain', 'day-02-a', 'day-04-a'],
   3: ['shared-backup-storm-rain', 'day-03-a', 'day-05-b'],
   4: ['shared-backup-soft-rain', 'day-04-b', 'day-03-b'],
@@ -162,13 +164,13 @@ export const SKY_DAYS: Record<number, PaintingId[]> = {
   18: ['day-18-a', 'day-18-c'],
   19: ['shared-backup-dusk', 'day-19-b', 'day-20-a'],
   20: ['shared-backup-dusk', 'day-20-b', 'day-08-a'],
-  21: ['day-21-a', 'day-21-b', 'day-13-b'],
+  21: ['day-21-a', 'day-21-b', 'day-22-c'],
   22: ['day-22-a', 'day-22-b', 'day-22-c'],
   23: ['day-23-a', 'day-27-b', 'day-28-a'],
   24: ['day-24-b', 'day-27-a', 'day-23-c'],
-  25: ['day-26-b', 'day-13-c', 'day-25-b'],
+  25: ['day-13-c', 'day-25-b', 'day-23-c'],
   26: ['day-26-a', 'day-28-c', 'day-28-b'],
-  27: ['day-10', 'day-12', 'day-24-a'],
+  27: ['day-10', 'day-24-a', 'day-26-a'],
   28: ['day-17-b', 'shared-backup-lightning', 'shared-backup-lightning-2'],
   29: ['shared-backup-lightning', 'shared-backup-lightning-2', 'shared-backup-storm-rain', 'day-07-a'],
   30: ['shared-backup-lightning', 'shared-backup-lightning-2', 'shared-backup-storm-rain', 'day-07-a'],

@@ -1,3 +1,6 @@
+import { createHash } from 'crypto';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { glyphs } from '../../components/icons/glyphs.generated';
 import { LEGACY_SKY_DAYS, PAINTING_WEATHER, PaintingId, SKY_DAYS } from '../../content/skies';
 import { addDays } from '../dateMath';
@@ -10,9 +13,15 @@ describe('sky table', () => {
     for (let day = 1; day <= 33; day++) expect(SKY_DAYS[day]?.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('uses every painting, and only known ones', () => {
-    const used = new Set(Object.values(SKY_DAYS).flat());
-    expect([...used].sort()).toEqual([...ALL_PAINTINGS].sort());
+  // Some files are copies of another; what counts is the picture, read from the file itself.
+  it('offers every picture once, under one painting', () => {
+    const pictureOf = (p: PaintingId) =>
+      createHash('md5').update(readFileSync(join(__dirname, `../../../assets/illustrations/${p}.webp`))).digest('hex');
+    const used = [...new Set(Object.values(SKY_DAYS).flat())];
+    expect(used.every((p) => ALL_PAINTINGS.includes(p))).toBe(true);
+    const usedPictures = used.map(pictureOf);
+    expect(new Set(usedPictures).size).toBe(used.length);
+    expect(new Set(usedPictures)).toEqual(new Set(ALL_PAINTINGS.map(pictureOf)));
   });
 
   it('never lists a painting twice on the same day', () => {
