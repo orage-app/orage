@@ -128,14 +128,8 @@ export default function JournalScreen() {
       onBlockedClose={() => setConfirming('leave')}
     >
       <PaperPage>
-        <BottomSheetScrollView
-          ref={scroll}
-          contentContainerStyle={[
-            styles.content,
-            { paddingBottom: footerHeight + spacing.section },
-          ]}
-          keyboardShouldPersistTaps="handled"
-        >
+        {/* The top row stays put while the page scrolls under it. */}
+        <View style={styles.topBar}>
           {mode === 'write' && step !== 'intro' ? (
             <View style={styles.navRow}>
               <TextLink label="Back" arrow="left" onPress={() => goToStep(-1)} />
@@ -144,7 +138,16 @@ export default function JournalScreen() {
           ) : (
             <DayNav {...neighbours} onChange={setDate} />
           )}
-
+        </View>
+        <BottomSheetScrollView
+          ref={scroll}
+          contentContainerStyle={[
+            styles.content,
+            // The footer sits above the nav bar, so the page clears both.
+            { paddingBottom: footerHeight + insets.bottom + spacing.section },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
           <Text style={[typography.cardTitle, styles.date]}>{formatLongDate(date)}</Text>
 
           {mode === 'write' && (
@@ -391,7 +394,8 @@ function ReadPage({ log }: { log: DayLog }) {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: sizes.screenGutter, paddingTop: spacing.sm, flexGrow: 1 },
+  topBar: { paddingHorizontal: sizes.screenGutter, paddingTop: spacing.sm },
+  content: { paddingHorizontal: sizes.screenGutter, flexGrow: 1 },
   navRow: { flexDirection: 'row', justifyContent: 'space-between', minHeight: sizes.paperLineGap },
   link: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   date: { textAlign: 'center', marginTop: spacing.sm, marginBottom: spacing.xxl },
