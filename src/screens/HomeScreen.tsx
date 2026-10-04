@@ -61,8 +61,8 @@ export default function HomeScreen() {
     bannerMessage = `Storm expected in ~${pluralDays(status.daysUntilExpectedPeriod)}.`;
     bannerIcon = 'cloud-lightning';
   } else {
-    // Ordinary day: the authored sky-mood line is the phase-appropriate copy.
-    bannerMessage = daily.content.skyMood;
+    // Ordinary day: the banner just asks, like the landing page; storm news replaces it when needed.
+    bannerMessage = 'How is the weather today?';
   }
 
   const days: DayForecast[] = Array.from({ length: FORECAST_DAYS }, (_, i) => {
