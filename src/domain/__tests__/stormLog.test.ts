@@ -13,6 +13,8 @@ import {
   getRecentDays,
   getStartBounds,
   isInBounds,
+  isLatestStart,
+  getUpdateTarget,
   isValidCycleLog,
   repairCycleLog,
   RECENT_DAY_COUNT,
@@ -145,6 +147,27 @@ describe('deleteStorm', () => {
 
   it('keeps the only storm (it can be moved, not deleted)', () => {
     expect(deleteStorm({ history: [], currentCycle: { periodStartDate: today } }, 0).ok).toBe(false);
+  });
+});
+
+describe('getUpdateTarget', () => {
+  it('opens the storm under way, or the one today belongs to', () => {
+    expect(getUpdateTarget({ history: three.history, currentCycle: { periodStartDate: '2026-09-20' } }, today)).toBe(2);
+    const endsToday = { history: three.history, currentCycle: { periodStartDate: '2026-09-25', periodEndDate: today } };
+    expect(getUpdateTarget(endsToday, today)).toBe(2);
+  });
+
+  it('adds a new storm once the latest one is over', () => {
+    expect(getUpdateTarget(three, today)).toBeNull();
+  });
+});
+
+describe('isLatestStart', () => {
+  it('is only true after every other storm', () => {
+    expect(isLatestStart(three, null, '2026-09-25')).toBe(true);
+    expect(isLatestStart(three, null, '2026-07-20')).toBe(false);
+    expect(isLatestStart(three, 2, '2026-08-20')).toBe(true); // moving the latest storm itself
+    expect(isLatestStart(three, 1, '2026-08-20')).toBe(false);
   });
 });
 

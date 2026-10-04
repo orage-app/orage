@@ -10,7 +10,8 @@ import { PressableScale } from '../ui';
 interface StormCalendarProps {
   bounds: DateBounds; // only these days can be picked
   todayISO: string;
-  value: string;
+  allows?: (dateISO: string) => boolean; // a further filter inside the bounds (e.g. days not in a storm)
+  value: string | undefined;
   onChange: (dateISO: string) => void;
 }
 
@@ -18,8 +19,8 @@ const WEEKDAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 // "Other date…" in the Update sheet: a month of days, the ones the storm rules allow tappable.
 // Opens on the picked day's month; the arrows stop at the months the bounds reach.
-export default function StormCalendar({ bounds, todayISO, value, onChange }: StormCalendarProps) {
-  const [shown, setShown] = useState(() => monthIndex(monthOf(value)));
+export default function StormCalendar({ bounds, todayISO, allows, value, onChange }: StormCalendarProps) {
+  const [shown, setShown] = useState(() => monthIndex(monthOf(value ?? bounds.max)));
   const { year, month } = monthFromIndex(shown);
   const canGoBack = !bounds.min || shown > monthIndex(monthOf(bounds.min));
   const canGoForward = shown < monthIndex(monthOf(bounds.max));
@@ -66,7 +67,7 @@ export default function StormCalendar({ bounds, todayISO, value, onChange }: Sto
         <View key={w} style={styles.week}>
           {week.map((dateISO, d) => {
             if (!dateISO) return <View key={d} style={styles.cell} />;
-            const allowed = isInBounds(dateISO, bounds);
+            const allowed = isInBounds(dateISO, bounds) && (!allows || allows(dateISO));
             const selected = dateISO === value;
             const isToday = dateISO === todayISO;
             return (

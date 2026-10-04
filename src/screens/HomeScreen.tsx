@@ -95,7 +95,9 @@ export default function HomeScreen() {
         <AlertBanner
           icon={bannerIcon}
           message={bannerMessage}
-          renderSheet={(close) => <StormSheet currentCycle={currentCycle} todayISO={todayISO} onClose={close} />}
+          renderSheet={(close, fromSignal) => (
+            <StormSheet currentCycle={currentCycle} todayISO={todayISO} onClose={close} startOnStorm={fromSignal} />
+          )}
           openSignal={openUpdate}
         />
       </View>

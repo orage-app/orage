@@ -72,6 +72,19 @@ export function getEndBounds(log: CycleLog, index: number | null, startISO: stri
   return { min: startISO, max: next ? addDays(next.periodStartDate, -1) : todayISO };
 }
 
+// The storm Home's Update opens on: the latest one while it's under way or today is one of its
+// days (to end, move or delete it), otherwise null for a new storm starting today.
+export function getUpdateTarget(log: CycleLog, todayISO: string): number | null {
+  const latest = log.currentCycle;
+  return !latest.periodEndDate || latest.periodEndDate >= todayISO ? log.history.length : null;
+}
+
+// Whether a storm starting on startISO would be the latest one (only that one can be "Not ended
+// yet"). index is the storm being edited, null for a new one.
+export function isLatestStart(log: CycleLog, index: number | null, startISO: string): boolean {
+  return stormsOf(log).every((storm, i) => i === index || storm.periodStartDate < startISO);
+}
+
 // Sorts the storms back into a log, refusing it if they contradict each other or reach past today.
 function toLog(storms: CycleRecord[], todayISO: string): StormResult {
   const sorted = [...storms].sort((a, b) => a.periodStartDate.localeCompare(b.periodStartDate));

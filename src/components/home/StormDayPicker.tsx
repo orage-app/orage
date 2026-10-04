@@ -9,9 +9,11 @@ import StormCalendar from './StormCalendar';
 
 interface StormDayPickerProps {
   bounds: DateBounds; // only these days can be picked
+  allows?: (dateISO: string) => boolean; // a further filter inside the bounds
+  noneLabel?: string; // a first chip picking no day (e.g. "Not ended yet")
   todayISO: string;
-  value: string;
-  onChange: (dateISO: string) => void;
+  value: string | undefined;
+  onChange: (dateISO: string | undefined) => void;
 }
 
 function dayLabel(dateISO: string, todayISO: string): string {
@@ -21,15 +23,16 @@ function dayLabel(dateISO: string, todayISO: string): string {
   return formatWeekdayDay(dateISO);
 }
 
-// Update sheet: a row of the recent days a storm can be set to, plus "Other date…" opening a
+// Storm screen: a row of the recent days a storm can be set to, plus "Other date…" opening a
 // month calendar for older ones (the same Orage calendar on every platform).
-export default function StormDayPicker({ bounds, todayISO, value, onChange }: StormDayPickerProps) {
+export default function StormDayPicker({ bounds, allows, noneLabel, todayISO, value, onChange }: StormDayPickerProps) {
   const [showCalendar, setShowCalendar] = useState(false);
-  const recent = getRecentDays(bounds);
-  const olderPossible = !bounds.min || bounds.min < recent[recent.length - 1];
-  const otherPicked = !recent.includes(value);
+  const recentRange = getRecentDays(bounds);
+  const recent = allows ? recentRange.filter(allows) : recentRange;
+  const olderPossible = !bounds.min || bounds.min < recentRange[recentRange.length - 1];
+  const otherPicked = value !== undefined && !recent.includes(value);
 
-  const pick = (dateISO: string) => {
+  const pick = (dateISO: string | undefined) => {
     if (dateISO === value) return;
     onChange(dateISO);
   };
@@ -42,6 +45,15 @@ export default function StormDayPicker({ bounds, todayISO, value, onChange }: St
         style={styles.bleed}
         contentContainerStyle={styles.row}
       >
+        {noneLabel && (
+          <PressableScale
+            onPress={() => pick(undefined)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: value === undefined }}
+          >
+            <Chip label={noneLabel} selected={value === undefined} />
+          </PressableScale>
+        )}
         {recent.map((dateISO) => (
           <PressableScale
             key={dateISO}
@@ -52,7 +64,7 @@ export default function StormDayPicker({ bounds, todayISO, value, onChange }: St
             <Chip label={dayLabel(dateISO, todayISO)} selected={dateISO === value} />
           </PressableScale>
         ))}
-        {olderPossible && (
+        {(olderPossible || otherPicked) && (
           <PressableScale
             onPress={() => setShowCalendar((shown) => !shown)}
             accessibilityRole="button"
@@ -69,6 +81,7 @@ export default function StormDayPicker({ bounds, todayISO, value, onChange }: St
       {showCalendar && (
         <StormCalendar
           bounds={bounds}
+          allows={allows}
           todayISO={todayISO}
           value={value}
           onChange={(dateISO) => {

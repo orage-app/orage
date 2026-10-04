@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
@@ -8,26 +8,32 @@ import { PressableScale, SheetModal } from '../ui';
 interface AlertBannerProps {
   icon: IconName;
   message: string;
-  // The "Update" sheet's content (StormSheet); close() dismisses the sheet.
-  renderSheet: (close: () => void) => ReactNode;
+  // The "Update" sheet's content (StormSheet); close() dismisses the sheet. fromSignal: opened by
+  // openSignal (a storm reminder) rather than a tap.
+  renderSheet: (close: () => void, fromSignal: boolean) => ReactNode;
   openSignal?: number; // each new value opens the sheet (a storm reminder was tapped)
 }
 
 // Rounded pill under the season title: today's sky news, with "Update ›" opening a small sheet
-// asking what's going on: light rain, or a storm starting / stopping (a tap on the banner alone
-// never changes anything).
+// asking what's going on: a storm or light rain (a tap on the banner alone never changes anything).
 export default function AlertBanner({ icon, message, renderSheet, openSignal }: AlertBannerProps) {
   const sheetRef = useRef<BottomSheetModal>(null);
+  const [fromSignal, setFromSignal] = useState(false);
 
   useEffect(() => {
-    if (openSignal) sheetRef.current?.present();
+    if (!openSignal) return;
+    setFromSignal(true);
+    sheetRef.current?.present();
   }, [openSignal]);
 
   return (
     <>
       <PressableScale
         style={styles.banner}
-        onPress={() => sheetRef.current?.present()}
+        onPress={() => {
+          setFromSignal(false);
+          sheetRef.current?.present();
+        }}
         accessibilityRole="button"
         accessibilityLabel={`${message}. Update`}
       >
@@ -43,7 +49,7 @@ export default function AlertBanner({ icon, message, renderSheet, openSignal }: 
         </View>
       </PressableScale>
 
-      <SheetModal sheetRef={sheetRef}>{renderSheet(() => sheetRef.current?.dismiss())}</SheetModal>
+      <SheetModal sheetRef={sheetRef}>{renderSheet(() => sheetRef.current?.dismiss(), fromSignal)}</SheetModal>
     </>
   );
 }
