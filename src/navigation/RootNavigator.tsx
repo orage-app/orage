@@ -4,7 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useCycleStore } from '../store/cycleStore';
 import OnboardingScreen from '../screens/onboarding/OnboardingScreen';
 import JournalScreen from '../screens/JournalScreen';
-import PassedCyclesScreen from '../screens/PassedCyclesScreen';
+import YourCyclesScreen from '../screens/YourCyclesScreen';
 import TabNavigator, { MainTabsParamList } from './TabNavigator';
 import { getTodayISO } from '../domain/dateMath';
 import { ReminderKind } from '../domain/reminders';
@@ -16,7 +16,7 @@ export type RootStackParamList = {
   Onboarding: undefined;
   MainTabs: NavigatorScreenParams<MainTabsParamList> | undefined;
   Journal: { date?: string } | undefined;
-  PassedCycles: undefined;
+  YourCycles: { storm?: number } | undefined; // storm: open on that storm (index, oldest first)
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -49,7 +49,7 @@ export default function RootNavigator() {
           <>
             <Stack.Screen name="MainTabs" component={TabNavigator} />
             <Stack.Screen name="Journal" component={JournalScreen} options={SHEET_ROUTE} />
-            <Stack.Screen name="PassedCycles" component={PassedCyclesScreen} options={SHEET_ROUTE} />
+            <Stack.Screen name="YourCycles" component={YourCyclesScreen} options={SHEET_ROUTE} />
           </>
         ) : (
           <Stack.Screen name="Onboarding" component={OnboardingScreen} />

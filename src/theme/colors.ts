@@ -60,7 +60,7 @@ export const colors = {
   scrim: 'rgba(15, 23, 42, 0.25)', // behind the confirm card
 
   // Bottom sheets, toggles, destructive rows.
-  sheetTint: 'rgba(232, 237, 245, 0.96)', // "Passed cycles" and banner sheets
+  sheetTint: 'rgba(232, 237, 245, 0.96)', // "Your cycles" and banner sheets
   toggleOn: '#5f958d', // = handAccent, as in the settings mockup
   toggleOff: '#e5e7eb',
   caution: '#a8674e', // muted clay: "Delete my data", form errors (no red, see tone rules)

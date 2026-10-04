@@ -30,8 +30,8 @@ function applied(result: StormResult): CycleLog {
   return result.log;
 }
 
-// Everything Home, Season, Forecast and Passed cycles compute from the log; throws if any of it does.
-// Home's tiles look 3 days ahead; a longer look also covers Passed cycles and the Forecast month.
+// Everything Home, Season, Forecast and Your cycles compute from the log; throws if any of it does.
+// Home's tiles look 3 days ahead; a longer look also covers Your cycles and the Forecast month.
 function renderScreens(log: CycleLog, todayISO: string, days = 60) {
   const { currentCycle, history } = log;
   const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);

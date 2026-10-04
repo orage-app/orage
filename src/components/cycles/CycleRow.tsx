@@ -4,46 +4,76 @@ import { formatMonthDay } from '../../domain/dateMath';
 import { CurrentCycleSummary, PassedCycle } from '../../domain/forecast';
 import { colors, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
-import { Badge } from '../ui';
+import { Badge, PressableScale } from '../ui';
 
-// Shown while no storm has passed yet (Home's card and the "See all" sheet).
+// Shown while no storm has passed yet (Home's card and the Your cycles sheet).
 export const NO_PASSED_CYCLES = "Past storms will gather here once you've lived through a few.";
 
 function plural(count: number, unit: string): string {
   return `${count} ${unit}${count === 1 ? '' : 's'}`;
 }
 
-function Layout({ title, detail, badge }: { title: string; detail: string; badge?: ReactNode }) {
-  return (
-    <View style={styles.row} accessible accessibilityLabel={`${title}, ${detail}`}>
+interface LayoutProps {
+  title: string;
+  detail: string;
+  badge?: ReactNode;
+  onPress?: () => void; // opens the storm to change its days or delete it
+}
+
+function Layout({ title, detail, badge, onPress }: LayoutProps) {
+  const content = (
+    <>
       <Icon name="cloud-lightning" />
       <View style={styles.text}>
         <Text style={[typography.body, styles.title]}>{title}</Text>
         <Text style={[typography.body, styles.detail]}>{detail}</Text>
       </View>
       {badge}
-    </View>
+      {onPress && <Icon name="chevron-right" size={sizes.iconSm} color={colors.textTertiary} />}
+    </>
+  );
+  const label = `${title}, ${detail}`;
+  if (!onPress) {
+    return (
+      <View style={styles.row} accessible accessibilityLabel={label}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <PressableScale style={styles.row} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}. Change`}>
+      {content}
+    </PressableScale>
   );
 }
 
-// A finished cycle: its storm window, length, and estimated sunny peak.
-export function PassedCycleRow({ cycle }: { cycle: PassedCycle }) {
+// A finished cycle: its storm window ("~" on an end that was never logged), length, and
+// estimated sunny peak.
+export function PassedCycleRow({ cycle, onPress }: { cycle: PassedCycle; onPress?: () => void }) {
   return (
     <Layout
-      title={`${formatMonthDay(cycle.startDate)} – ${formatMonthDay(cycle.endDate)}`}
+      title={`${formatMonthDay(cycle.startDate)} – ${cycle.endLogged ? '' : '~'}${formatMonthDay(cycle.endDate)}`}
       detail={`${plural(cycle.stormDays, 'day')} · ${cycle.cycleLength}-day cycle`}
       badge={cycle.sunnyPeak && <Badge label={`~${formatMonthDay(cycle.sunnyPeak)}`} icon="sun" />}
+      onPress={onPress}
     />
   );
 }
 
 // The cycle under way: open-ended while the storm lasts.
-export function CurrentCycleRow({ cycle }: { cycle: CurrentCycleSummary }) {
+export function CurrentCycleRow({ cycle, onPress }: { cycle: CurrentCycleSummary; onPress?: () => void }) {
   const title = cycle.endDate
     ? `${formatMonthDay(cycle.startDate)} – ${formatMonthDay(cycle.endDate)}`
     : `${formatMonthDay(cycle.startDate)} –`;
   const detail = cycle.endDate ? `${plural(cycle.stormDays, 'day')} · Day ${cycle.cycleDay} now` : `Day ${cycle.stormDays} so far`;
-  return <Layout title={title} detail={detail} badge={<Badge label="Current" background={colors.badgeCurrent} />} />;
+  return (
+    <Layout
+      title={title}
+      detail={detail}
+      badge={<Badge label="Current" background={colors.badgeCurrent} />}
+      onPress={onPress}
+    />
+  );
 }
 
 const styles = StyleSheet.create({

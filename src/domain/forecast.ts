@@ -41,6 +41,7 @@ function lastDayBefore(end: string | undefined, start: string, periodLength: num
 interface PastCycle {
   start: string;
   end: string;
+  endLogged: boolean;
   nextStart: string;
   cycleLength: number;
 }
@@ -51,6 +52,7 @@ function getPastCycles(history: CycleRecord[], currentCycle: CurrentCycle, perio
     return {
       start: record.periodStartDate,
       end: lastDayBefore(record.periodEndDate, record.periodStartDate, periodLength, nextStart),
+      endLogged: record.periodEndDate !== undefined,
       nextStart,
       cycleLength: daysBetween(record.periodStartDate, nextStart),
     };
@@ -234,6 +236,7 @@ export function getMonthForecast(
 export interface PassedCycle {
   startDate: string; // storm start
   endDate: string; // storm end (confirmed, or assumed from the average length)
+  endLogged: boolean; // false: the end was never logged, endDate is the estimate
   stormDays: number;
   cycleLength: number; // gap to the next cycle's start
   sunnyPeak?: string; // middle day of the estimated sunny peak (ovulation window)
@@ -255,6 +258,7 @@ export function getPassedCycles(settings: CycleSettings, currentCycle: CurrentCy
       return {
         startDate: c.start,
         endDate: c.end,
+        endLogged: c.endLogged,
         stormDays: daysBetween(c.start, c.end) + 1,
         cycleLength: c.cycleLength,
         sunnyPeak: peakDays.length > 0 ? peakDays[Math.floor((peakDays.length - 1) / 2)] : undefined,

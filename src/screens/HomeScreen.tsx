@@ -6,7 +6,7 @@ import Wordmark from '../components/brand/Wordmark';
 import { IconName } from '../components/Icon';
 import AlertBanner from '../components/home/AlertBanner';
 import DayTiles, { DayForecast } from '../components/home/DayTiles';
-import PassedCyclesCard from '../components/home/PassedCyclesCard';
+import YourCyclesCard from '../components/home/YourCyclesCard';
 import PhaseCard from '../components/home/PhaseCard';
 import StormSheet from '../components/home/StormSheet';
 import { IconButton, ScreenTitle, ScrollScreen, SectionHeader, SkyHeader } from '../components/ui';
@@ -104,10 +104,10 @@ export default function HomeScreen() {
 
       <DayTiles days={days} />
 
-      <PassedCyclesCard
+      <YourCyclesCard
         current={getCurrentCycleSummary(currentCycle, todayISO)}
         passed={getPassedCycles(settings, currentCycle, history)}
-        onSeeAll={() => navigation.navigate('PassedCycles')}
+        onOpen={(storm) => navigation.navigate('YourCycles', { storm })}
       />
 
       <View style={styles.group}>
