@@ -10,14 +10,12 @@ import {
   deleteStorm,
   editStorm,
   getEndBounds,
-  getRecentDays,
   getStartBounds,
   isInBounds,
   isLatestStart,
   getUpdateTarget,
   isValidCycleLog,
   repairCycleLog,
-  RECENT_DAY_COUNT,
   StormResult,
 } from '../stormLog';
 import { CycleSettings } from '../types';
@@ -168,19 +166,6 @@ describe('isLatestStart', () => {
     expect(isLatestStart(three, null, '2026-07-20')).toBe(false);
     expect(isLatestStart(three, 2, '2026-08-20')).toBe(true); // moving the latest storm itself
     expect(isLatestStart(three, 1, '2026-08-20')).toBe(false);
-  });
-});
-
-describe('getRecentDays', () => {
-  it('lists newest first, capped at RECENT_DAY_COUNT', () => {
-    const days = getRecentDays({ min: '2026-01-01', max: today });
-    expect(days).toHaveLength(RECENT_DAY_COUNT);
-    expect(days[0]).toBe(today);
-    expect(days[1]).toBe('2026-09-26');
-  });
-
-  it('stops at the earliest allowed day', () => {
-    expect(getRecentDays({ min: '2026-09-25', max: today })).toEqual([today, '2026-09-26', '2026-09-25']);
   });
 });
 

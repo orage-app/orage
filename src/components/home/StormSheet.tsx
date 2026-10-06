@@ -4,7 +4,8 @@ import { CurrentCycle } from '../../domain/types';
 import { useCycleStore } from '../../store/cycleStore';
 import { useLogStore } from '../../store/logStore';
 import { Button, Card, haptics, Row, RowList } from '../ui';
-import StormForm, { SheetHeading } from './StormForm';
+import SheetHeading from './SheetHeading';
+import StormForm from './StormForm';
 
 interface StormSheetProps {
   currentCycle: CurrentCycle;

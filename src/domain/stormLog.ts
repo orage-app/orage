@@ -15,20 +15,8 @@ export interface CycleLog {
 
 export type StormResult = { ok: true; log: CycleLog } | { ok: false; reason: string };
 
-// How far back the Update sheet's row of days goes; older days need the date picker.
-export const RECENT_DAY_COUNT = 7;
-
 export function isInBounds(dateISO: string, bounds: DateBounds | null): boolean {
   return !!bounds && (!bounds.min || dateISO >= bounds.min) && dateISO <= bounds.max;
-}
-
-// Newest first, as many as fit in RECENT_DAY_COUNT.
-export function getRecentDays(bounds: DateBounds, count: number = RECENT_DAY_COUNT): string[] {
-  const days: string[] = [];
-  for (let day = bounds.max; days.length < count && (!bounds.min || day >= bounds.min); day = addDays(day, -1)) {
-    days.push(day);
-  }
-  return days;
 }
 
 // Storms are addressed by their place in the log, oldest first: the history, then the current

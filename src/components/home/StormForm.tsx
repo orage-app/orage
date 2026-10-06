@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { getEffectiveAverages } from '../../domain/cycleStats';
-import { addDays, formatLongDate } from '../../domain/dateMath';
-import { clampDate } from '../../domain/settings';
+import { addDays, formatMonthDay } from '../../domain/dateMath';
+import { getStormSummary, StormSummary } from '../../domain/forecast';
+import { clampDate, DateBounds } from '../../domain/settings';
 import {
+  addStorm,
   canAddStormOn,
   CycleLog,
+  editStorm,
   getEndBounds,
   getStartBounds,
   isInBounds,
@@ -13,34 +16,47 @@ import {
 } from '../../domain/stormLog';
 import { CycleRecord } from '../../domain/types';
 import { useCycleStore } from '../../store/cycleStore';
-import { colors, spacing, typography } from '../../theme';
-import { Button, haptics } from '../ui';
-import StormDayPicker from './StormDayPicker';
+import { colors, radii, sizes, spacing, typography } from '../../theme';
+import { Button, Chip, haptics, PressableScale } from '../ui';
+import SheetHeading from './SheetHeading';
+import StormCalendar from './StormCalendar';
 
 interface StormFormProps {
   index: number | null; // the storm to edit (oldest first, the current cycle's last), null for a new one
   todayISO: string;
-  initialStart?: string; // a new storm's first pick, today by default
   onClose: () => void;
-  onBack?: () => void; // shows "Back" instead of "Not now"
+  onBack?: () => void; // "← Back" at the top left (like the Journal); without it, "Not now" under Save
   endOnly?: boolean; // Home's Update: an existing storm's start and delete are left to Your cycles
 }
 
-// One screen for a storm: the day it started and the day it ended ("Not ended yet" for the latest
-// one), then Save. Editing also offers "Delete this storm", except with endOnly (Home's Update logs,
-// Your cycles changes). The pickers only offer days the storm rules allow (domain/stormLog), so a
-// save is never refused.
-export default function StormForm({ index, todayISO, initialStart, onClose, onBack, endOnly = false }: StormFormProps) {
+type Field = 'start' | 'end';
+
+// The line under the calendar: the storm and its cycle, as they'd be once saved.
+function summaryText(summary: StormSummary): string {
+  if (summary.ongoing) return `Day ${summary.stormDays} of the storm`;
+  const parts = [`${summary.endLogged ? '' : '~'}${summary.stormDays}-day storm`];
+  if (summary.cycleLength) parts.push(`${summary.cycleLength}-day cycle`);
+  if (summary.cycleDay) parts.push(`day ${summary.cycleDay} of the cycle`);
+  if (summary.sunnyPeak) parts.push(`sunny peak ~${formatMonthDay(summary.sunnyPeak)}`);
+  return parts.join(' · ');
+}
+
+// One screen for a storm: "Started" and "Ended" fields over a month calendar where the storm is
+// a band (a tap sets the selected field; after a start, the end is selected), "Not ended yet" for
+// the latest storm, a line about its cycle, then Save. Deleting is Your cycles' StormDetail; with
+// endOnly (Home's Update) the start is fixed too. The calendar only offers days the storm rules
+// allow (domain/stormLog), so a save is never refused.
+export default function StormForm({ index, todayISO, onClose, onBack, endOnly = false }: StormFormProps) {
   const settings = useCycleStore((s) => s.settings);
   const currentCycle = useCycleStore((s) => s.currentCycle);
   const history = useCycleStore((s) => s.history);
-  const addStorm = useCycleStore((s) => s.addStorm);
-  const editStorm = useCycleStore((s) => s.editStorm);
-  const deleteStorm = useCycleStore((s) => s.deleteStorm);
+  const saveNew = useCycleStore((s) => s.addStorm);
+  const saveEdit = useCycleStore((s) => s.editStorm);
 
   const log: CycleLog | null = currentCycle ? { currentCycle, history } : null;
   const storms = log ? [...history, log.currentCycle] : [];
   const editing: CycleRecord | undefined = index === null ? undefined : storms[index];
+  const fixedStart = !!editing && endOnly;
   const usualLength =
     settings && currentCycle ? getEffectiveAverages(history, currentCycle.periodStartDate, settings).periodLength : 1;
 
@@ -58,96 +74,143 @@ export default function StormForm({ index, todayISO, initialStart, onClose, onBa
     return noneLabelFor(startISO) ? undefined : clampDate(addDays(startISO, usualLength - 1), bounds);
   };
 
-  const [start, setStart] = useState(() => editing?.periodStartDate ?? initialStart ?? todayISO);
-  const [end, setEnd] = useState(() => (editing ? editing.periodEndDate : fittingEnd(initialStart ?? todayISO, undefined)));
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  if (!log) return null;
+  const [start, setStart] = useState(() => editing?.periodStartDate ?? todayISO);
+  const [end, setEnd] = useState(() => (editing ? editing.periodEndDate : fittingEnd(todayISO, undefined)));
+  const [field, setField] = useState<Field>(fixedStart ? 'end' : 'start');
+  if (!log || !settings) return null;
 
   const done = (applied: boolean) => {
     if (applied) haptics.success();
     onClose();
   };
 
-  if (confirmingDelete && index !== null) {
-    return (
-      <>
-        <SheetHeading
-          title="Delete this storm?"
-          hint="Its days join the cycle before it, and your seasons and forecast are worked out again."
-        />
-        <Button label="Delete" variant="secondary" color={colors.caution} onPress={() => done(deleteStorm(index))} />
-        <Button variant="link" label="Keep it" onPress={() => setConfirmingDelete(false)} />
-      </>
-    );
-  }
-
-  const startBounds = editing ? getStartBounds(log, index!, todayISO) : { max: todayISO };
+  const startBounds: DateBounds = editing ? getStartBounds(log, index!, todayISO) : { max: todayISO };
   const allowsStart = editing ? undefined : (dateISO: string) => canAddStormOn(log, dateISO, todayISO);
   const endBounds = getEndBounds(log, index, start, todayISO);
   const noneLabel = noneLabelFor(start);
-  const canSave =
-    (allowsStart ? allowsStart(start) : isInBounds(start, startBounds)) &&
-    (end === undefined ? !!noneLabel : isInBounds(end, endBounds));
+  const startOk = allowsStart ? allowsStart(start) : isInBounds(start, startBounds);
+  const endOk = end === undefined ? !!noneLabel : isInBounds(end, endBounds);
 
-  const pickStart = (dateISO: string | undefined) => {
-    if (!dateISO) return;
+  const storm: CycleRecord = end ? { periodStartDate: start, periodEndDate: end } : { periodStartDate: start };
+  const preview =
+    startOk && endOk
+      ? index === null
+        ? addStorm(log, storm, todayISO)
+        : editStorm(log, index, storm, todayISO)
+      : null;
+  const summary = preview?.ok ? getStormSummary(settings, preview.log, start, todayISO) : null;
+
+  // Other storms' days, tinted on the calendar (a storm with no end shows its start day only).
+  const others = storms.filter((_, i) => i !== index);
+  const isOtherStormDay = (dateISO: string) =>
+    others.some((s) => dateISO >= s.periodStartDate && dateISO <= (s.periodEndDate ?? s.periodStartDate));
+  // Not ended yet: the band runs to today.
+  const bandEnd = end ?? (noneLabel === 'Not ended yet' && start <= todayISO ? todayISO : start);
+
+  const pick = (dateISO: string) => {
+    if (field === 'end') {
+      setEnd(dateISO);
+      return;
+    }
     setStart(dateISO);
     setEnd((current) => fittingEnd(dateISO, current));
+    setField('end');
   };
 
   const save = () => {
-    const storm: CycleRecord = end ? { periodStartDate: start, periodEndDate: end } : { periodStartDate: start };
-    done(index === null ? addStorm(storm, todayISO) : editStorm(index, storm, todayISO));
+    done(index === null ? saveNew(storm, todayISO) : saveEdit(index, storm, todayISO));
   };
 
-  const fixedStart = !!editing && endOnly;
-  const hint = !editing
-    ? 'Your seasons and forecast start over from the day it started.'
-    : endOnly
-      ? 'When it ends, pick the day. To move its start or delete it, go to Your cycles.'
-      : 'Change its days, or delete it if it was logged by mistake.';
   return (
     <>
-      <SheetHeading title={editing ? 'Your storm' : 'A new storm'} hint={hint} />
-      <View style={styles.field}>
-        <Text style={typography.label}>Started</Text>
-        {fixedStart ? (
-          <Text style={typography.bodyStrong}>{formatLongDate(start)}</Text>
-        ) : (
-          <StormDayPicker bounds={startBounds} allows={allowsStart} todayISO={todayISO} value={start} onChange={pickStart} />
-        )}
-      </View>
-      <View style={styles.field}>
-        <Text style={typography.label}>Ended</Text>
-        <StormDayPicker
-          key={start} // a new start resets the end's calendar
-          bounds={endBounds}
-          noneLabel={noneLabel}
-          todayISO={todayISO}
-          value={end}
-          onChange={setEnd}
+      {onBack && (
+        <View style={styles.back}>
+          <Button variant="link" icon="arrow-left" label="Back" onPress={onBack} />
+        </View>
+      )}
+      <SheetHeading
+        title={!editing ? 'A new storm' : endOnly ? 'Your storm' : 'Change the dates'}
+        hint={fixedStart ? 'To move its start or delete it, go to Your cycles.' : undefined}
+      />
+      <View style={styles.fields}>
+        <DateField
+          label="Started"
+          value={formatMonthDay(start)}
+          active={field === 'start'}
+          onPress={fixedStart ? undefined : () => setField('start')}
+        />
+        <DateField
+          label="Ended"
+          value={end ? formatMonthDay(end) : (noneLabel ?? '–')}
+          active={field === 'end'}
+          onPress={() => setField('end')}
         />
       </View>
-      <Button label="Save" disabled={!canSave} onPress={save} />
-      {editing && !endOnly && storms.length > 1 && (
-        <Button variant="link" label="Delete this storm" color={colors.caution} onPress={() => setConfirmingDelete(true)} />
+      {noneLabel && (
+        <View style={styles.noneRow}>
+          <PressableScale
+            onPress={() => setEnd(undefined)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: end === undefined }}
+          >
+            <Chip label={noneLabel} selected={end === undefined} />
+          </PressableScale>
+        </View>
       )}
-      <Button variant="link" label={onBack ? 'Back' : 'Not now'} onPress={onBack ?? onClose} />
+      <StormCalendar
+        bounds={field === 'start' ? startBounds : endBounds}
+        allows={field === 'start' ? allowsStart : undefined}
+        todayISO={todayISO}
+        band={{ start, end: bandEnd }}
+        picked={end ? [start, end] : [start]}
+        marked={isOtherStormDay}
+        onChange={pick}
+      />
+      {summary && <Text style={[typography.label, styles.summary]}>{summaryText(summary)}</Text>}
+      <Button label="Save" disabled={!startOk || !endOk} onPress={save} />
+      {!onBack && <Button variant="link" label="Not now" onPress={onClose} />}
     </>
   );
 }
 
-export function SheetHeading({ title, hint }: { title: string; hint?: string }) {
+interface DateFieldProps {
+  label: string;
+  value: string;
+  active: boolean;
+  onPress?: () => void; // none: shown, not changeable here
+}
+
+// "Started" / "Ended": the selected one is what a calendar tap sets.
+function DateField({ label, value, active, onPress }: DateFieldProps) {
   return (
-    <View style={styles.heading}>
-      <Text style={typography.cardTitle}>{title}</Text>
-      {hint && <Text style={[typography.body, styles.hint]}>{hint}</Text>}
-    </View>
+    <PressableScale
+      style={[styles.field, active && styles.fieldActive]}
+      disabled={!onPress}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${value}`}
+      accessibilityState={{ selected: active, disabled: !onPress }}
+    >
+      <Text style={typography.label}>{label}</Text>
+      <Text style={typography.bodyStrong}>{value}</Text>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  heading: { gap: spacing.sm },
-  hint: { color: colors.textSecondary },
-  field: { gap: spacing.sm },
+  back: { flexDirection: 'row' }, // a row: link buttons centre themselves (alignSelf) in a column
+  fields: { flexDirection: 'row', gap: spacing.md },
+  field: {
+    flex: 1,
+    gap: spacing.xs / 2,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.card,
+    borderWidth: sizes.sketchStroke,
+    borderColor: colors.surface,
+    backgroundColor: colors.surface,
+  },
+  fieldActive: { borderColor: colors.textPrimary },
+  noneRow: { flexDirection: 'row' },
+  summary: { textAlign: 'center' },
 });

@@ -11,16 +11,31 @@ interface StormCalendarProps {
   bounds: DateBounds; // only these days can be picked
   todayISO: string;
   allows?: (dateISO: string) => boolean; // a further filter inside the bounds (e.g. days not in a storm)
-  value: string | undefined;
+  value?: string; // the picked day
+  // Storm screen: the storm drawn as a band over its days, its start and end picked, and other
+  // storms' days tinted.
+  band?: { start: string; end: string };
+  picked?: string[];
+  marked?: (dateISO: string) => boolean;
   onChange: (dateISO: string) => void;
 }
 
 const WEEKDAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-// "Other date…" in the Update sheet: a month of days, the ones the storm rules allow tappable.
-// Opens on the picked day's month; the arrows stop at the months the bounds reach.
-export default function StormCalendar({ bounds, todayISO, allows, value, onChange }: StormCalendarProps) {
-  const [shown, setShown] = useState(() => monthIndex(monthOf(value ?? bounds.max)));
+// The Orage month calendar for picking storm days: a single day (onboarding, Settings) or a storm's
+// start and end (the storm screen, with its band). Only the days the storm rules allow are
+// tappable. Opens on the picked day's month; the arrows stop at the months the bounds reach.
+export default function StormCalendar({
+  bounds,
+  todayISO,
+  allows,
+  value,
+  band,
+  picked,
+  marked,
+  onChange,
+}: StormCalendarProps) {
+  const [shown, setShown] = useState(() => monthIndex(monthOf(value ?? picked?.[0] ?? bounds.max)));
   const { year, month } = monthFromIndex(shown);
   const canGoBack = !bounds.min || shown > monthIndex(monthOf(bounds.min));
   const canGoForward = shown < monthIndex(monthOf(bounds.max));
@@ -68,8 +83,10 @@ export default function StormCalendar({ bounds, todayISO, allows, value, onChang
           {week.map((dateISO, d) => {
             if (!dateISO) return <View key={d} style={styles.cell} />;
             const allowed = isInBounds(dateISO, bounds) && (!allows || allows(dateISO));
-            const selected = dateISO === value;
+            const selected = dateISO === value || !!picked?.includes(dateISO);
             const isToday = dateISO === todayISO;
+            const inBand = !!band && dateISO >= band.start && dateISO <= band.end;
+            const otherStorm = !inBand && !!marked?.(dateISO);
             return (
               <PressableScale
                 key={d}
@@ -80,7 +97,16 @@ export default function StormCalendar({ bounds, todayISO, allows, value, onChang
                 accessibilityLabel={formatLongDate(dateISO)}
                 accessibilityState={{ selected, disabled: !allowed }}
               >
-                <View style={[styles.day, selected && styles.daySelected]}>
+                {inBand && (
+                  <View
+                    style={[
+                      styles.band,
+                      dateISO === band.start && styles.bandStart,
+                      dateISO === band.end && styles.bandEnd,
+                    ]}
+                  />
+                )}
+                <View style={[styles.day, otherStorm && styles.dayOtherStorm, selected && styles.daySelected]}>
                   <Text
                     style={[
                       typography.body,
@@ -128,6 +154,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   daySelected: { backgroundColor: colors.textPrimary },
+  dayOtherStorm: { backgroundColor: colors.phaseTint.menstrual },
+  // Behind the days, edge to edge so a storm's days join into one band, rounded at its ends.
+  band: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    height: sizes.calendarDay,
+    backgroundColor: colors.phaseTint.menstrual,
+  },
+  bandStart: { left: '50%', marginLeft: -sizes.calendarDay / 2, borderTopLeftRadius: radii.pill, borderBottomLeftRadius: radii.pill },
+  bandEnd: { right: '50%', marginRight: -sizes.calendarDay / 2, borderTopRightRadius: radii.pill, borderBottomRightRadius: radii.pill },
   daySelectedText: { color: colors.surfaceSolid, fontFamily: typography.bodyStrong.fontFamily },
   dayDisabled: { color: colors.textTertiary },
   todayText: { fontFamily: typography.bodyStrong.fontFamily },

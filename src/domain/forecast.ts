@@ -2,6 +2,7 @@ import { CurrentCycle, CycleRecord, CycleSettings, Phase } from './types';
 import { addDays, daysBetween, getTodayISO, monthBounds } from './dateMath';
 import { getEffectiveAverages } from './cycleStats';
 import { CycleAverages, CycleStatus, getStatusForCycleDay } from './cycleStatus';
+import type { CycleLog } from './stormLog';
 import { DayWeather, getDayWeather } from './weather';
 
 export type ForecastPhase = Phase | 'late';
@@ -283,4 +284,31 @@ export function getCurrentCycleSummary(currentCycle: CurrentCycle, todayISO: str
     stormDays: end ? daysBetween(currentCycle.periodStartDate, end) + 1 : cycleDay,
     cycleDay,
   };
+}
+
+export interface StormSummary {
+  stormDays: number; // so far, while it's under way
+  endDate?: string; // logged, or estimated when endLogged is false; none while under way
+  ongoing: boolean; // the latest storm, not ended yet
+  endLogged: boolean; // false: a past storm whose end was never logged (stormDays is estimated)
+  cycleLength?: number; // a past cycle: up to the next storm
+  cycleDay?: number; // the current cycle: today's day in it
+  sunnyPeak?: string; // a past cycle's estimated sunny peak
+}
+
+// One storm's cycle at a glance (the storm screen's line), for the storm starting on startISO.
+export function getStormSummary(
+  settings: CycleSettings,
+  { currentCycle, history }: CycleLog,
+  startISO: string,
+  todayISO: string
+): StormSummary | null {
+  if (currentCycle.periodStartDate === startISO) {
+    const { stormDays, cycleDay, endDate } = getCurrentCycleSummary(currentCycle, todayISO);
+    return { stormDays, endDate, ongoing: !endDate, endLogged: true, cycleDay };
+  }
+  const cycle = getPassedCycles(settings, currentCycle, history).find((c) => c.startDate === startISO);
+  if (!cycle) return null;
+  const { stormDays, endDate, endLogged, cycleLength, sunnyPeak } = cycle;
+  return { stormDays, endDate, ongoing: false, endLogged, cycleLength, sunnyPeak };
 }

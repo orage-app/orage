@@ -8,6 +8,7 @@ import {
   groupForecastDays,
   getPassedCycles,
   getStatusPhase,
+  getStormSummary,
 } from '../forecast';
 
 const fallback: CycleSettings = { averageCycleLength: 28, averagePeriodLength: 5 };
@@ -247,5 +248,36 @@ describe('groupForecastDays', () => {
     expect(groupForecastDays(days)).toEqual(
       getForecastRange(fallback, currentCycle, history, '2026-01-01', '2026-04-30', today, ['2026-02-15'])
     );
+  });
+});
+
+describe('getStormSummary', () => {
+  const log = {
+    history: [{ periodStartDate: '2026-08-01', periodEndDate: '2026-08-05' }, { periodStartDate: '2026-08-29' }],
+    currentCycle: { periodStartDate: '2026-09-26' },
+  };
+
+  it('gives a past storm its length, its cycle and its sunny peak', () => {
+    const summary = getStormSummary(fallback, log, '2026-08-01', '2026-10-04');
+    expect(summary).toMatchObject({ stormDays: 5, endDate: '2026-08-05', ongoing: false, endLogged: true, cycleLength: 28 });
+    expect(summary?.sunnyPeak).toBeDefined();
+  });
+
+  it('marks a past storm whose end was never logged', () => {
+    expect(getStormSummary(fallback, log, '2026-08-29', '2026-10-04')).toMatchObject({ endDate: '2026-09-02', endLogged: false, cycleLength: 28 });
+  });
+
+  it('counts the storm under way so far, and the day of the cycle', () => {
+    expect(getStormSummary(fallback, log, '2026-09-26', '2026-10-04')).toEqual({
+      stormDays: 9,
+      endDate: undefined,
+      ongoing: true,
+      endLogged: true,
+      cycleDay: 9,
+    });
+  });
+
+  it('is null for a start that is not in the log', () => {
+    expect(getStormSummary(fallback, log, '2026-09-01', '2026-10-04')).toBeNull();
   });
 });

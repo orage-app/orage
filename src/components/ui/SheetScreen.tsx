@@ -16,7 +16,7 @@ export interface SheetHandle {
 }
 
 interface SheetScreenProps {
-  snapPoints: string[];
+  snapPoints?: string[]; // none: the sheet fits its content
   children: ReactNode;
   backgroundColor?: string;
   // Draws the whole sheet surface instead (e.g. the Journal's scalloped paper); backgroundColor is ignored.
@@ -125,7 +125,7 @@ export default function SheetScreen({
       ref={sheetRef}
       index={0}
       snapPoints={snapPoints}
-      enableDynamicSizing={false}
+      enableDynamicSizing={!snapPoints}
       enablePanDownToClose
       onAnimate={onAnimate}
       onChange={onChange}
