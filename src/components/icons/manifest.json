@@ -1,5 +1,5 @@
 {
-  "_comment": "App icon name -> source SVG in assets/icons (without .svg). Run `npm run icons` after editing. Optional scale: [\"file\", 1.2].",
+  "_comment": "App icon name -> source SVG in assets/icons (without .svg). Run `npm run icons` after editing. Optional scale and rotation in degrees: [\"file\", 1.2] or [\"file\", 0.85, 45].",
   "sun": "weather/sunny",
   "cloud-sun": "weather/cloudy-day",
   "cloud": "interface/cloud",
@@ -26,6 +26,11 @@
   "chevron-left": "arrows/arrow-single-left",
   "chevron-right": "arrows/arrow-single-right",
   "x": "interface/cross",
+  "plus": [
+    "interface/cross",
+    0.85,
+    45
+  ],
   "export": "interface/download",
   "delete": "interface/delete",
   "mood-flame": "misc/fire",

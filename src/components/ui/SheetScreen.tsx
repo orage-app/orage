@@ -66,6 +66,19 @@ export default function SheetScreen({
     },
   }));
 
+  // Switching between snap points and fitting the content (e.g. Your cycles' list, pulled up to
+  // 94%, then a storm's calendar): settle on the first position, or the sheet keeps the old
+  // height's place and floats above the bottom of the screen.
+  const fitsContent = !snapPoints;
+  const firstLayout = useRef(true);
+  useEffect(() => {
+    if (firstLayout.current) {
+      firstLayout.current = false;
+      return;
+    }
+    sheetRef.current?.snapToIndex(0);
+  }, [fitsContent]);
+
   // Back button / gestures pop the route: slide the sheet down first, then leave.
   useEffect(
     () =>

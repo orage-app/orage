@@ -22,7 +22,7 @@ type SheetView = { kind: 'list' } | { kind: 'storm'; index: number } | { kind: '
 
 // Bottom sheet from Home's "Your cycles" card: every cycle, newest first. The one place a storm is
 // changed: a row opens its storm (StormDetail, then "Change the dates" or delete it), and "Add a
-// storm" logs a forgotten one. Each view fades in. The list opens at about half height; a storm's
+// storm" (first, with a plus so it doesn't read as a cycle) logs a forgotten one. Each view fades in. The list opens at about half height; a storm's
 // views fit their content. A row tapped on Home opens straight on its storm.
 export default function YourCyclesScreen() {
   const insets = useSafeAreaInsets();
@@ -67,6 +67,14 @@ export default function YourCyclesScreen() {
       <>
         <SheetHeading title="Your cycles" />
         <Card>
+          <Row
+            icon="plus"
+            label="Add a storm"
+            note="One you forgot to log."
+            onPress={() => setView({ kind: 'dates', index: null })}
+          />
+        </Card>
+        <Card>
           <CurrentCycleRow
             cycle={getCurrentCycleSummary(currentCycle, todayISO)}
             onPress={() => setView({ kind: 'storm', index: history.length })}
@@ -77,14 +85,6 @@ export default function YourCyclesScreen() {
               <PassedCycleRow cycle={cycle} onPress={() => setView({ kind: 'storm', index: passed.length - 1 - i })} />
             </View>
           ))}
-        </Card>
-        <Card>
-          <Row
-            icon="cloud-lightning"
-            label="Add a storm"
-            note="One you forgot to log."
-            onPress={() => setView({ kind: 'dates', index: null })}
-          />
         </Card>
         {passed.length === 0 && <EmptyState text={NO_PASSED_CYCLES} />}
         {passed.length > 0 && (

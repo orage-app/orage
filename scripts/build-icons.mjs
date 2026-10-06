@@ -15,7 +15,7 @@ const CANVAS = 170; // fits the used icons (most are 140–165 units); larger on
 
 const round = (n) => Math.round(n * 100) / 100;
 
-function readGlyph(name, source, scale) {
+function readGlyph(name, source, scale, rotate) {
   const file = path.join(ICONS_DIR, `${source}.svg`);
   if (!fs.existsSync(file)) throw new Error(`Icon "${name}": ${path.relative(ROOT, file)} not found`);
   const svg = fs.readFileSync(file, 'utf8');
@@ -29,23 +29,24 @@ function readGlyph(name, source, scale) {
 
   const size = CANVAS / scale;
   const viewBox = [-(size - width) / 2, -(size - height) / 2, size, size].map(round).join(' ');
-  return { viewBox, paths };
+  return rotate ? { viewBox, paths, rotate } : { viewBox, paths };
 }
 
 const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
 const glyphs = {};
 for (const [name, entry] of Object.entries(manifest)) {
   if (name.startsWith('_')) continue;
-  const [source, scale = 1] = Array.isArray(entry) ? entry : [entry];
-  glyphs[name] = readGlyph(name, source, scale);
+  const [source, scale = 1, rotate = 0] = Array.isArray(entry) ? entry : [entry];
+  glyphs[name] = readGlyph(name, source, scale, rotate);
 }
 
 const names = Object.keys(glyphs);
 const body = names
   .map((name) => {
-    const { viewBox, paths } = glyphs[name];
+    const { viewBox, paths, rotate } = glyphs[name];
     const d = paths.map((p) => `      '${p}',`).join('\n');
-    return `  '${name}': {\n    viewBox: '${viewBox}',\n    paths: [\n${d}\n    ],\n  },`;
+    const turn = rotate ? `\n    rotate: ${rotate},` : '';
+    return `  '${name}': {\n    viewBox: '${viewBox}',${turn}\n    paths: [\n${d}\n    ],\n  },`;
   })
   .join('\n');
 
@@ -56,6 +57,7 @@ ${names.map((n) => `  | '${n}'`).join('\n')};
 
 export interface Glyph {
   viewBox: string;
+  rotate?: number; // degrees, around the canvas centre
   paths: string[];
 }
 

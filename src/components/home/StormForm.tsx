@@ -88,6 +88,9 @@ export default function StormForm({ index, todayISO, onClose, onBack, endOnly = 
   const allowsStart = editing ? undefined : (dateISO: string) => canAddStormOn(log, dateISO, todayISO);
   const endBounds = getEndBounds(log, index, start, todayISO);
   const noneLabel = noneLabelFor(start);
+  // Whether some start could offer "Not ended yet" / "Not logged": a new storm, the latest one, or
+  // a past one never ended. A past storm with an end stays below the next storm, so never.
+  const mayHaveNone = !editing || index === storms.length - 1 || !editing.periodEndDate;
   const startOk = allowsStart ? allowsStart(start) : isInBounds(start, startBounds);
   const endOk = end === undefined ? !!noneLabel : isInBounds(end, endBounds);
 
@@ -146,15 +149,18 @@ export default function StormForm({ index, todayISO, onClose, onBack, endOnly = 
           onPress={() => setField('end')}
         />
       </View>
-      {noneLabel && (
+      {/* Its row is kept while picks could bring the chip back, so the sheet doesn't jump. */}
+      {mayHaveNone && (
         <View style={styles.noneRow}>
-          <PressableScale
-            onPress={() => setEnd(undefined)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: end === undefined }}
-          >
-            <Chip label={noneLabel} selected={end === undefined} />
-          </PressableScale>
+          {noneLabel && (
+            <PressableScale
+              onPress={() => setEnd(undefined)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: end === undefined }}
+            >
+              <Chip label={noneLabel} selected={end === undefined} />
+            </PressableScale>
+          )}
         </View>
       )}
       <StormCalendar
@@ -166,7 +172,10 @@ export default function StormForm({ index, todayISO, onClose, onBack, endOnly = 
         marked={isOtherStormDay}
         onChange={pick}
       />
-      {summary && <Text style={[typography.label, styles.summary]}>{summaryText(summary)}</Text>}
+      {/* Always one line, so picks never change the sheet's height. */}
+      <Text style={[typography.label, styles.summary]} numberOfLines={1} adjustsFontSizeToFit>
+        {summary ? summaryText(summary) : ' '}
+      </Text>
       <Button label="Save" disabled={!startOk || !endOk} onPress={save} />
       {!onBack && <Button variant="link" label="Not now" onPress={onClose} />}
     </>
@@ -211,6 +220,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   fieldActive: { borderColor: colors.textPrimary },
-  noneRow: { flexDirection: 'row' },
+  noneRow: { flexDirection: 'row', minHeight: sizes.chipHeight },
   summary: { textAlign: 'center' },
 });
