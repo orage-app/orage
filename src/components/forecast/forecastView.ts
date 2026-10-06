@@ -15,6 +15,7 @@ export interface ForecastViewProps {
   earliest: MonthKey; // how far back the past goes
   latest: MonthKey; // how far ahead the forecast goes
   onOpenDay: (date: string) => void;
+  onOpenStorm: (index: number) => void; // a logged storm, opened in Your cycles
   onTodayVisibleChange: (visible: boolean) => void; // the screen shows "Today" while it's off screen
   ref?: Ref<ForecastViewHandle>;
 }

@@ -53,6 +53,17 @@ export function canAddStormOn(log: CycleLog, dateISO: string, todayISO: string):
   return stormsOf(log).every((storm) => dateISO < storm.periodStartDate || dateISO > lastDayOf(storm));
 }
 
+// The logged storm a day belongs to (its index), or null. The storm under way runs up to today;
+// a past storm whose end was never logged only holds its start day.
+export function findStormOn(log: CycleLog, dateISO: string, todayISO: string): number | null {
+  const storms = stormsOf(log);
+  const index = storms.findIndex((storm, i) => {
+    const last = storm.periodEndDate ?? (i === storms.length - 1 ? todayISO : storm.periodStartDate);
+    return dateISO >= storm.periodStartDate && dateISO <= last;
+  });
+  return index === -1 ? null : index;
+}
+
 // Days a storm starting on startISO can end on: from its start to the day before the next
 // storm, or today. index is the storm being edited, null for a new one.
 export function getEndBounds(log: CycleLog, index: number | null, startISO: string, todayISO: string): DateBounds {

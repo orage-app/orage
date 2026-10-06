@@ -9,6 +9,7 @@ import {
   CycleLog,
   deleteStorm,
   editStorm,
+  findStormOn,
   getEndBounds,
   getStartBounds,
   isInBounds,
@@ -157,6 +158,23 @@ describe('getUpdateTarget', () => {
 
   it('adds a new storm once the latest one is over', () => {
     expect(getUpdateTarget(three, today)).toBeNull();
+  });
+});
+
+describe('findStormOn', () => {
+  it('finds the storm a day is inside', () => {
+    expect(findStormOn(three, '2026-07-01', today)).toBe(0);
+    expect(findStormOn(three, '2026-08-03', today)).toBe(1);
+    expect(findStormOn(three, '2026-09-01', today)).toBe(2);
+    expect(findStormOn(three, '2026-08-10', today)).toBeNull();
+  });
+
+  it('runs the storm under way up to today, a never-ended past one only on its start', () => {
+    const open = { history: [{ periodStartDate: '2026-08-20' }], currentCycle: { periodStartDate: '2026-09-20' } };
+    expect(findStormOn(open, '2026-09-27', today)).toBe(1);
+    expect(findStormOn(open, '2026-09-28', today)).toBeNull();
+    expect(findStormOn(open, '2026-08-20', today)).toBe(0);
+    expect(findStormOn(open, '2026-08-21', today)).toBeNull();
   });
 });
 

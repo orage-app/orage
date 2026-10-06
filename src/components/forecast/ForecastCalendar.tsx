@@ -7,7 +7,7 @@ import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../t
 import Icon from '../Icon';
 import { AccentDot, Badge, Card, Divider, Row } from '../ui';
 import { ForecastViewProps, useForecastRange } from './forecastView';
-import { cycleDayLabel, dayA11yLabel, journalLink, JournalLink, phaseName, seasonName } from './labels';
+import { cycleDayLabel, dayA11yLabel, journalLink, JournalLink, phaseName, seasonName, stormLink } from './labels';
 import MonthSwitcher from './MonthSwitcher';
 import { isHighlightSeason } from './seasonTint';
 
@@ -18,7 +18,8 @@ const LEGEND: ForecastPhase[] = ['menstrual', 'follicular', 'ovulation', 'luteal
 // their season's colour; the other seasons only tint the day number (seasonTint.ts).
 // Tapping a day shows it in the card below; today is picked when the month holds it.
 export default function ForecastCalendar(props: ForecastViewProps) {
-  const { logsByDate, todayISO, earliest, latest, onOpenDay, onTodayVisibleChange, ref } = props;
+  const { currentCycle, history, logsByDate, todayISO, earliest, latest, onOpenDay, onOpenStorm, onTodayVisibleChange, ref } =
+    props;
   const insets = useSafeAreaInsets();
   const thisMonth = monthOf(todayISO);
   const [shown, setShown] = useState<MonthKey>(thisMonth);
@@ -106,6 +107,8 @@ export default function ForecastCalendar(props: ForecastViewProps) {
           day={selectedDay}
           link={journalLink(selectedDay.date, todayISO, logsByDate)}
           onOpen={() => onOpenDay(selectedDay.date)}
+          storm={stormLink(selectedDay.date, todayISO, currentCycle, history)}
+          onOpenStorm={onOpenStorm}
         />
       )}
     </ScrollView>
@@ -155,10 +158,13 @@ interface DayCardProps {
   day: ForecastDay;
   link: JournalLink;
   onOpen: () => void;
+  storm: number | null;
+  onOpenStorm: (index: number) => void;
 }
 
-// The picked day: its weather, its season and cycle day, and its journal page when there is one.
-function DayCard({ day, link, onOpen }: DayCardProps) {
+// The picked day: its weather, its season and cycle day, its journal page when there is one, and
+// its storm when it's inside a logged one.
+function DayCard({ day, link, onOpen, storm, onOpenStorm }: DayCardProps) {
   return (
     <Card>
       <View style={styles.dayCard}>
@@ -176,6 +182,8 @@ function DayCard({ day, link, onOpen }: DayCardProps) {
       </View>
       {link.canOpen && <Divider />}
       {link.canOpen && <Row icon="notebook" label={link.label} onPress={onOpen} />}
+      {storm !== null && <Divider />}
+      {storm !== null && <Row icon="cloud-lightning" label="See this storm" onPress={() => onOpenStorm(storm)} />}
     </Card>
   );
 }

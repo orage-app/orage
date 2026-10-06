@@ -49,6 +49,7 @@ export default function ForecastScreen() {
   }, [todayVisible, reduceMotion, todayOpacity]);
   const todayStyle = useAnimatedStyle(() => ({ opacity: todayOpacity.value }));
   const openDay = useCallback((date: string) => navigation.navigate('Journal', { date }), [navigation]);
+  const openStorm = useCallback((storm: number) => navigation.navigate('YourCycles', { storm }), [navigation]);
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
   if (!settings || !currentCycle) return null;
@@ -72,6 +73,7 @@ export default function ForecastScreen() {
     earliest: earliestMonth,
     latest: shiftMonth(thisMonth, MONTHS_AHEAD),
     onOpenDay: openDay,
+    onOpenStorm: openStorm,
     onTodayVisibleChange: setTodayVisible,
     ref: shownView,
   };
@@ -80,7 +82,7 @@ export default function ForecastScreen() {
     <ScreenBackground gradient={gradients.forecast}>
       <Reveal index={0} style={[styles.header, { paddingTop: insets.top + spacing.section }]}>
         <ScreenTitle
-          title={`${averages.cycleLength}-Day Forecast`}
+          title="Forecast"
           subtitle={`Cycle started ${formatMonthDay(currentCycle.periodStartDate)} · Day ${cycleDayNumber} of ${averages.cycleLength}`}
         />
         <View style={styles.controls}>

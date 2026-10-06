@@ -2,7 +2,8 @@ import { formatLongDate, formatMonthDay } from '../../domain/dateMath';
 import { ForecastDay, ForecastPhase, PhaseGroup } from '../../domain/forecast';
 import { canOpenJournal } from '../../domain/journal';
 import { getPhaseContent, getPhaseLabel } from '../../domain/phaseContent';
-import { DayLog } from '../../domain/types';
+import { findStormOn } from '../../domain/stormLog';
+import { CurrentCycle, CycleRecord, DayLog } from '../../domain/types';
 
 // Season first, the clinical name only as the quiet second word ("Autumn · Luteal").
 export function phaseName(phase: ForecastPhase): string {
@@ -46,4 +47,10 @@ export function journalLink(dateISO: string, todayISO: string, logsByDate: Recor
     hasPage,
     label: hasPage ? 'Open the journal page' : "Write today's page",
   };
+}
+
+// The logged storm a day sits inside (index, oldest first), opened in Your cycles; null when the
+// day isn't part of one. Storms are only seen here, changed in Your cycles.
+export function stormLink(dateISO: string, todayISO: string, currentCycle: CurrentCycle, history: CycleRecord[]): number | null {
+  return findStormOn({ currentCycle, history }, dateISO, todayISO);
 }

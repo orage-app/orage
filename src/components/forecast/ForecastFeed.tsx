@@ -136,13 +136,21 @@ export default function ForecastFeed(props: ForecastViewProps) {
       initialNumToRender={Math.min(daysBetween(fromISO, toISO) + 1, 16)}
       windowSize={9}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + sizes.screenBottomPadding }]}
+      style={styles.list}
+      contentContainerStyle={{ paddingBottom: insets.bottom + sizes.screenBottomPadding }}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: sizes.screenGutter },
+  // The list is as wide as its cards and clips its top corners like a card's, so rows sliding under
+  // a pinned header never show in the header's rounded corners.
+  list: {
+    marginHorizontal: sizes.screenGutter,
+    overflow: 'hidden',
+    borderTopLeftRadius: radii.card,
+    borderTopRightRadius: radii.card,
+  },
   // Each group reads as one card: its header on top in the season's colour, then its rows, white
   // or tinted too for winter and summer (seasonTint.ts). Solid colours rather than `surface`, so
   // nothing shows through the pinned header.
