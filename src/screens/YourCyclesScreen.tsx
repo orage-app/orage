@@ -23,7 +23,8 @@ type SheetView = { kind: 'list' } | { kind: 'storm'; index: number } | { kind: '
 // Bottom sheet from Home's "Your cycles" card: every cycle, newest first. The one place a storm is
 // changed: a row opens its storm (StormDetail, then "Change the dates" or delete it), and "Add a
 // storm" (first, with a plus so it doesn't read as a cycle) logs a forgotten one. Each view fades in. The list opens at about half height; a storm's
-// views fit their content. A row tapped on Home opens straight on its storm.
+// views fit their content. A row tapped on Home opens straight on its storm, with no list behind
+// it (so no "Back").
 export default function YourCyclesScreen() {
   const insets = useSafeAreaInsets();
   const requested = useRoute<RouteProp<RootStackParamList, 'YourCycles'>>().params?.storm;
@@ -31,6 +32,8 @@ export default function YourCyclesScreen() {
   const currentCycle = useCycleStore((s) => s.currentCycle);
   const history = useCycleStore((s) => s.history);
   const sheetRef = useRef<SheetHandle>(null);
+  // Opened from a Home row: the storm page has no list behind it, so no "Back".
+  const [fromHome] = useState(() => requested !== undefined && requested >= 0 && requested <= history.length);
   // Storms are addressed by index, oldest first, the current cycle's last.
   const [view, setView] = useState<SheetView>(() =>
     requested !== undefined && requested >= 0 && requested <= history.length
@@ -52,16 +55,16 @@ export default function YourCyclesScreen() {
       <StormDetail
         index={view.index}
         todayISO={todayISO}
-        onBack={toList}
+        onBack={fromHome ? undefined : toList}
         onChangeDates={() => setView({ kind: 'dates', index: view.index })}
         onDeleted={closeSheet}
       />
     );
   } else if (view.kind === 'dates') {
     const { index } = view;
-    // Back to the storm, or to the list for a new one.
+    // Cancel: back to the storm, or to the list for a new one.
     const back = index === null ? toList : () => setView({ kind: 'storm', index });
-    content = <StormForm index={index} todayISO={todayISO} onClose={closeSheet} onBack={back} />;
+    content = <StormForm index={index} todayISO={todayISO} onClose={closeSheet} onCancel={back} />;
   } else {
     content = (
       <>

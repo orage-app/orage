@@ -42,7 +42,7 @@ export default function StormSheet({ currentCycle, todayISO, onClose, startOnSto
         index={target}
         todayISO={todayISO}
         onClose={onClose}
-        onBack={straightToStorm ? undefined : () => setStep('choose')}
+        onCancel={straightToStorm ? undefined : () => setStep('choose')}
         endOnly
       />
     );

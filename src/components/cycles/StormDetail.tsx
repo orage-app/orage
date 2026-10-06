@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 import { addDays, formatMonthDay } from '../../domain/dateMath';
 import { getStormSummary } from '../../domain/forecast';
 import { useCycleStore } from '../../store/cycleStore';
 import { colors, spacing } from '../../theme';
+import Icon from '../Icon';
 import SheetHeading from '../home/SheetHeading';
-import { Button, Card, haptics, Row, RowList } from '../ui';
+import { Button, Card, haptics, PressableScale, Row, RowList } from '../ui';
 
 interface StormDetailProps {
   index: number; // oldest first, the current cycle's last
   todayISO: string;
-  onBack: () => void;
+  onBack?: () => void; // "Back" to the list; none when opened straight from a Home row
   onChangeDates: () => void;
   onDeleted: () => void;
 }
@@ -27,8 +27,9 @@ function plural(count: number, unit: string): string {
 }
 
 // Your cycles: one storm, read-only, before changing it. Its days, its cycle and the sunny peak;
-// "Change the dates" opens the calendar (StormForm), "Delete this storm" asks first. The only
-// storm left can't be deleted.
+// "Change the dates" opens the calendar (StormForm), with "Back" (to the list) under it when the
+// list is where it came from, and
+// a bin on the title's line deletes it, asking first. The only storm left can't be deleted.
 export default function StormDetail({ index, todayISO, onBack, onChangeDates, onDeleted }: StormDetailProps) {
   const settings = useCycleStore((s) => s.settings);
   const currentCycle = useCycleStore((s) => s.currentCycle);
@@ -89,10 +90,21 @@ export default function StormDetail({ index, todayISO, onBack, onChangeDates, on
 
   return (
     <>
-      <View style={styles.back}>
-        <Button variant="link" icon="arrow-left" label="Back" onPress={onBack} />
-      </View>
-      <SheetHeading title="Your storm" />
+      <SheetHeading
+        title="Your storm"
+        right={
+          canDelete && (
+            <PressableScale
+              onPress={() => setConfirmingDelete(true)}
+              hitSlop={spacing.sm}
+              accessibilityRole="button"
+              accessibilityLabel="Delete this storm"
+            >
+              <Icon name="delete" color={colors.caution} />
+            </PressableScale>
+          )
+        }
+      />
       <Card>
         <RowList
           items={facts}
@@ -101,16 +113,7 @@ export default function StormDetail({ index, todayISO, onBack, onChangeDates, on
         />
       </Card>
       <Button label="Change the dates" onPress={onChangeDates} />
-      {canDelete && (
-        <View style={styles.delete}>
-          <Button variant="link" label="Delete this storm" color={colors.caution} onPress={() => setConfirmingDelete(true)} />
-        </View>
-      )}
+      {onBack && <Button variant="link" label="Back" onPress={onBack} />}
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  back: { flexDirection: 'row' }, // a row: link buttons centre themselves (alignSelf) in a column
-  delete: { marginTop: spacing.lg },
-});

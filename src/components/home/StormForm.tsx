@@ -25,7 +25,7 @@ interface StormFormProps {
   index: number | null; // the storm to edit (oldest first, the current cycle's last), null for a new one
   todayISO: string;
   onClose: () => void;
-  onBack?: () => void; // "← Back" at the top left (like the Journal); without it, "Not now" under Save
+  onCancel?: () => void; // "Cancel" under Save (back where it came from); without it, "Not now" closes
   endOnly?: boolean; // Home's Update: an existing storm's start and delete are left to Your cycles
 }
 
@@ -43,10 +43,10 @@ function summaryText(summary: StormSummary): string {
 
 // One screen for a storm: "Started" and "Ended" fields over a month calendar where the storm is
 // a band (a tap sets the selected field; after a start, the end is selected), "Not ended yet" for
-// the latest storm, a line about its cycle, then Save. Deleting is Your cycles' StormDetail; with
+// the latest storm, a line about its cycle, then Save and "Cancel" (or "Not now"). Deleting is Your cycles' StormDetail; with
 // endOnly (Home's Update) the start is fixed too. The calendar only offers days the storm rules
 // allow (domain/stormLog), so a save is never refused.
-export default function StormForm({ index, todayISO, onClose, onBack, endOnly = false }: StormFormProps) {
+export default function StormForm({ index, todayISO, onClose, onCancel, endOnly = false }: StormFormProps) {
   const settings = useCycleStore((s) => s.settings);
   const currentCycle = useCycleStore((s) => s.currentCycle);
   const history = useCycleStore((s) => s.history);
@@ -126,11 +126,6 @@ export default function StormForm({ index, todayISO, onClose, onBack, endOnly = 
 
   return (
     <>
-      {onBack && (
-        <View style={styles.back}>
-          <Button variant="link" icon="arrow-left" label="Back" onPress={onBack} />
-        </View>
-      )}
       <SheetHeading
         title={!editing ? 'A new storm' : endOnly ? 'Your storm' : 'Change the dates'}
         hint={fixedStart ? 'To move its start or delete it, go to Your cycles.' : undefined}
@@ -177,7 +172,7 @@ export default function StormForm({ index, todayISO, onClose, onBack, endOnly = 
         {summary ? summaryText(summary) : ' '}
       </Text>
       <Button label="Save" disabled={!startOk || !endOk} onPress={save} />
-      {!onBack && <Button variant="link" label="Not now" onPress={onClose} />}
+      <Button variant="link" label={onCancel ? 'Cancel' : 'Not now'} onPress={onCancel ?? onClose} />
     </>
   );
 }
@@ -207,7 +202,6 @@ function DateField({ label, value, active, onPress }: DateFieldProps) {
 }
 
 const styles = StyleSheet.create({
-  back: { flexDirection: 'row' }, // a row: link buttons centre themselves (alignSelf) in a column
   fields: { flexDirection: 'row', gap: spacing.md },
   field: {
     flex: 1,
