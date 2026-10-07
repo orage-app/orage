@@ -74,4 +74,6 @@ export const shadows = {
   soft: { boxShadow: '0px 4px 24px rgba(15, 23, 42, 0.06)' },
   // Polaroid and mood bubbles lifting off the journal page.
   paper: { boxShadow: '0px 2px 16px rgba(15, 23, 42, 0.08)' },
+  // The floating tab bar, so it stands out on the pale skies and gradients.
+  bar: { boxShadow: '0px 8px 32px rgba(15, 23, 42, 0.18)' },
 } as const;

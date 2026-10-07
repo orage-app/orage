@@ -75,7 +75,8 @@ const styles = StyleSheet.create({
     width: sizes.tabBarWidth,
     height: sizes.tabBarHeight,
     borderRadius: radii.pill,
-    backgroundColor: colors.surfaceTranslucent,
+    backgroundColor: colors.tabBar,
+    ...shadows.bar,
   },
   capsuleSlot: {
     position: 'absolute',

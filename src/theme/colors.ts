@@ -19,7 +19,8 @@ export const colors = {
 
   surface: 'rgba(255, 255, 255, 0.92)', // cards, banner, tab bar pill base
   surfaceSolid: palette.white, // active segment, active tab circle
-  surfaceTranslucent: 'rgba(255, 255, 255, 0.6)', // segmented-control track, tab bar
+  surfaceTranslucent: 'rgba(255, 255, 255, 0.6)', // segmented-control track, month switcher
+  tabBar: palette.hairline, // floating tab bar pill, plain so it shows over any content
   divider: palette.hairline,
   badge: palette.hairline,
   badgeText: palette.slate,
