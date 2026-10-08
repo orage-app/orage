@@ -15,6 +15,7 @@ export const radii = {
   sheet: 24,
   pill: 999,
   sketch: 14, // hand-drawn frame and sky cards
+  field: 12, // the storm screen's Started / Ended fields
   polaroid: 6,
 } as const;
 

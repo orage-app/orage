@@ -130,43 +130,45 @@ export default function StormForm({ index, todayISO, onClose, onCancel, endOnly 
         title={!editing ? 'A new storm' : endOnly ? 'Your storm' : 'Change the dates'}
         hint={fixedStart ? 'To move its start or delete it, go to Your cycles.' : undefined}
       />
-      <View style={styles.fields}>
-        <DateField
-          label="Started"
-          value={formatMonthDay(start)}
-          active={field === 'start'}
-          onPress={fixedStart ? undefined : () => setField('start')}
-        />
-        <DateField
-          label="Ended"
-          value={end ? formatMonthDay(end) : (noneLabel ?? '–')}
-          active={field === 'end'}
-          onPress={() => setField('end')}
+      <View style={styles.dates}>
+        <View style={styles.fields}>
+          <DateField
+            label="Started"
+            value={formatMonthDay(start)}
+            active={field === 'start'}
+            onPress={fixedStart ? undefined : () => setField('start')}
+          />
+          <DateField
+            label="Ended"
+            value={end ? formatMonthDay(end) : (noneLabel ?? '–')}
+            active={field === 'end'}
+            onPress={() => setField('end')}
+          />
+        </View>
+        {/* Its row is kept while picks could bring the chip back, so the sheet doesn't jump. */}
+        {mayHaveNone && (
+          <View style={styles.noneRow}>
+            {noneLabel && (
+              <PressableScale
+                onPress={() => setEnd(undefined)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: end === undefined }}
+              >
+                <Chip label={noneLabel} selected={end === undefined} />
+              </PressableScale>
+            )}
+          </View>
+        )}
+        <StormCalendar
+          bounds={field === 'start' ? startBounds : endBounds}
+          allows={field === 'start' ? allowsStart : undefined}
+          todayISO={todayISO}
+          band={{ start, end: bandEnd }}
+          picked={end ? [start, end] : [start]}
+          marked={isOtherStormDay}
+          onChange={pick}
         />
       </View>
-      {/* Its row is kept while picks could bring the chip back, so the sheet doesn't jump. */}
-      {mayHaveNone && (
-        <View style={styles.noneRow}>
-          {noneLabel && (
-            <PressableScale
-              onPress={() => setEnd(undefined)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: end === undefined }}
-            >
-              <Chip label={noneLabel} selected={end === undefined} />
-            </PressableScale>
-          )}
-        </View>
-      )}
-      <StormCalendar
-        bounds={field === 'start' ? startBounds : endBounds}
-        allows={field === 'start' ? allowsStart : undefined}
-        todayISO={todayISO}
-        band={{ start, end: bandEnd }}
-        picked={end ? [start, end] : [start]}
-        marked={isOtherStormDay}
-        onChange={pick}
-      />
       {/* Always one line, so picks never change the sheet's height. */}
       <Text style={[typography.label, styles.summary]} numberOfLines={1} adjustsFontSizeToFit>
         {summary ? summaryText(summary) : ' '}
@@ -202,13 +204,15 @@ export function DateField({ label, value, active, onPress }: DateFieldProps) {
 }
 
 const styles = StyleSheet.create({
+  // Fields, the "Not ended yet" row and the calendar, closer together than the sheet's sections.
+  dates: { gap: spacing.sm },
   fields: { flexDirection: 'row', gap: spacing.md },
   field: {
     flex: 1,
     gap: spacing.xs / 2,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs + spacing.xs / 2,
     paddingHorizontal: spacing.md,
-    borderRadius: radii.card,
+    borderRadius: radii.field,
     borderWidth: sizes.sketchStroke,
     borderColor: colors.surface,
     backgroundColor: colors.surface,

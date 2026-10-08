@@ -137,8 +137,8 @@ export default function StormCalendar({
                   >
                     {Number(dateISO.slice(8))}
                   </Text>
+                  {isToday && !selected && <View style={styles.todayDot} />}
                 </View>
-                <View style={[styles.todayDot, isToday && !selected && styles.todayDotShown]} />
               </PressableScale>
             );
           })}
@@ -149,8 +149,9 @@ export default function StormCalendar({
 }
 
 const styles = StyleSheet.create({
+  // Weeks 2pt apart, so a storm's band reads as one line per week.
   card: {
-    gap: spacing.xs,
+    gap: spacing.xs / 2,
     padding: spacing.md,
     borderRadius: radii.card,
     backgroundColor: colors.surface,
@@ -159,7 +160,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.xs,
   },
   arrow: { width: sizes.calendarDay, height: sizes.calendarDay, alignItems: 'center', justifyContent: 'center' },
   week: { flexDirection: 'row' },
@@ -201,6 +201,13 @@ const styles = StyleSheet.create({
   // where it was tapped).
   outside: { opacity: 0.45 },
   todayText: { fontFamily: typography.bodyStrong.fontFamily },
-  todayDot: { width: sizes.todayDot, height: sizes.todayDot, borderRadius: radii.pill, marginTop: spacing.xs / 2 },
-  todayDotShown: { backgroundColor: colors.accent },
+  // Inside the day's circle, under the number, so it takes no row height of its own.
+  todayDot: {
+    position: 'absolute',
+    bottom: spacing.xs / 2,
+    width: sizes.todayDot,
+    height: sizes.todayDot,
+    borderRadius: radii.pill,
+    backgroundColor: colors.accent,
+  },
 });

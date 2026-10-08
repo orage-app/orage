@@ -103,6 +103,23 @@ export default function OnboardingScreen() {
     );
 
   const questionIndex = QUESTION_INDEX[step];
+  // Pinned under the scrolling step, so Back / Continue never need a scroll (the storm calendar is tall).
+  const footer =
+    step === 'start' ? (
+      <Footer
+        onBack={goBack}
+        onNext={() => {
+          setLastStartScreen('start');
+          goTo('duration');
+        }}
+      />
+    ) : step === 'start-approx' ? (
+      <Footer onBack={goBack} />
+    ) : step === 'duration' ? (
+      <Footer onBack={goBack} onNext={() => goTo('cycle')} />
+    ) : step === 'cycle' ? (
+      <Footer onBack={goBack} onNext={finish} nextLabel="See my forecast" />
+    ) : null;
 
   return (
     <ScreenBackground gradient={GRADIENT}>
@@ -112,7 +129,7 @@ export default function OnboardingScreen() {
           styles.content,
           {
             paddingTop: insets.top + spacing.xl,
-            paddingBottom: insets.bottom + spacing.xxl,
+            paddingBottom: footer ? spacing.lg : insets.bottom + spacing.xxl,
           },
         ]}
         showsVerticalScrollIndicator={false}
@@ -182,13 +199,6 @@ export default function OnboardingScreen() {
                 </View>
                 <Button variant="link" label="I'm not sure of the exact day" onPress={() => goTo('start-approx')} />
               </View>
-              <Footer
-                onBack={goBack}
-                onNext={() => {
-                  setLastStartScreen('start');
-                  goTo('duration');
-                }}
-              />
             </>
           )}
 
@@ -212,7 +222,6 @@ export default function OnboardingScreen() {
                   ))}
                 </View>
               </View>
-              <Footer onBack={goBack} />
             </>
           )}
 
@@ -225,7 +234,6 @@ export default function OnboardingScreen() {
                 />
                 <LengthPicker kind="storm" value={stormLength} onChange={setStormLength} />
               </View>
-              <Footer onBack={goBack} onNext={() => goTo('cycle')} />
             </>
           )}
 
@@ -238,11 +246,11 @@ export default function OnboardingScreen() {
                 />
                 <LengthPicker kind="cycle" value={cycleLength} onChange={setCycleLength} />
               </View>
-              <Footer onBack={goBack} onNext={finish} nextLabel="See my forecast" />
             </>
           )}
         </Animated.View>
       </ScrollView>
+      {footer && <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.lg }]}>{footer}</View>}
     </ScreenBackground>
   );
 }
@@ -337,13 +345,14 @@ const styles = StyleSheet.create({
   lead: { color: colors.textSecondary },
   actions: { gap: spacing.lg },
   // The storm screen's layout (StormForm): fields, the "Not ended yet" row, the calendar.
-  stormDates: { gap: spacing.lg },
+  stormDates: { gap: spacing.sm },
   fields: { flexDirection: 'row', gap: spacing.md },
   noneRow: { flexDirection: 'row', minHeight: sizes.chipHeight },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   pickerCard: { paddingTop: spacing.lg },
   // Question + its control, centered in the space above the footer (short steps float mid-screen).
   middle: { flexGrow: 1, justifyContent: 'center', gap: spacing.xxl },
+  footer: { paddingHorizontal: sizes.screenGutter, paddingTop: spacing.sm },
   footerRow: {
     flexDirection: 'row',
     alignItems: 'center',
