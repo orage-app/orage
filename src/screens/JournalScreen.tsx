@@ -94,8 +94,7 @@ export default function JournalScreen() {
     else save(buildSkippedLog(date));
   };
 
-  // The way forward sits top right, like turning a notebook page: "Next" on the steps (on the
-  // sky step once one is picked), "Save this page" on the review.
+  // "Next" on the steps (on the sky step once one is picked), "Save this page" on the review.
   const forward =
     step === 'review'
       ? { label: 'Save this page', onPress: () => save(buildDayLog(date, draft)) }
@@ -103,17 +102,27 @@ export default function JournalScreen() {
         ? null
         : { label: 'Next', arrow: 'right' as const, onPress: () => goToStep(1) };
 
-  // "Close" alone, pinned at the bottom above the nav bar, on every page.
+  // Pinned at the bottom above the nav bar, under the thumb: Back and the way forward while
+  // writing (Close then sits top left), "Close" alone on the opening and read pages.
+  const stepping = mode === 'write' && step !== 'intro';
   const [footerHeight, setFooterHeight] = useState(0);
   const renderFooter = useCallback(
     (props: BottomSheetFooterProps) => (
       <BottomSheetFooter {...props} bottomInset={insets.bottom}>
         <View style={styles.footerBar} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
-          <HandButton label="Close" tone="quiet" onPress={() => sheet.current?.close()} />
+          {stepping ? (
+            <View style={styles.stepRow}>
+              <TextLink label="Back" arrow="left" onPress={() => goToStep(-1)} />
+              {forward && <TextLink {...forward} forward />}
+            </View>
+          ) : (
+            <HandButton label="Close" tone="quiet" onPress={() => sheet.current?.close()} />
+          )}
         </View>
       </BottomSheetFooter>
     ),
-    [insets.bottom]
+    // goToStep and forward are rebuilt each render; they only change with these.
+    [insets.bottom, stepping, step, draft, date]
   );
 
   return (
@@ -130,10 +139,9 @@ export default function JournalScreen() {
       <PaperPage>
         {/* The top row stays put while the page scrolls under it. */}
         <View style={styles.topBar}>
-          {mode === 'write' && step !== 'intro' ? (
+          {stepping ? (
             <View style={styles.navRow}>
-              <TextLink label="Back" arrow="left" onPress={() => goToStep(-1)} />
-              {forward && <TextLink {...forward} forward />}
+              <TextLink label="Close" onPress={() => sheet.current?.close()} />
             </View>
           ) : (
             <DayNav {...neighbours} onChange={setDate} />
@@ -424,4 +432,13 @@ const styles = StyleSheet.create({
   step: { flexGrow: 1 },
   stepPrompt: { marginBottom: spacing.md },
   footerBar: { alignItems: 'center', paddingTop: spacing.md, paddingBottom: spacing.lg, backgroundColor: colors.paper },
+  // Back on the left, the way forward on the right; as tall as the Close button, so the page never jumps.
+  stepRow: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: sizes.screenGutter,
+    minHeight: sizes.journalFooterRow,
+  },
 });

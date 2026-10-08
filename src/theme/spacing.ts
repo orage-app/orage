@@ -27,6 +27,7 @@ export const sizes = {
   tabBarHeight: 60,
   tabActiveSize: 72, // width of the active tab's white capsule
   journalButton: 56,
+  journalFooterRow: 45, // the journal's Close button: handButton line 26 + padding 2×8 + stroke 2×1.5
   iconSm: 16,
   iconMd: 20,
   iconLg: 24,
