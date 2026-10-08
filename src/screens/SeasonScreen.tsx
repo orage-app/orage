@@ -13,7 +13,7 @@ import {
   SkyHeader,
 } from '../components/ui';
 import { getStageLabel } from '../domain/phaseContent';
-import { PhaseTip, PhaseTraitKind } from '../domain/types';
+import { PhaseTip } from '../domain/types';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { colors, durations, fontFamilies, sizes, spacing, typography } from '../theme';
 
@@ -29,8 +29,6 @@ const SECTIONS: { value: Section; label: string }[] = [
 
 // The title sits where Home's does, below its wordmark and journal button row, so it doesn't jump between tabs.
 const TITLE_TOP = spacing.xl + sizes.journalButton - spacing.sm + spacing.xxl;
-
-const TRAIT_ICON: Record<PhaseTraitKind, IconName> = { energy: 'zap', focus: 'lightbulb', mood: 'smile' };
 
 const TIP_SECTIONS: TipSection[] = ['eat', 'move', 'plan'];
 const TIP_STYLE: Record<TipSection, { title: string; icon: IconName; verb: string; noun: string }> = {
@@ -101,15 +99,6 @@ export default function SeasonScreen() {
             <View style={styles.paragraphs}>
               <Text style={[typography.body, styles.secondaryText]}>{content.overview.summary}</Text>
               <Text style={[typography.body, styles.secondaryText]}>{daily.overviewText}</Text>
-              {/* The season's traits, closing what's happening as a plain line. */}
-              <View style={styles.traits}>
-                {content.traits.map((trait) => (
-                  <View key={trait.id} style={styles.trait}>
-                    <Icon name={TRAIT_ICON[trait.kind]} size={sizes.iconSm} color={colors.textSecondary} />
-                    <Text style={[typography.label, styles.secondaryText]}>{trait.label}</Text>
-                  </View>
-                ))}
-              </View>
             </View>
             <Divider />
             <View style={styles.tipRows}>
@@ -190,8 +179,6 @@ function TipSectionView({ section, intro, today, allTips }: TipSectionViewProps)
 }
 
 const styles = StyleSheet.create({
-  traits: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.xs, marginTop: spacing.xs },
-  trait: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   tabs: { marginTop: spacing.section, alignItems: 'flex-start' }, // the pill hugs its labels
   body: { gap: spacing.xxl },
   group: { gap: spacing.md },

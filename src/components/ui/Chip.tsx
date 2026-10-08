@@ -9,7 +9,7 @@ interface ChipProps {
   selected?: boolean;
 }
 
-// Tinted pill: Season traits, onboarding picks, storm days. Selected reads like the primary button.
+// Tinted pill: onboarding picks, storm days, reminder frequencies. Selected reads like the primary button.
 export default function Chip({ icon, label, background = colors.surfaceTranslucent, selected = false }: ChipProps) {
   const color = selected ? colors.surfaceSolid : colors.textPrimary;
   return (
