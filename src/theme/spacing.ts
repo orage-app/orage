@@ -32,7 +32,6 @@ export const sizes = {
   hairline: 1,
   grabber: { width: 80, height: 4 },
   // Season
-  tabUnderline: { width: 20, height: 3 }, // under the active section tab
   iconTile: 40, // tinted square behind the Eat / Move / Plan icons
   chipHeight: 32,
   // Journal

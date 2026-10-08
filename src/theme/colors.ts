@@ -29,18 +29,6 @@ export const colors = {
   grabber: palette.grabber,
   journalButton: 'rgba(255, 255, 255, 0.55)', // sits on the sky, reads as #e0f4fb
 
-  // Season: tinted trait chips (energy · focus · mood) and Eat / Move / Plan icon tiles.
-  tabUnderline: palette.sunDot, // active section tab
-  chipEnergy: '#fbeccd',
-  chipFocus: '#efe7e0',
-  chipMood: '#e6e8d1',
-  tileEat: '#f0f4eb',
-  tileEatIcon: '#4d7c0f',
-  tileMove: '#ecf0fc',
-  tileMoveIcon: '#1d4ed8',
-  tilePlan: '#f4effe',
-  tilePlanIcon: '#7c3aed',
-
   // Forecast: each season's colour. Winter and summer fill whole cards and bands, so they're a
   // shade lighter to keep text and strokes readable; the others only tint a header or a number.
   phaseTint: {
