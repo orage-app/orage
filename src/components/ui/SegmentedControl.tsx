@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LayoutRectangle, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { colors, durations, easings, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
+import { colors, durations, easings, maxFontScale, radii, shadows, sizes, spacing, typography } from '../../theme';
 
 interface SegmentedControlProps<T extends string> {
   options: { value: T; label: string }[];
@@ -9,7 +9,8 @@ interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-// Pill track with a white thumb that slides to the selected segment ("List | Calendar").
+// Pill track with a white thumb that slides to the selected segment ("List | Calendar"). Drawn like
+// the tab bar (grey track, white thumb with a soft shadow) so it reads on pale pages and skies alike.
 export default function SegmentedControl<T extends string>({ options, value, onChange }: SegmentedControlProps<T>) {
   const [layouts, setLayouts] = useState<Record<string, LayoutRectangle>>({});
   const x = useSharedValue(0);
@@ -64,7 +65,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     padding: sizes.segmentPadding,
     borderRadius: radii.pill,
-    backgroundColor: colors.surfaceTranslucent,
+    backgroundColor: colors.tabBar,
   },
   thumb: {
     position: 'absolute',
@@ -73,6 +74,7 @@ const styles = StyleSheet.create({
     left: 0,
     borderRadius: radii.pill,
     backgroundColor: colors.surfaceSolid,
+    ...shadows.soft,
   },
   hidden: { opacity: 0 },
   segment: {

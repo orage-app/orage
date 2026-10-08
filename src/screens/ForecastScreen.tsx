@@ -14,7 +14,7 @@ import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
 import { ForecastView, usePrefsStore } from '../store/prefsStore';
-import { colors, durations, easings, gradients, maxFontScale, radii, sizes, spacing, typography } from '../theme';
+import { colors, durations, easings, gradients, maxFontScale, radii, shadows, sizes, spacing, typography } from '../theme';
 
 const MONTHS_AHEAD = 6;
 const MONTHS_BACK = 12;
@@ -128,6 +128,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md + spacing.xs,
     borderRadius: radii.pill,
     backgroundColor: colors.surfaceSolid,
+    ...shadows.soft, // like the switch's thumb, so it lifts off the pale page
   },
   body: { flex: 1 },
 });
