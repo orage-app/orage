@@ -4,8 +4,9 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Wordmark from '../../components/brand/Wordmark';
 import StormCalendar from '../../components/home/StormCalendar';
+import { DateField } from '../../components/home/StormForm';
 import { Button, Card, Chip, haptics, PressableScale, ScreenBackground, SkyHeader, Stepper } from '../../components/ui';
-import { addDays, getTodayISO } from '../../domain/dateMath';
+import { addDays, formatMonthDay, getTodayISO } from '../../domain/dateMath';
 import {
   APPROX_START_OPTIONS,
   deriveInitialPeriodEndDate,
@@ -41,6 +42,9 @@ export default function OnboardingScreen() {
   // Back from "duration" returns to the start screen that supplied the date.
   const [lastStartScreen, setLastStartScreen] = useState<Step>('start');
   const [startDate, setStartDate] = useState(todayISO);
+  // The calendar's end, as when logging a storm: none means "Not ended yet".
+  const [endDate, setEndDate] = useState<string | undefined>(undefined);
+  const [field, setField] = useState<'start' | 'end'>('start');
   const [stormLength, setStormLength] = useState<number>(ONBOARDING_DEFAULTS.stormLength);
   const [cycleLength, setCycleLength] = useState<number>(ONBOARDING_DEFAULTS.cycleLength);
 
@@ -61,9 +65,24 @@ export default function OnboardingScreen() {
     if (step === 'cycle') return goTo('duration');
   };
 
+  // A start picked on the calendar: the end after it is kept, else back to "Not ended yet".
+  const pickDay = (date: string) => {
+    if (field === 'end') {
+      setEndDate(date);
+      return;
+    }
+    setStartDate(date);
+    setEndDate((current) => (current && current >= date ? current : undefined));
+    setField('end');
+  };
+
   const finish = () => {
     haptics.success();
-    const periodEndDate = deriveInitialPeriodEndDate(startDate, stormLength, todayISO);
+    // The calendar gives the end; a rough start still estimates it.
+    const periodEndDate =
+      lastStartScreen === 'start'
+        ? endDate
+        : deriveInitialPeriodEndDate(startDate, stormLength, todayISO);
     completeOnboarding(
       { averageCycleLength: cycleLength, averagePeriodLength: stormLength },
       {
@@ -128,15 +147,39 @@ export default function OnboardingScreen() {
           {step === 'start' && (
             <>
               <View style={styles.middle}>
-                <Question title="When did your last storm start?" hint="Tap the day it began." />
-                <StormCalendar
-                  bounds={getOnboardingStartBounds(todayISO)}
-                  todayISO={todayISO}
-                  value={startDate}
-                  onChange={(date) => {
-                                    setStartDate(date);
-                  }}
-                />
+                <Question title="When did your last storm start?" hint="Tap the day it began, then the day it ended." />
+                <View style={styles.stormDates}>
+                  <View style={styles.fields}>
+                    <DateField
+                      label="Started"
+                      value={formatMonthDay(startDate)}
+                      active={field === 'start'}
+                      onPress={() => setField('start')}
+                    />
+                    <DateField
+                      label="Ended"
+                      value={endDate ? formatMonthDay(endDate) : 'Not ended yet'}
+                      active={field === 'end'}
+                      onPress={() => setField('end')}
+                    />
+                  </View>
+                  <View style={styles.noneRow}>
+                    <PressableScale
+                      onPress={() => setEndDate(undefined)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: endDate === undefined }}
+                    >
+                      <Chip label="Not ended yet" selected={endDate === undefined} />
+                    </PressableScale>
+                  </View>
+                  <StormCalendar
+                    bounds={field === 'start' ? getOnboardingStartBounds(todayISO) : { min: startDate, max: todayISO }}
+                    todayISO={todayISO}
+                    band={{ start: startDate, end: endDate ?? todayISO }}
+                    picked={endDate ? [startDate, endDate] : [startDate]}
+                    onChange={pickDay}
+                  />
+                </View>
                 <Button variant="link" label="I'm not sure of the exact day" onPress={() => goTo('start-approx')} />
               </View>
               <Footer
@@ -293,6 +336,10 @@ const styles = StyleSheet.create({
   question: { gap: spacing.sm },
   lead: { color: colors.textSecondary },
   actions: { gap: spacing.lg },
+  // The storm screen's layout (StormForm): fields, the "Not ended yet" row, the calendar.
+  stormDates: { gap: spacing.lg },
+  fields: { flexDirection: 'row', gap: spacing.md },
+  noneRow: { flexDirection: 'row', minHeight: sizes.chipHeight },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   pickerCard: { paddingTop: spacing.lg },
   // Question + its control, centered in the space above the footer (short steps float mid-screen).

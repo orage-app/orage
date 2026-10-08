@@ -185,7 +185,7 @@ interface DateFieldProps {
 }
 
 // "Started" / "Ended": the selected one is what a calendar tap sets.
-function DateField({ label, value, active, onPress }: DateFieldProps) {
+export function DateField({ label, value, active, onPress }: DateFieldProps) {
   return (
     <PressableScale
       style={[styles.field, active && styles.fieldActive]}

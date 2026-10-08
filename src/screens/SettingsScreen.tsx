@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import appConfig from '../../app.json';
-import StormCalendar from '../components/home/StormCalendar';
+import StormForm from '../components/home/StormForm';
 import {
   AccentDot,
   Button,
@@ -29,7 +29,7 @@ import {
   ReminderKind,
   shiftJournalTime,
 } from '../domain/reminders';
-import { clampLength, getStormStartBounds, LengthKind, LENGTH_BOUNDS } from '../domain/settings';
+import { clampLength, LengthKind, LENGTH_BOUNDS } from '../domain/settings';
 import IconGallery from '../dev/IconGallery';
 import SkyGallery from '../dev/SkyGallery';
 import { buildSampleJournal, SAMPLE_DAYS } from '../dev/journalSeed';
@@ -48,15 +48,17 @@ import { getScheduledReminders, ScheduledReminder, sendTestReminders } from '../
 import { clearAllData, exportAllData } from '../store/userData';
 import { colors, gradients, spacing, typography } from '../theme';
 
-type EditingRow = 'start' | LengthKind | null;
+type EditingRow = LengthKind | null;
 
 export default function SettingsScreen() {
   const today = useTodayStatus();
   const setSettings = useCycleStore((s) => s.setSettings);
-  const setCurrentPeriodStart = useCycleStore((s) => s.setCurrentPeriodStart);
   const [editing, setEditing] = useState<EditingRow>(null);
   const [exportError, setExportError] = useState(false);
   const deleteSheet = useRef<BottomSheetModal>(null);
+  const stormSheet = useRef<BottomSheetModal>(null);
+  // Bumped on each opening, so the storm form starts again from the saved dates.
+  const [stormFormKey, setStormFormKey] = useState(0);
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
   if (!today) return null;
@@ -68,7 +70,6 @@ export default function SettingsScreen() {
   // The storm length stays editable if no storm end was ever confirmed (it still uses the estimate).
   const cycleLearned = averages.isFromHistory;
   const stormLearned = averages.isFromHistory && stormsLearnedFrom > 0;
-  const startBounds = getStormStartBounds(currentCycle, history, todayISO);
 
   const toggle = (row: Exclude<EditingRow, null>) => {
     setEditing(editing === row ? null : row);
@@ -79,10 +80,6 @@ export default function SettingsScreen() {
     setSettings({ ...settings, [key]: clampLength(kind, settings[key] + delta) });
   };
 
-  const changeStart = (dateISO: string) => {
-    setCurrentPeriodStart(dateISO);
-  };
-
   const runExport = async () => {
     setExportError(false);
     try {
@@ -90,6 +87,12 @@ export default function SettingsScreen() {
     } catch {
       setExportError(true);
     }
+  };
+
+  const openStorm = () => {
+    setEditing(null);
+    setStormFormKey((key) => key + 1);
+    stormSheet.current?.present();
   };
 
   const deleteEverything = () => {
@@ -119,18 +122,8 @@ export default function SettingsScreen() {
             <Row
               label="Last storm"
               value={formatStartDate(currentCycle.periodStartDate, todayISO)}
-              onPress={() => toggle('start')}
+              onPress={openStorm}
             />
-            {editing === 'start' && (
-              <View style={styles.calendar}>
-                <StormCalendar
-                  bounds={startBounds}
-                  todayISO={todayISO}
-                  value={currentCycle.periodStartDate}
-                  onChange={changeStart}
-                />
-              </View>
-            )}
             <Divider />
             <Row
               label="Storm length"
@@ -196,6 +189,16 @@ export default function SettingsScreen() {
         {__DEV__ && <IconGallery />}
         {__DEV__ && <SkyGallery />}
       </ScrollScreen>
+
+      <SheetModal sheetRef={stormSheet}>
+        <StormForm
+          key={stormFormKey}
+          index={history.length}
+          todayISO={todayISO}
+          onClose={() => stormSheet.current?.dismiss()}
+          onCancel={() => stormSheet.current?.dismiss()}
+        />
+      </SheetModal>
 
       <SheetModal sheetRef={deleteSheet}>
         <Text style={typography.cardTitle}>Clear the whole sky?</Text>
@@ -395,7 +398,6 @@ function JournalDevTools() {
 const styles = StyleSheet.create({
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.lg },
   section: { gap: spacing.md },
-  calendar: { paddingHorizontal: spacing.sm, paddingBottom: spacing.sm },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   secondary: { color: colors.textSecondary },
   version: { textAlign: 'center' },

@@ -18,7 +18,6 @@ interface CycleStore {
   addStorm: (storm: CycleRecord, todayISO: string) => boolean;
   editStorm: (index: number, storm: CycleRecord, todayISO: string) => boolean;
   deleteStorm: (index: number) => boolean;
-  setCurrentPeriodStart: (date: string) => void; // correct the current storm's start (Settings)
   clearAll: () => void;
 }
 
@@ -69,15 +68,6 @@ export const useCycleStore = create<CycleStore>((set, get) => {
     addStorm: (storm, todayISO) => applyStormChange((log) => addStorm(log, storm, todayISO)),
     editStorm: (index, storm, todayISO) => applyStormChange((log) => editStorm(log, index, storm, todayISO)),
     deleteStorm: (index) => applyStormChange((log) => deleteStorm(log, index)),
-
-    setCurrentPeriodStart: (date) => {
-      const { currentCycle } = get();
-      if (!currentCycle) return;
-      const nextCurrentCycle: CurrentCycle = { ...currentCycle, periodStartDate: date };
-
-      setJSON(CURRENT_CYCLE_KEY, nextCurrentCycle);
-      set({ currentCycle: nextCurrentCycle });
-    },
 
     clearAll: () => {
       removeKey(SETTINGS_KEY);

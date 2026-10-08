@@ -1,4 +1,3 @@
-import { addDays } from './dateMath';
 import { CurrentCycle, CycleRecord, CycleSettings, DayLog } from './types';
 
 export type LengthKind = 'storm' | 'cycle';
@@ -17,21 +16,6 @@ export function clampLength(kind: LengthKind, days: number): number {
 export interface DateBounds {
   min?: string; // undefined: no earlier limit
   max: string;
-}
-
-// The current storm's start can move, but not into the future, not past the day it
-// cleared, and not back into the previous cycle (after that storm's start and end).
-export function getStormStartBounds(currentCycle: CurrentCycle, history: CycleRecord[], todayISO: string): DateBounds {
-  const endLimit = currentCycle.periodEndDate;
-  const max = endLimit && endLimit < todayISO ? endLimit : todayISO;
-
-  const previous = history[history.length - 1];
-  if (!previous) return { max };
-  const previousLast =
-    previous.periodEndDate && previous.periodEndDate > previous.periodStartDate
-      ? previous.periodEndDate
-      : previous.periodStartDate;
-  return { min: addDays(previousLast, 1), max };
 }
 
 export function clampDate(dateISO: string, bounds: DateBounds): string {

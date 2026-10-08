@@ -1,4 +1,4 @@
-import { buildExport, clampDate, clampLength, getStormStartBounds } from '../settings';
+import { buildExport, clampDate, clampLength } from '../settings';
 
 describe('clampLength', () => {
   it('keeps values inside the storm limits', () => {
@@ -11,27 +11,6 @@ describe('clampLength', () => {
     expect(clampLength('cycle', 10)).toBe(18);
     expect(clampLength('cycle', 28)).toBe(28);
     expect(clampLength('cycle', 90)).toBe(60);
-  });
-});
-
-describe('getStormStartBounds', () => {
-  it('stops at today with no history and no end date', () => {
-    expect(getStormStartBounds({ periodStartDate: '2026-09-20' }, [], '2026-09-26')).toEqual({ max: '2026-09-26' });
-  });
-
-  it('stops at the day the storm cleared', () => {
-    const bounds = getStormStartBounds({ periodStartDate: '2026-09-10', periodEndDate: '2026-09-14' }, [], '2026-09-26');
-    expect(bounds.max).toBe('2026-09-14');
-  });
-
-  it('stays after the previous storm ended', () => {
-    const history = [{ periodStartDate: '2026-08-12', periodEndDate: '2026-08-16' }];
-    expect(getStormStartBounds({ periodStartDate: '2026-09-10' }, history, '2026-09-26').min).toBe('2026-08-17');
-  });
-
-  it('stays after the previous start when its end was never confirmed', () => {
-    const history = [{ periodStartDate: '2026-08-12' }];
-    expect(getStormStartBounds({ periodStartDate: '2026-09-10' }, history, '2026-09-26').min).toBe('2026-08-13');
   });
 });
 
