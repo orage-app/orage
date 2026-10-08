@@ -83,19 +83,8 @@ export default function SeasonScreen() {
     >
       <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} showDot />
 
-      {/* The season's traits as a plain line, then the tabs: the same on every tab, so the pill never moves. */}
-      <View style={styles.header}>
-        <View style={styles.traits}>
-          {content.traits.map((trait) => (
-            <View key={trait.id} style={styles.trait}>
-              <Icon name={TRAIT_ICON[trait.kind]} size={sizes.iconSm} color={colors.textSecondary} />
-              <Text style={[typography.label, styles.secondaryText]}>{trait.label}</Text>
-            </View>
-          ))}
-        </View>
-        <View style={styles.tabs}>
-          <SegmentedControl options={SECTIONS} value={section} onChange={pickSection} />
-        </View>
+      <View style={styles.tabs}>
+        <SegmentedControl options={SECTIONS} value={section} onChange={pickSection} />
       </View>
 
       {/* Keyed by section so each tab fades in when picked. */}
@@ -112,6 +101,15 @@ export default function SeasonScreen() {
             <View style={styles.paragraphs}>
               <Text style={[typography.body, styles.secondaryText]}>{content.overview.summary}</Text>
               <Text style={[typography.body, styles.secondaryText]}>{daily.overviewText}</Text>
+              {/* The season's traits, closing what's happening as a plain line. */}
+              <View style={styles.traits}>
+                {content.traits.map((trait) => (
+                  <View key={trait.id} style={styles.trait}>
+                    <Icon name={TRAIT_ICON[trait.kind]} size={sizes.iconSm} color={colors.textSecondary} />
+                    <Text style={[typography.label, styles.secondaryText]}>{trait.label}</Text>
+                  </View>
+                ))}
+              </View>
             </View>
             <Divider />
             <View style={styles.tipRows}>
@@ -192,10 +190,9 @@ function TipSectionView({ section, intro, today, allTips }: TipSectionViewProps)
 }
 
 const styles = StyleSheet.create({
-  header: { marginTop: spacing.section, gap: spacing.lg },
-  traits: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.xs },
+  traits: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.xs, marginTop: spacing.xs },
   trait: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  tabs: { alignItems: 'flex-start' }, // the pill hugs its labels
+  tabs: { marginTop: spacing.section, alignItems: 'flex-start' }, // the pill hugs its labels
   body: { gap: spacing.xxl },
   group: { gap: spacing.md },
   secondaryText: { color: colors.textSecondary },
