@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatWeekdayDay } from '../../domain/dateMath';
 import { ForecastDay } from '../../domain/forecast';
@@ -17,6 +17,13 @@ interface ForecastDayRowProps {
 // [Sat 26] [• or notebook] [icon] [Day 12] ……… [Storm incoming]. Fixed columns, so every row lines up.
 // The phase isn't repeated here: the group header above names it.
 function ForecastDayRow({ day, link, onTint, onPress }: ForecastDayRowProps) {
+  // The hand-drawn SVG icon is the row's heaviest part: it's drawn a frame after the text, so a
+  // fast scroll always shows rows (dates and words), their icons filling in just after.
+  const [iconShown, setIconShown] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setIconShown(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   // The weather icon and the cycle day share one quiet grey, darker on a tinted card.
   const quietColor = onTint ? colors.textSecondary : colors.textTertiary;
   const content = (
@@ -30,7 +37,7 @@ function ForecastDayRow({ day, link, onTint, onPress }: ForecastDayRowProps) {
         )}
       </View>
       <View style={styles.icon}>
-        <Icon name={day.weather.icon} color={quietColor} />
+        {iconShown && <Icon name={day.weather.icon} color={quietColor} />}
       </View>
       <Text style={[typography.label, { color: quietColor }]} maxFontSizeMultiplier={maxFontScale.pill}>
         {cycleDayLabel(day)}
