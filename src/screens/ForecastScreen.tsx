@@ -119,7 +119,8 @@ export default function ForecastScreen() {
 const styles = StyleSheet.create({
   header: { gap: spacing.lg, paddingHorizontal: sizes.screenGutter, paddingBottom: spacing.sm },
   controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  switch: { flex: 1 },
+  // Takes the room left by the Today pill, but the track itself only hugs its labels.
+  switch: { flex: 1, alignItems: 'flex-start' },
   todayPill: {
     height: sizes.monthSwitcherHeight,
     justifyContent: 'center',
