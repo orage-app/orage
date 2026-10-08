@@ -1,7 +1,7 @@
 import { memo, useEffect, useImperativeHandle, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatLongDate, getMonthWeeks, monthBounds, monthIndex, MonthKey, monthOf, shiftMonth } from '../../domain/dateMath';
+import { formatLongDate, getMonthGrid, monthBounds, monthIndex, MonthKey, monthOf, shiftMonth } from '../../domain/dateMath';
 import { ForecastDay, ForecastPhase } from '../../domain/forecast';
 import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
@@ -26,10 +26,9 @@ export default function ForecastCalendar(props: ForecastViewProps) {
   const [selected, setSelected] = useState(todayISO);
   const isThisMonth = monthIndex(shown) === monthIndex(thisMonth);
 
-  const { firstISO, lastISO } = monthBounds(shown);
-  const groups = useForecastRange(props, firstISO, lastISO);
+  const weeks = useMemo(() => getMonthGrid(shown.year, shown.month), [shown]);
+  const groups = useForecastRange(props, weeks[0][0], weeks[weeks.length - 1][6]);
   const days = useMemo(() => new Map(groups.flatMap((g) => g.days).map((day) => [day.date, day])), [groups]);
-  const weeks = useMemo(() => getMonthWeeks(shown.year, shown.month), [shown]);
 
   const showMonth = (month: MonthKey) => {
     setShown(month);
@@ -65,15 +64,16 @@ export default function ForecastCalendar(props: ForecastViewProps) {
         {weeks.map((week, w) => (
           <View key={w} style={styles.week}>
             {week.map((dateISO, d) => {
-              const day = dateISO ? days.get(dateISO) : undefined;
-              if (!day) return <View key={d} style={styles.cell} />;
+              const day = days.get(dateISO);
+              if (!day) return <View key={dateISO} style={styles.cell} />;
               // The band runs across the week: rounded where its phase starts or ends.
-              const before = d > 0 && week[d - 1] ? days.get(week[d - 1] as string) : undefined;
-              const after = d < 6 && week[d + 1] ? days.get(week[d + 1] as string) : undefined;
+              const before = d > 0 ? days.get(week[d - 1]) : undefined;
+              const after = d < 6 ? days.get(week[d + 1]) : undefined;
               return (
                 <CalendarDay
-                  key={d}
+                  key={dateISO}
                   day={day}
+                  outside={monthOf(dateISO).month !== shown.month}
                   startsBand={before?.phase !== day.phase}
                   endsBand={after?.phase !== day.phase}
                   selected={day.date === selected}
@@ -117,6 +117,7 @@ export default function ForecastCalendar(props: ForecastViewProps) {
 
 interface CalendarDayProps {
   day: ForecastDay;
+  outside: boolean; // a neighbouring month's day, filling the 6 weeks: lighter
   startsBand: boolean;
   endsBand: boolean;
   selected: boolean;
@@ -124,7 +125,7 @@ interface CalendarDayProps {
 }
 
 // Plain Pressable (no press animation): a month redraws ~30 of these at once.
-const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selected, onPress }: CalendarDayProps) {
+const CalendarDay = memo(function CalendarDay({ day, outside, startsBand, endsBand, selected, onPress }: CalendarDayProps) {
   const tint = colors.phaseTint[day.phase];
   const highlight = isHighlightSeason(day.phase);
   return (
@@ -136,20 +137,38 @@ const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selec
       accessibilityState={{ selected }}
     >
       {highlight && (
-        <View style={[styles.band, { backgroundColor: tint }, startsBand && styles.bandStart, endsBand && styles.bandEnd]} />
+        <View
+          style={[
+            styles.band,
+            { backgroundColor: tint },
+            startsBand && styles.bandStart,
+            endsBand && styles.bandEnd,
+            outside && styles.outside,
+          ]}
+        />
       )}
       <View style={[styles.day, selected && styles.daySelected]}>
-        <View style={[styles.number, !highlight && { backgroundColor: tint }]}>
-          <Text
-            style={[typography.label, styles.dayNumber, day.isToday && styles.todayNumber]}
-            maxFontSizeMultiplier={maxFontScale.pill}
-          >
-            {Number(day.date.slice(8))}
-          </Text>
+        <View style={[styles.dayContent, outside && !selected && styles.outside]}>
+          <View>
+            {/* A fixed circle, always painted (clear on a band) and never flattened: Android drew some
+                of these square once a month switch gave them a colour. */}
+            <View collapsable={false} style={[styles.number, { backgroundColor: highlight ? 'transparent' : tint }]}>
+              <Text
+                style={[typography.label, styles.dayNumber, day.isToday && styles.todayNumber]}
+                maxFontSizeMultiplier={maxFontScale.pill}
+              >
+                {Number(day.date.slice(8))}
+              </Text>
+            </View>
+            {day.isToday && (
+              <View style={styles.todayMark}>
+                <AccentDot size={sizes.todayDot} />
+              </View>
+            )}
+          </View>
+          <Icon name={day.weather.icon} size={sizes.iconSm} color={colors.textSecondary} />
         </View>
-        <Icon name={day.weather.icon} size={sizes.iconSm} color={colors.textSecondary} />
       </View>
-      <View style={styles.todayMark}>{day.isToday && <AccentDot size={sizes.todayDot} />}</View>
     </Pressable>
   );
 });
@@ -190,32 +209,40 @@ function DayCard({ day, link, onOpen, storm, onOpenStorm }: DayCardProps) {
 
 const styles = StyleSheet.create({
   content: { gap: spacing.xl, paddingHorizontal: sizes.screenGutter },
-  grid: { paddingHorizontal: spacing.sm, paddingVertical: spacing.md, gap: spacing.xs },
+  grid: { paddingHorizontal: spacing.sm, paddingVertical: spacing.md, gap: spacing.xs / 2 },
   week: { flexDirection: 'row' },
   weekday: { flex: 1, textAlign: 'center', paddingBottom: spacing.xs },
   cell: { flex: 1, height: sizes.forecastCalendarDay, alignItems: 'center', justifyContent: 'center' },
   // Behind the day, edge to edge so neighbouring days of a phase join into one band.
-  band: { position: 'absolute', left: 0, right: 0, top: spacing.xs, bottom: spacing.xs },
+  band: { position: 'absolute', left: 0, right: 0, top: spacing.xs / 2, bottom: spacing.xs / 2 },
   bandStart: { borderTopLeftRadius: radii.pill, borderBottomLeftRadius: radii.pill, left: spacing.xs / 2 },
   bandEnd: { borderTopRightRadius: radii.pill, borderBottomRightRadius: radii.pill, right: spacing.xs / 2 },
   day: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xs / 2,
     // The cell's full width and the band's height, so the picked day's ring fills its box.
     width: '100%',
-    height: sizes.forecastCalendarDay - spacing.xs * 2,
+    height: sizes.forecastCalendarDay - spacing.xs,
     borderRadius: radii.pill,
     borderWidth: sizes.sketchStroke,
     borderColor: 'transparent',
   },
   daySelected: { borderColor: colors.textPrimary },
+  dayContent: { alignItems: 'center', gap: spacing.xs / 4 },
+  // A neighbouring month's day, like the storm calendar's.
+  outside: { opacity: 0.45 },
   // The tinted pill behind a quiet season's number; clear for winter and summer, which have the band.
-  number: { minWidth: sizes.iconMd, alignItems: 'center', paddingHorizontal: spacing.xs, borderRadius: radii.pill },
+  number: {
+    width: sizes.forecastCalendarNumber,
+    height: sizes.forecastCalendarNumber,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: sizes.forecastCalendarNumber / 2,
+  },
   dayNumber: { color: colors.textPrimary },
   todayNumber: { fontFamily: typography.bodyStrong.fontFamily },
-  // Just under the ring, in the gap between weeks, so it doesn't sit on the ring's edge.
-  todayMark: { position: 'absolute', bottom: -(spacing.xs + spacing.xs / 2), height: sizes.todayDot },
+  // On the number circle's top right corner, like a badge, so it takes no height of its own.
+  todayMark: { position: 'absolute', top: -spacing.xs / 2, right: -spacing.xs, height: sizes.todayDot },
   legend: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -8,7 +8,7 @@ import {
   formatFullMonthDay,
   formatLongDate,
   formatRelativeDay,
-  getMonthWeeks,
+  getMonthGrid,
   getTodayISO,
   parseISODate,
   toISODate,
@@ -108,18 +108,18 @@ describe('formatRelativeDay', () => {
   });
 });
 
-describe('getMonthWeeks', () => {
-  it('lays a month out in Monday-first weeks', () => {
+describe('getMonthGrid', () => {
+  it('lays a month out in 6 Monday-first weeks, with the neighbouring months around it', () => {
     // September 2026 starts on a Tuesday and has 30 days.
-    const weeks = getMonthWeeks(2026, 9);
-    expect(weeks).toHaveLength(5);
-    expect(weeks[0]).toEqual([null, '2026-09-01', '2026-09-02', '2026-09-03', '2026-09-04', '2026-09-05', '2026-09-06']);
-    expect(weeks[4]).toEqual(['2026-09-28', '2026-09-29', '2026-09-30', null, null, null, null]);
+    const weeks = getMonthGrid(2026, 9);
+    expect(weeks).toHaveLength(6);
+    expect(weeks[0]).toEqual(['2026-08-31', '2026-09-01', '2026-09-02', '2026-09-03', '2026-09-04', '2026-09-05', '2026-09-06']);
+    expect(weeks[5]).toEqual(['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-10', '2026-10-11']);
   });
 
   it('handles a month starting on a Monday and leap Februaries', () => {
-    expect(getMonthWeeks(2026, 6)[0][0]).toBe('2026-06-01');
-    expect(getMonthWeeks(2028, 2).flat().filter(Boolean)).toHaveLength(29);
+    expect(getMonthGrid(2026, 6)[0][0]).toBe('2026-06-01');
+    expect(getMonthGrid(2028, 2).flat().filter((d) => d.startsWith('2028-02'))).toHaveLength(29);
   });
 });
 

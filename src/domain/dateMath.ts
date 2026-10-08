@@ -72,18 +72,15 @@ export function formatFullMonthDay(dateISO: string): string {
   return `${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCDate()}`;
 }
 
-// A month as calendar weeks, Monday first; null fills the days outside the month. month is 1-12.
-export function getMonthWeeks(year: number, month: number): (string | null)[][] {
+// A month as 6 calendar weeks, Monday first, filled with the neighbouring months' days, so a
+// calendar keeps one height whatever the month. month is 1-12.
+export const MONTH_GRID_WEEKS = 6;
+export function getMonthGrid(year: number, month: number): string[][] {
   const first = toISODate(new Date(Date.UTC(year, month - 1, 1)));
-  const lead = (parseISODate(first).getUTCDay() + 6) % 7;
-  const dayCount = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const cells: (string | null)[] = Array(lead).fill(null);
-  for (let i = 0; i < dayCount; i++) cells.push(addDays(first, i));
-  while (cells.length % 7 !== 0) cells.push(null);
-
-  const weeks: (string | null)[][] = [];
-  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
-  return weeks;
+  const monday = addDays(first, -((parseISODate(first).getUTCDay() + 6) % 7));
+  return Array.from({ length: MONTH_GRID_WEEKS }, (_, w) =>
+    Array.from({ length: 7 }, (_, d) => addDays(monday, w * 7 + d))
+  );
 }
 
 // A calendar month; month is 1-12.

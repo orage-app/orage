@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
-  addDays,
   formatLongDate,
+  getMonthGrid,
   MONTH_NAMES,
   monthFromIndex,
   monthIndex,
   monthOf,
-  parseISODate,
 } from '../../domain/dateMath';
 import { DateBounds } from '../../domain/settings';
 import { isInBounds } from '../../domain/stormLog';
@@ -29,16 +28,6 @@ interface StormCalendarProps {
 }
 
 const WEEKDAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
-// A month spans 4 to 6 weeks; the grid always shows 6, filled with the neighbouring months' days
-// (lighter), so the calendar keeps one height and its arrows stay under the thumb.
-const WEEK_ROWS = 6;
-
-function monthRows(year: number, month: number): string[][] {
-  const first = `${year}-${String(month).padStart(2, '0')}-01`;
-  const monday = addDays(first, -((parseISODate(first).getUTCDay() + 6) % 7));
-  return Array.from({ length: WEEK_ROWS }, (_, w) => Array.from({ length: 7 }, (_, d) => addDays(monday, w * 7 + d)));
-}
 
 // The Orage month calendar for picking storm days: a single day (onboarding, Settings) or a storm's
 // start and end (the storm screen, with its band). Only the days the storm rules allow are
@@ -100,7 +89,7 @@ export default function StormCalendar({
         ))}
       </View>
 
-      {monthRows(year, month).map((week, w) => (
+      {getMonthGrid(year, month).map((week, w) => (
         <View key={w} style={styles.week}>
           {week.map((dateISO, d) => {
             const outside = monthOf(dateISO).month !== month;
