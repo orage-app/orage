@@ -98,6 +98,9 @@ export default function StormCalendar({
             const isToday = dateISO === todayISO;
             const inBand = !!band && dateISO >= band.start && dateISO <= band.end;
             const otherStorm = !inBand && !!marked?.(dateISO);
+            const isStart = inBand && dateISO === band.start;
+            const isEnd = inBand && dateISO === band.end;
+            const fill = selected ? 'picked' : otherStorm ? 'storm' : null;
             return (
               <PressableScale
                 key={d}
@@ -108,24 +111,19 @@ export default function StormCalendar({
                 accessibilityLabel={formatLongDate(dateISO)}
                 accessibilityState={{ selected, disabled: !allowed }}
               >
+                {/* Coloured shapes are mounted as they appear, keyed by their look, never recoloured:
+                    Android drops the rounding when a view goes from no background to a colour
+                    (react-native#52415), and picked days came out square. */}
                 {inBand && (
                   <View
-                    style={[
-                      styles.band,
-                      dateISO === band.start && styles.bandStart,
-                      dateISO === band.end && styles.bandEnd,
-                      outside && styles.outside,
-                    ]}
+                    key={`band-${isStart}-${isEnd}`}
+                    style={[styles.band, isStart && styles.bandStart, isEnd && styles.bandEnd, outside && styles.outside]}
                   />
                 )}
-                <View
-                  style={[
-                    styles.day,
-                    otherStorm && styles.dayOtherStorm,
-                    selected && styles.daySelected,
-                    outside && !selected && styles.outside,
-                  ]}
-                >
+                <View style={[styles.day, outside && !selected && styles.outside]}>
+                  {fill && (
+                    <View key={fill} style={[styles.dayFill, fill === 'picked' ? styles.daySelected : styles.dayOtherStorm]} />
+                  )}
                   <Text
                     style={[
                       typography.body,
@@ -172,6 +170,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  dayFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: sizes.calendarDay / 2 },
   daySelected: { backgroundColor: colors.textPrimary },
   dayOtherStorm: { backgroundColor: colors.phaseTint.menstrual },
   // Behind the days, edge to edge so a storm's days join into one band, rounded at its ends.

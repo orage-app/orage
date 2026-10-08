@@ -135,11 +135,19 @@ const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selec
       accessibilityLabel={dayA11yLabel(day)}
       accessibilityState={{ selected }}
     >
+      {/* Coloured shapes are mounted as they appear, keyed by their look, never recoloured:
+          Android drops the rounding when a view goes from no background to a colour
+          (react-native#52415), and some days came out square. */}
       {highlight && (
-        <View style={[styles.band, { backgroundColor: tint }, startsBand && styles.bandStart, endsBand && styles.bandEnd]} />
+        <View
+          key={`band-${day.phase}-${startsBand}-${endsBand}`}
+          style={[styles.band, { backgroundColor: tint }, startsBand && styles.bandStart, endsBand && styles.bandEnd]}
+        />
       )}
-      <View style={[styles.day, selected && styles.daySelected]}>
-        <View style={[styles.number, !highlight && { backgroundColor: tint }]}>
+      <View style={styles.day}>
+        {selected && <View style={styles.ring} />}
+        <View style={styles.number}>
+          {!highlight && <View key={day.phase} style={[styles.numberFill, { backgroundColor: tint }]} />}
           <Text
             style={[typography.label, styles.dayNumber, day.isToday && styles.todayNumber]}
             maxFontSizeMultiplier={maxFontScale.pill}
@@ -205,13 +213,21 @@ const styles = StyleSheet.create({
     // The cell's full width and the band's height, so the picked day's ring fills its box.
     width: '100%',
     height: sizes.forecastCalendarDay - spacing.xs * 2,
+  },
+  // The picked day's ring, filling the day's box.
+  ring: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     borderRadius: radii.pill,
     borderWidth: sizes.sketchStroke,
-    borderColor: 'transparent',
+    borderColor: colors.textPrimary,
   },
-  daySelected: { borderColor: colors.textPrimary },
   // The tinted pill behind a quiet season's number; clear for winter and summer, which have the band.
-  number: { minWidth: sizes.iconMd, alignItems: 'center', paddingHorizontal: spacing.xs, borderRadius: radii.pill },
+  number: { minWidth: sizes.iconMd, alignItems: 'center', paddingHorizontal: spacing.xs },
+  numberFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radii.pill },
   dayNumber: { color: colors.textPrimary },
   todayNumber: { fontFamily: typography.bodyStrong.fontFamily },
   // Just under the ring, in the gap between weeks, so it doesn't sit on the ring's edge.
