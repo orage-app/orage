@@ -60,6 +60,23 @@ function getPastCycles(history: CycleRecord[], currentCycle: CurrentCycle, perio
   });
 }
 
+// getDayStatus is called once per day of a range with the same log: its averages and past cycles
+// are kept for the last log seen (stores replace these objects on change, never mutate them).
+let cached: {
+  history: CycleRecord[];
+  currentCycle: CurrentCycle;
+  settings: CycleSettings;
+  averages: CycleAverages;
+  pastCycles: PastCycle[];
+} | null = null;
+function getLogFacts(settings: CycleSettings, currentCycle: CurrentCycle, history: CycleRecord[]) {
+  if (cached?.history !== history || cached.currentCycle !== currentCycle || cached.settings !== settings) {
+    const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
+    cached = { history, currentCycle, settings, averages, pastCycles: getPastCycles(history, currentCycle, averages.periodLength) };
+  }
+  return cached;
+}
+
 function pastCycleStatus(cycle: PastCycle, variationWindow: number, dateISO: string): DayStatus {
   const averages: CycleAverages = {
     cycleLength: cycle.cycleLength,
@@ -79,7 +96,7 @@ export function getDayStatus(
   dateISO: string,
   todayISO: string = getTodayISO()
 ): DayStatus {
-  const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
+  const { averages, pastCycles } = getLogFacts(settings, currentCycle, history);
   const currentStart = currentCycle.periodStartDate;
 
   const firstStart = history[0]?.periodStartDate ?? currentStart;
@@ -91,7 +108,7 @@ export function getDayStatus(
   }
 
   if (dateISO < currentStart) {
-    const cycle = getPastCycles(history, currentCycle, averages.periodLength).find(
+    const cycle = pastCycles.find(
       (c) => c.start <= dateISO && dateISO < c.nextStart
     ) as PastCycle; // history is contiguous from firstStart up to currentStart
     return pastCycleStatus(cycle, averages.variationWindow, dateISO);
