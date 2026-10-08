@@ -12,8 +12,10 @@ import { isHighlightSeason } from './seasonTint';
 
 // Days added each time the list reaches one of its ends: small batches keep each load short.
 const CHUNK_DAYS = 14;
-// The list opens on the next four weeks and grows as it's scrolled, up to the last forecast month.
-const FIRST_DAYS_AHEAD = 27;
+// The list opens on the next two weeks and grows as it's scrolled, up to the last forecast month.
+const FIRST_DAYS_AHEAD = 13;
+// Rows drawn on opening (a screen and a bit); each row draws a heavy hand-drawn SVG icon.
+const FIRST_ROWS = 10;
 
 interface Section {
   key: string;
@@ -133,8 +135,9 @@ export default function ForecastFeed(props: ForecastViewProps) {
       maintainVisibleContentPosition={{ minIndexForVisible: 1 }}
       onViewableItemsChanged={onViewableItemsChanged}
       viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
-      initialNumToRender={Math.min(daysBetween(fromISO, toISO) + 1, 16)}
-      windowSize={9}
+      initialNumToRender={Math.min(daysBetween(fromISO, toISO) + 1, FIRST_ROWS)}
+      // Two screens kept drawn above and below the visible one (default 21).
+      windowSize={5}
       showsVerticalScrollIndicator={false}
       style={styles.list}
       contentContainerStyle={{ paddingBottom: insets.bottom + sizes.screenBottomPadding }}
