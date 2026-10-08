@@ -1,4 +1,5 @@
-// Turns the icons listed in src/components/icons/manifest.json into react-native-svg data.
+// Turns the icons listed in src/components/icons/manifest.json into react-native-svg data, and
+// renders the weather icons to PNGs (assets/weather-icons) for the Forecast's many rows and cells.
 // Usage: npm run icons
 //
 // The Figma exports are tight crops of different sizes, all drawn at the same scale. Each one is
@@ -6,11 +7,18 @@
 // and they all size the same in <Icon>.
 import fs from 'node:fs';
 import path from 'node:path';
+import sharp from 'sharp';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const ICONS_DIR = path.join(ROOT, 'assets/icons');
 const MANIFEST = path.join(ROOT, 'src/components/icons/manifest.json');
 const OUTPUT = path.join(ROOT, 'src/components/icons/glyphs.generated.ts');
+const WEATHER_DIR = path.join(ROOT, 'assets/weather-icons');
+// WeatherIcon in src/domain/weather.ts. Drawn as images in the Forecast: one hand-drawn SVG per
+// row or cell was too heavy to mount while scrolling.
+const WEATHER_ICONS = ['cloud-lightning', 'cloud-rain', 'cloud-drizzle', 'sunrise', 'sun', 'cloud-sun', 'cloud', 'cloud-moon', 'wind'];
+// Shown at 16–24pt: 96px is at least 4x, so phones only ever scale them down (stays sharp).
+const WEATHER_PX = 96;
 const CANVAS = 170; // fits the used icons (most are 140–165 units); larger ones take a scale override
 
 const round = (n) => Math.round(n * 100) / 100;
@@ -68,3 +76,14 @@ ${body}
 
 fs.writeFileSync(OUTPUT, output);
 console.log(`Wrote ${names.length} icons to ${path.relative(ROOT, OUTPUT)}`);
+
+// Black on transparent; <WeatherIcon> recolours them with tintColor.
+fs.mkdirSync(WEATHER_DIR, { recursive: true });
+for (const name of WEATHER_ICONS) {
+  const { viewBox, paths } = glyphs[name];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${WEATHER_PX}" height="${WEATHER_PX}" viewBox="${viewBox}">${paths
+    .map((d) => `<path d="${d}" fill="#000"/>`)
+    .join('')}</svg>`;
+  await sharp(Buffer.from(svg), { density: 600 }).resize(WEATHER_PX, WEATHER_PX).png().toFile(path.join(WEATHER_DIR, `${name}.png`));
+}
+console.log(`Wrote ${WEATHER_ICONS.length} weather icons to ${path.relative(ROOT, WEATHER_DIR)}`);

@@ -5,6 +5,7 @@ import { formatLongDate, getMonthGrid, monthBounds, monthIndex, MonthKey, monthO
 import { ForecastDay, ForecastPhase } from '../../domain/forecast';
 import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
+import WeatherIcon from '../WeatherIcon';
 import { AccentDot, Badge, Card, Divider, Row } from '../ui';
 import { ForecastViewProps, useForecastRange } from './forecastView';
 import { cycleDayLabel, dayA11yLabel, journalLink, JournalLink, phaseName, seasonName, stormLink } from './labels';
@@ -166,7 +167,7 @@ const CalendarDay = memo(function CalendarDay({ day, outside, startsBand, endsBa
               </View>
             )}
           </View>
-          <Icon name={day.weather.icon} size={sizes.iconSm} color={colors.textSecondary} />
+          <WeatherIcon name={day.weather.icon} size={sizes.iconSm} color={colors.textSecondary} />
         </View>
       </View>
     </Pressable>
