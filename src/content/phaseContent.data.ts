@@ -19,6 +19,7 @@ export const PHASE_CONTENT: Record<Phase, PhaseContent> = Object.fromEntries(
       clinicalName: entry.clinicalName,
       skyMood: entry.skyMood,
       overview: entry.overview,
+      intro: entry.intro,
       traits: entry.traits as PhaseContent['traits'],
       eat: entry.eat,
       move: entry.move,

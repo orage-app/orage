@@ -105,6 +105,13 @@ describe('phase content copy', () => {
     }
   });
 
+  it('has an intro line for each tip tab', () => {
+    for (const phase of ['menstrual', 'follicular', 'ovulation', 'luteal'] as const) {
+      const { intro } = getPhaseContent(phase);
+      for (const tab of ['eat', 'move', 'plan'] as const) expect(intro[tab].length).toBeGreaterThan(0);
+    }
+  });
+
   it('keeps to weather and season words (clinical names aside)', () => {
     const { phases } = source as { phases: { clinicalName: string }[] };
     const copy = JSON.stringify(phases.map(({ clinicalName, ...rest }) => rest));

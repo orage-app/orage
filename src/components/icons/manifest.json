@@ -16,6 +16,7 @@
   "utensils": "food/cutlery",
   "activity": "weather/wind",
   "calendar": "interface/calendar",
+  "target": "interface/target",
   "house": "interface/home",
   "calendar-days": "interface/calendar",
   "frame": "objects/frame",

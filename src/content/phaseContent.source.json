@@ -12,6 +12,11 @@
         "mid": "The storm is easing and the aches usually soften from here. The sky is still heavy, but it's starting to move.",
         "late": "Only the last drops are left. Underneath, the tide has already started to turn, which is often why energy begins to lift again near the end."
       },
+      "intro": {
+        "eat": "The storm takes more than it gives. Warm, simple meals and foods rich in iron and magnesium help you refill while it passes.",
+        "move": "Your energy is at its lowest, and that's the weather, not you. Gentle movement and real rest both count this week.",
+        "plan": "A quiet sky is a good time to pause. Keep the week light, look back on the last cycle and let big calls wait for spring."
+      },
       "traits": [
         { "id": "menstrual-energy", "kind": "energy", "label": "Resting energy" },
         { "id": "menstrual-focus", "kind": "focus", "label": "Inward focus" },
@@ -50,6 +55,11 @@
         "early": "The rise is just beginning. Energy is often clearly better than at the end of winter, but it's still building.",
         "mid": "The tide is rising steadily. Focus, mood and stamina tend to feel more reliable now.",
         "late": "The tide is close to its high point. This is often the most energized, socially open stretch of the whole cycle."
+      },
+      "intro": {
+        "eat": "As your energy climbs, your body is rebuilding. Fresh, light meals with protein and fermented foods give it what it needs.",
+        "move": "The sky is clearing and your body is ready for more. A good time to pick up the pace, try something new or bring a friend.",
+        "plan": "Ideas come easily as the light returns. Start things, brainstorm, and book the meetings you've been putting off."
       },
       "traits": [
         { "id": "follicular-energy", "kind": "energy", "label": "Rising energy" },
@@ -90,6 +100,11 @@
         "mid": "This is the height of summer. Some people feel a brief twinge on one side of the lower belly. It's common and usually mild.",
         "late": "The tide turns fairly quickly toward autumn, which can bring a sudden shift in mood or energy."
       },
+      "intro": {
+        "eat": "Full sun runs warm. Keep meals light and colorful, with berries, fiber and healthy fats, and drink a little more than usual.",
+        "move": "Your strength and stamina are near their peak. If you want to push for a personal best, this is the window.",
+        "plan": "Confidence tends to shine brightest now. Save your boldest conversations and biggest decisions for these few bright days."
+      },
       "traits": [
         { "id": "ovulatory-energy", "kind": "energy", "label": "Peak energy" },
         { "id": "ovulatory-focus", "kind": "focus", "label": "Clear voice" },
@@ -128,6 +143,11 @@
         "early": "The air is calmer. Energy is often still fairly good, sometimes with a more settled feeling than in summer.",
         "mid": "Autumn is in full swing. Some people notice cravings, tenderness or a dip in stamina here.",
         "late": "The tide drops sharply before the storm. This is when the heavy days are most likely: low mood, tiredness, irritability and puffiness are common, and they come from the season, not from you."
+      },
+      "intro": {
+        "eat": "As the light dims, your body asks for steadier meals. Warm, grounding food with complex carbs helps smooth the dips.",
+        "move": "Energy settles into a slower rhythm. Moderate movement suits it best, and scaling back near the end is part of the season.",
+        "plan": "Focus turns inward and to the details. A good stretch for finishing what's open before the next storm rolls in."
       },
       "traits": [
         { "id": "luteal-energy", "kind": "energy", "label": "Steadying energy" },

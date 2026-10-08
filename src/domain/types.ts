@@ -44,6 +44,13 @@ export interface PhaseOverview {
   late: string;
 }
 
+// A short "why" above each tip tab on the Season screen.
+export interface PhaseIntro {
+  eat: string;
+  move: string;
+  plan: string;
+}
+
 export interface PhaseTip {
   id: string;
   text: string;
@@ -66,6 +73,7 @@ export interface PhaseContent {
   clinicalName: string; // e.g. "Menstrual Phase"
   skyMood: string;
   overview: PhaseOverview;
+  intro: PhaseIntro;
   traits: PhaseTrait[]; // energy · focus · mood
   eat: PhaseTip[];
   move: PhaseTip[];
