@@ -1,8 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { CurrentCycleSummary, PassedCycle } from '../../domain/forecast';
-import { colors, sizes, spacing, typography } from '../../theme';
+import { colors, spacing, typography } from '../../theme';
 import { CurrentCycleRow, NO_PASSED_CYCLES, PassedCycleRow } from '../cycles/CycleRow';
-import Icon from '../Icon';
 import { Card, Divider, PressableScale } from '../ui';
 
 const SHOWN_ON_HOME = 2; // latest passed cycles under the current one
@@ -21,14 +20,12 @@ export default function YourCyclesCard({ current, passed, onOpen }: YourCyclesCa
       <View style={styles.header}>
         <Text style={[typography.label, styles.label]}>Your cycles</Text>
         <PressableScale
-          style={styles.seeAll}
           onPress={() => onOpen()}
           hitSlop={spacing.sm}
           accessibilityRole="button"
           accessibilityLabel="See all your cycles"
         >
           <Text style={[typography.body, styles.seeAllText]}>See all</Text>
-          <Icon name="chevron-right" size={sizes.iconSm} color={colors.textSecondary} />
         </PressableScale>
       </View>
       <Card>
@@ -49,7 +46,6 @@ const styles = StyleSheet.create({
   group: { gap: spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { fontSize: typography.body.fontSize },
-  seeAll: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs / 2 },
   seeAllText: { fontFamily: typography.label.fontFamily, color: colors.textSecondary },
   empty: { textAlign: 'center', paddingHorizontal: spacing.lg },
 });
