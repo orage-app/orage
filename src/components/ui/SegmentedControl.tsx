@@ -7,11 +7,10 @@ interface SegmentedControlProps<T extends string> {
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
-  fill?: boolean; // stretch to the full width, segments sharing it equally (Season sections)
 }
 
 // Pill track with a white thumb that slides to the selected segment ("List | Calendar").
-export default function SegmentedControl<T extends string>({ options, value, onChange, fill = false }: SegmentedControlProps<T>) {
+export default function SegmentedControl<T extends string>({ options, value, onChange }: SegmentedControlProps<T>) {
   const [layouts, setLayouts] = useState<Record<string, LayoutRectangle>>({});
   const x = useSharedValue(0);
   const width = useSharedValue(0);
@@ -35,7 +34,7 @@ export default function SegmentedControl<T extends string>({ options, value, onC
         return (
           <Pressable
             key={option.value}
-            style={[styles.segment, fill && styles.segmentFill]}
+            style={styles.segment}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             onLayout={(e) => {
@@ -82,6 +81,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md + spacing.xs,
     borderRadius: radii.pill,
   },
-  segmentFill: { flex: 1, alignItems: 'center' },
   inactive: { color: colors.textSecondary },
 });

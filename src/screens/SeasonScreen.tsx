@@ -5,6 +5,7 @@ import Icon, { IconName } from '../components/Icon';
 import {
   Card,
   Chip,
+  Divider,
   PressableScale,
   RowList,
   ScreenTitle,
@@ -16,7 +17,7 @@ import {
 import { getStageLabel } from '../domain/phaseContent';
 import { PhaseTip, PhaseTraitKind } from '../domain/types';
 import { useTodayStatus } from '../hooks/useTodayStatus';
-import { colors, durations, sizes, spacing, typography } from '../theme';
+import { colors, durations, fontFamilies, sizes, spacing, typography } from '../theme';
 
 type Section = 'overview' | 'eat' | 'move' | 'plan';
 type TipSection = Exclude<Section, 'overview'>;
@@ -34,7 +35,11 @@ const TITLE_TOP = spacing.xl + sizes.journalButton - spacing.sm + spacing.xxl;
 const TRAIT_ICON: Record<PhaseTraitKind, IconName> = { energy: 'zap', focus: 'lightbulb', mood: 'smile' };
 
 const TIP_SECTIONS: TipSection[] = ['eat', 'move', 'plan'];
-const TIP_TITLE: Record<TipSection, string> = { eat: 'Eat', move: 'Move', plan: 'Plan' };
+const TIP_STYLE: Record<TipSection, { title: string; icon: IconName; verb: string; noun: string }> = {
+  eat: { title: 'Eat', icon: 'utensils', verb: 'What to', noun: 'eat' },
+  move: { title: 'Move', icon: 'activity', verb: 'How to', noun: 'move' },
+  plan: { title: 'Plan', icon: 'calendar', verb: 'What to', noun: 'plan' },
+};
 
 export default function SeasonScreen() {
   const today = useTodayStatus();
@@ -69,7 +74,7 @@ export default function SeasonScreen() {
       <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} showDot />
 
       <View style={styles.tabs}>
-        <SegmentedControl options={SECTIONS} value={section} onChange={pickSection} fill />
+        <SegmentedControl options={SECTIONS} value={section} onChange={pickSection} />
       </View>
 
       {/* Keyed by section so each tab fades in when picked. */}
@@ -98,11 +103,11 @@ export default function SeasonScreen() {
                     style={styles.tipRow}
                     onPress={() => pickSection(key)}
                     accessibilityRole="button"
-                    accessibilityLabel={`${TIP_TITLE[key]}: ${todaysTips[key].text}`}
-                    accessibilityHint={`Opens the ${TIP_TITLE[key]} tab`}
+                    accessibilityLabel={`${TIP_STYLE[key].title}: ${todaysTips[key].text}`}
+                    accessibilityHint={`Opens the ${TIP_STYLE[key].title} tab`}
                   >
                     <View style={styles.tipText}>
-                      <Text style={typography.bodyStrong}>{TIP_TITLE[key]}</Text>
+                      <Text style={typography.bodyStrong}>{TIP_STYLE[key].title}</Text>
                       <Text style={[typography.body, styles.secondaryText]}>{todaysTips[key].text}</Text>
                     </View>
                     <Icon name="chevron-right" size={sizes.iconSm} color={colors.textTertiary} />
@@ -112,7 +117,7 @@ export default function SeasonScreen() {
             </Card>
           </>
         ) : (
-          <TipSectionView today={todaysTips[section]} allTips={content[section]} />
+          <TipSectionView section={section} today={todaysTips[section]} allTips={content[section]} />
         )}
       </Animated.View>
     </ScrollScreen>
@@ -120,11 +125,12 @@ export default function SeasonScreen() {
 }
 
 interface TipSectionViewProps {
+  section: TipSection;
   today: PhaseTip;
   allTips: PhaseTip[];
 }
 
-function TipSectionView({ today, allTips }: TipSectionViewProps) {
+function TipSectionView({ section, today, allTips }: TipSectionViewProps) {
   // The rest of the season in rotation order, starting with tomorrow's tip.
   const start = allTips.findIndex((tip) => tip.id === today.id);
   const others = allTips.map((_, i) => allTips[(start + 1 + i) % allTips.length]).slice(0, -1);
@@ -134,25 +140,31 @@ function TipSectionView({ today, allTips }: TipSectionViewProps) {
       <View style={styles.group}>
         <SectionHeader label="Today" />
         <Card style={styles.todayCard}>
-          <Text style={typography.cardTitle}>{today.text}</Text>
-          <Text style={[typography.body, styles.secondaryText]}>{today.detail}</Text>
+          <Icon name={TIP_STYLE[section].icon} />
+          <View style={styles.tipText}>
+            <Text style={typography.bodyStrong}>{today.text}</Text>
+            <Text style={[typography.body, styles.secondaryText]}>{today.detail}</Text>
+          </View>
         </Card>
       </View>
 
       {others.length > 0 && (
         <View style={styles.group}>
           <SectionHeader label="Also this season" />
+          {/* Like Home's "Today's forecast": a serif heading over plain rows (the landing page's Advice card). */}
           <Card>
-            <RowList
-              items={others}
-              keyOf={(tip) => tip.id}
-              render={(tip) => (
-                <View style={styles.otherRow}>
+            <Text style={[typography.cardTitle, styles.cardHeading]}>
+              <Text style={styles.italic}>{TIP_STYLE[section].verb}</Text> {TIP_STYLE[section].noun}
+            </Text>
+            <Divider />
+            <View style={styles.otherList}>
+              {others.map((tip) => (
+                <View key={tip.id} style={styles.otherRow}>
                   <Text style={typography.bodyStrong}>{tip.text}</Text>
                   <Text style={[typography.body, styles.secondaryText]}>{tip.detail}</Text>
                 </View>
-              )}
-            />
+              ))}
+            </View>
           </Card>
         </View>
       )}
@@ -161,7 +173,7 @@ function TipSectionView({ today, allTips }: TipSectionViewProps) {
 }
 
 const styles = StyleSheet.create({
-  tabs: { marginTop: spacing.section }, // below the sky, as in the mockup
+  tabs: { marginTop: spacing.section, alignItems: 'flex-start' }, // the pill hugs its labels
   body: { gap: spacing.xxl },
   group: { gap: spacing.md },
   secondaryText: { color: colors.textSecondary },
@@ -173,7 +185,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md + spacing.xs / 2,
     paddingHorizontal: spacing.lg,
   },
-  todayCard: { gap: spacing.sm, padding: spacing.lg },
+  todayCard: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, padding: spacing.lg },
   tipText: { flex: 1, gap: spacing.xs / 2 },
-  otherRow: { gap: spacing.xs / 2, paddingVertical: spacing.md + spacing.xs / 2, paddingHorizontal: spacing.lg },
+  cardHeading: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md },
+  italic: { fontFamily: fontFamilies.serifItalic },
+  otherList: { gap: spacing.lg, padding: spacing.lg },
+  otherRow: { gap: spacing.xs / 2 },
 });
