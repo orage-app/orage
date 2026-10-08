@@ -28,6 +28,9 @@ const SECTIONS: { value: Section; label: string }[] = [
   { value: 'plan', label: 'Plan' },
 ];
 
+// The title sits where Home's does, below its wordmark and journal button row, so it doesn't jump between tabs.
+const TITLE_TOP = spacing.xl + sizes.journalButton - spacing.sm + spacing.xxl;
+
 const TRAIT_ICON: Record<PhaseTraitKind, IconName> = { energy: 'zap', focus: 'lightbulb', mood: 'smile' };
 
 const TIP_SECTIONS: TipSection[] = ['eat', 'move', 'plan'];
@@ -52,6 +55,7 @@ export default function SeasonScreen() {
   return (
     <ScrollScreen
       gradient={today.gradient}
+      topPadding={TITLE_TOP}
       reveal
       backdrop={
         <SkyHeader

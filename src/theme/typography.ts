@@ -46,8 +46,9 @@ type Role =
   | 'handButton';
 
 export const typography: Record<Role, TextStyle> = {
-  display: { fontFamily: fontFamilies.serif, fontSize: 40, lineHeight: 46, color: colors.textPrimary },
-  title: { fontFamily: fontFamilies.serif, fontSize: 32, lineHeight: 38, color: colors.textPrimary },
+  // Fraunces needs ~1.23× its size (descent ~0.3×): a tighter line crops "p" and "g" on Android.
+  display: { fontFamily: fontFamilies.serif, fontSize: 40, lineHeight: 50, color: colors.textPrimary },
+  title: { fontFamily: fontFamilies.serif, fontSize: 32, lineHeight: 40, color: colors.textPrimary },
   cardTitle: { fontFamily: fontFamilies.serif, fontSize: 20, lineHeight: 26, color: colors.textPrimary },
   section: { fontFamily: fontFamilies.sansSemiBold, fontSize: 16, lineHeight: 22, color: colors.textPrimary },
   body: { fontFamily: fontFamilies.sans, fontSize: 15, lineHeight: 20, color: colors.textPrimary },
