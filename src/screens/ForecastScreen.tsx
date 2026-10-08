@@ -121,10 +121,11 @@ const styles = StyleSheet.create({
   controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   // Takes the room left by the Today pill, but the track itself only hugs its labels.
   switch: { flex: 1, alignItems: 'flex-start' },
+  // As tall as the List / Calendar track beside it, with the same padding as its segments.
   todayPill: {
-    height: sizes.monthSwitcherHeight,
+    height: sizes.segmentHeight + sizes.segmentPadding * 2,
     justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.md + spacing.xs,
     borderRadius: radii.pill,
     backgroundColor: colors.surfaceSolid,
   },
