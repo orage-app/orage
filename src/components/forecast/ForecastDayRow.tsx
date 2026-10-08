@@ -4,7 +4,6 @@ import { formatWeekdayDay } from '../../domain/dateMath';
 import { ForecastDay } from '../../domain/forecast';
 import { colors, maxFontScale, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
-import WeatherIcon from '../WeatherIcon';
 import { AccentDot, cardStyles, PressableScale } from '../ui';
 import { cycleDayLabel, dayA11yLabel, JournalLink } from './labels';
 
@@ -31,7 +30,7 @@ function ForecastDayRow({ day, link, onTint, onPress }: ForecastDayRowProps) {
         )}
       </View>
       <View style={styles.icon}>
-        <WeatherIcon name={day.weather.icon} color={quietColor} />
+        <Icon name={day.weather.icon} color={quietColor} />
       </View>
       <Text style={[typography.label, { color: quietColor }]} maxFontSizeMultiplier={maxFontScale.pill}>
         {cycleDayLabel(day)}
