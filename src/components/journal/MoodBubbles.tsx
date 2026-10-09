@@ -238,6 +238,7 @@ function PileBubble({ spot, index, picked, nextSlot, dropZone, target, onTap, on
   const dy = useSharedValue(0);
   const scale = useSharedValue(1);
   const dragging = useSharedValue(false);
+  const held = useSharedValue(false); // a finger is on it, moving or not
   const half = sizes.moodBubble / 2;
   const label = getMoodIcon(spot.id)?.label ?? spot.id;
 
@@ -260,6 +261,9 @@ function PileBubble({ spot, index, picked, nextSlot, dropZone, target, onTap, on
   const pan = Gesture.Pan()
     .enabled(!picked)
     .minDistance(4)
+    .onBegin(() => {
+      held.value = true;
+    })
     .onStart(() => {
       dragging.value = true;
       scale.value = withSpring(DRAG_LIFT, springs.snappy);
@@ -285,6 +289,7 @@ function PileBubble({ spot, index, picked, nextSlot, dropZone, target, onTap, on
       }
     })
     .onFinalize(() => {
+      held.value = false;
       dragging.value = false;
       target.value = -1;
     });
@@ -296,9 +301,9 @@ function PileBubble({ spot, index, picked, nextSlot, dropZone, target, onTap, on
     zIndex: dragging.value ? 100 : index,
     transform: [{ translateX: dx.value }, { translateY: dy.value }, { scale: scale.value }, { rotate: `${spot.rotate}deg` }],
   }));
-  // The mood's name floats above it while it's lifted, level whatever the bubble's tilt.
+  // The mood's name floats above it from the touch until it's let go, level whatever the bubble's tilt.
   const nameStyle = useAnimatedStyle(() => ({
-    opacity: withTiming(dragging.value ? 1 : 0, { duration: durations.fast }),
+    opacity: withTiming(held.value || dragging.value ? 1 : 0, { duration: durations.fast }),
   }));
 
   return (
