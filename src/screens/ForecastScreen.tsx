@@ -48,6 +48,13 @@ export default function ForecastScreen() {
     todayOpacity.value = reduceMotion ? target : withTiming(target, { duration: durations.base, easing: easings.standard });
   }, [todayVisible, reduceMotion, todayOpacity]);
   const todayStyle = useAnimatedStyle(() => ({ opacity: todayOpacity.value }));
+  // The title and switch are drawn first, the view a frame later: the page shows at once, its
+  // days filling in just after.
+  const [bodyShown, setBodyShown] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setBodyShown(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const openDay = useCallback((date: string) => navigation.navigate('Journal', { date }), [navigation]);
   const openStorm = useCallback((storm: number) => navigation.navigate('YourCycles', { storm }), [navigation]);
 
@@ -110,7 +117,7 @@ export default function ForecastScreen() {
       </Reveal>
 
       <Reveal index={1} style={styles.body}>
-        {view === 'list' ? <ForecastFeed {...forecast} /> : <ForecastCalendar {...forecast} />}
+        {bodyShown && (view === 'list' ? <ForecastFeed {...forecast} /> : <ForecastCalendar {...forecast} />)}
       </Reveal>
     </ScreenBackground>
   );

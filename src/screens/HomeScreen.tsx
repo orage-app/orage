@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CompositeNavigationProp, RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -25,6 +26,9 @@ type HomeNavigation = CompositeNavigationProp<
 >;
 
 const FORECAST_DAYS = 3;
+// Once Home has settled, the Forecast tab is built out of sight (its long list takes a moment), so
+// it opens at once.
+const FORECAST_PRELOAD_DELAY = 1500;
 
 function pluralDays(count: number): string {
   return count === 1 ? '1 day' : `${count} days`;
@@ -32,6 +36,10 @@ function pluralDays(count: number): string {
 
 export default function HomeScreen() {
   const navigation = useNavigation<HomeNavigation>();
+  useEffect(() => {
+    const timer = setTimeout(() => navigation.preload('Forecast'), FORECAST_PRELOAD_DELAY);
+    return () => clearTimeout(timer);
+  }, [navigation]);
   const openUpdate = useRoute<RouteProp<MainTabsParamList, 'Home'>>().params?.openUpdate;
   const today = useTodayStatus();
   const todayPageBlank = useLogStore((s) => (today ? !s.logsByDate[today.todayISO] : false));

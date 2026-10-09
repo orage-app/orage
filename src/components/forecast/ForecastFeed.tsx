@@ -1,4 +1,4 @@
-import { useImperativeHandle, useMemo, useRef } from 'react';
+import { useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, View, ViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addDays, monthBounds } from '../../domain/dateMath';
@@ -66,14 +66,10 @@ export default function ForecastFeed(props: ForecastViewProps) {
   };
   useImperativeHandle(ref, () => ({ goToToday: () => goToToday(true) }));
 
-  // The list opens on today's row, then steps back by a header so its group's header pins above
-  // it rather than over it.
-  const placed = useRef(false);
-  const onLayout = () => {
-    if (placed.current) return;
-    placed.current = true;
-    goToToday(false);
-  };
+  // The list opens on today's row, less a header so its group's header pins above it rather than
+  // over it. Given as the first offset rather than scrolled to once laid out, so it holds even when
+  // the screen is built out of sight (Home preloads it). initialScrollIndex draws the rows there.
+  const [openingOffset] = useState(() => ({ x: 0, y: Math.max(0, (offsets[todayIndex] ?? 0) - HEADER_HEIGHT) }));
 
   // Stable across renders (FlatList refuses a new one), so it reads the latest callback.
   const visibility = useRef(onTodayVisibleChange);
@@ -90,7 +86,7 @@ export default function ForecastFeed(props: ForecastViewProps) {
       getItemLayout={(_, index) => ({ length: itemHeight(items[index]), offset: offsets[index], index })}
       stickyHeaderIndices={stickyIndices}
       initialScrollIndex={todayIndex !== -1 ? todayIndex : undefined}
-      onLayout={onLayout}
+      contentOffset={openingOffset}
       renderItem={({ item }) => {
         const phase = item.group.phase;
         // The top edge of the group's card, solid, so the rows slide under it once it's pinned.
