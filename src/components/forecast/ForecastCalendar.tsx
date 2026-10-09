@@ -124,6 +124,9 @@ interface CalendarDayProps {
 }
 
 // Plain Pressable (no press animation): a month redraws ~30 of these at once.
+// Keyed by grid position, so the cells (and their icons) persist across months: a switch updates
+// them in place instead of remounting ~40 hand-drawn SVGs (which showed the icons popping back in
+// for seconds on Android).
 const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selected, onPress }: CalendarDayProps) {
   const tint = colors.phaseTint[day.phase];
   const highlight = isHighlightSeason(day.phase);

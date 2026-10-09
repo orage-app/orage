@@ -25,7 +25,8 @@ export interface ForecastViewHandle {
 }
 
 // The phase groups from fromISO to toISO, both included. Days already worked out are kept until
-// the cycle, light rain or today changes, so a growing range (the list) only computes its new days.
+// the cycle, light rain or today changes, so the calendar's month switches only compute their new
+// days (a visited month comes back from the cache).
 export function useForecastRange(
   { settings, currentCycle, history, todayISO, lightRainDays }: ForecastViewProps,
   fromISO: string,

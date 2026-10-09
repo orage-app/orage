@@ -1,4 +1,4 @@
-import { useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { useImperativeHandle, useMemo, useRef } from 'react';
 import { FlatList, StyleSheet, Text, View, ViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addDays, monthBounds } from '../../domain/dateMath';
@@ -31,17 +31,20 @@ function itemHeight(item: Item): number {
   return ROW_HEIGHT + (item.last ? GROUP_GAP : 0);
 }
 
-// The Forecast as a feed: the whole range (past and forecast) built once, opened on today. Nothing
-// is added while scrolling, so nothing above the rows on screen ever moves (adding the past above
-// them made the list jump and drop rows on Android). Each group is a card: its header, pinned
-// while its days scroll, over its rows.
+// The Forecast as a feed: today onwards to the end of the forecast, built once. Nothing is added
+// while scrolling, so nothing above the rows on screen ever moves (adding the past above them made
+// the list jump and drop rows on Android). It opens at its top — today — under today's group
+// header, with no initial scroll to apply: an offset given as `contentOffset` is ignored on
+// react-native-web, which left the page blank until scrolled and then showing the range's oldest
+// days. The past before today is the Calendar's, with its journal and storm links. Each group is a
+// card: its header, pinned while its days scroll, over its rows.
 export default function ForecastFeed(props: ForecastViewProps) {
-  const { logsByDate, todayISO, earliest, latest, onOpenDay, onTodayVisibleChange, ref } = props;
+  const { logsByDate, todayISO, latest, onOpenDay, onTodayVisibleChange, ref } = props;
   const insets = useSafeAreaInsets();
   const list = useRef<FlatList<Item>>(null);
 
-  const groups = useForecastRange(props, monthBounds(earliest).firstISO, monthBounds(latest).lastISO);
-  const { items, offsets, stickyIndices, todayIndex } = useMemo(() => {
+  const groups = useForecastRange(props, todayISO, monthBounds(latest).lastISO);
+  const { items, offsets, stickyIndices } = useMemo(() => {
     const items: Item[] = [];
     for (const group of groups) {
       items.push({ type: 'header', key: groupKey(group), group });
@@ -56,20 +59,12 @@ export default function ForecastFeed(props: ForecastViewProps) {
       y += itemHeight(item);
     }
     const stickyIndices = items.flatMap((item, i) => (item.type === 'header' ? [i] : []));
-    const todayIndex = items.findIndex((item) => item.type === 'row' && item.day.isToday);
-    return { items, offsets, stickyIndices, todayIndex };
+    return { items, offsets, stickyIndices };
   }, [groups]);
 
-  // viewOffset leaves room for the pinned header above today's row.
-  const goToToday = (animated: boolean) => {
-    if (todayIndex !== -1) list.current?.scrollToIndex({ index: todayIndex, viewOffset: HEADER_HEIGHT, animated });
-  };
+  // Today is the list's first row, so back to today is simply back to the top.
+  const goToToday = (animated: boolean) => list.current?.scrollToOffset({ offset: 0, animated });
   useImperativeHandle(ref, () => ({ goToToday: () => goToToday(true) }));
-
-  // The list opens on today's row, less a header so its group's header pins above it rather than
-  // over it. Given as the first offset rather than scrolled to once laid out, so it holds even when
-  // the screen is built out of sight (Home preloads it). initialScrollIndex draws the rows there.
-  const [openingOffset] = useState(() => ({ x: 0, y: Math.max(0, (offsets[todayIndex] ?? 0) - HEADER_HEIGHT) }));
 
   // Stable across renders (FlatList refuses a new one), so it reads the latest callback.
   const visibility = useRef(onTodayVisibleChange);
@@ -85,8 +80,6 @@ export default function ForecastFeed(props: ForecastViewProps) {
       keyExtractor={(item) => item.key}
       getItemLayout={(_, index) => ({ length: itemHeight(items[index]), offset: offsets[index], index })}
       stickyHeaderIndices={stickyIndices}
-      initialScrollIndex={todayIndex !== -1 ? todayIndex : undefined}
-      contentOffset={openingOffset}
       renderItem={({ item }) => {
         const phase = item.group.phase;
         // The top edge of the group's card, solid, so the rows slide under it once it's pinned.
@@ -120,7 +113,11 @@ export default function ForecastFeed(props: ForecastViewProps) {
       onViewableItemsChanged={onViewableItemsChanged}
       viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
       initialNumToRender={12}
-      maxToRenderPerBatch={20}
+      // The rows' SVG icons are the heaviest part of this screen, so the list keeps a small window
+      // (the default 21 viewports idle-mounts ~200 rows after open, which lags the app long after
+      // the page showed) and fills it in small batches, icons a frame behind the text.
+      maxToRenderPerBatch={10}
+      windowSize={5}
       showsVerticalScrollIndicator={false}
       style={styles.list}
       contentContainerStyle={{ paddingBottom: insets.bottom + sizes.screenBottomPadding }}
