@@ -69,18 +69,21 @@ function SkyLayer({ painting, veil, width, height, onShown }: SkyLayerProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
-  const fadeStart = Math.max(0, 1 - sizes.skyFadeHeight / height);
+  const fadeTop = Math.max(0, height - sizes.skyFadeHeight);
   const maskId = `sky-fade-${painting}`;
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, style]}>
       <Svg width={width} height={height}>
         <Defs>
-          <LinearGradient id={`${maskId}-ramp`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset={fadeStart} stopColor={palette.white} stopOpacity={1} />
+          {/* Both in the band's own points: in bounding-box units Android measured them on the
+              painting, which is cropped past the band's bottom (most on Season's shorter band),
+              so the fade ended below the band and the sky stopped on a hard edge. */}
+          <LinearGradient id={`${maskId}-ramp`} gradientUnits="userSpaceOnUse" x1={0} y1={fadeTop} x2={0} y2={height}>
+            <Stop offset={0} stopColor={palette.white} stopOpacity={1} />
             <Stop offset={1} stopColor={palette.white} stopOpacity={0} />
           </LinearGradient>
-          <Mask id={maskId}>
+          <Mask id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
             <Rect width={width} height={height} fill={`url(#${maskId}-ramp)`} />
           </Mask>
         </Defs>
