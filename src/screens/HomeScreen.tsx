@@ -85,7 +85,7 @@ export default function HomeScreen() {
       gradient={today.gradient}
       topPadding={spacing.xl}
       reveal
-      backdrop={<SkyHeader painting={today.painting} season={today.seasonKey} gradient={today.gradient} />}
+      backdrop={<SkyHeader painting={today.painting} season={today.seasonKey} />}
     >
       <View style={styles.headerRow}>
         <Wordmark />

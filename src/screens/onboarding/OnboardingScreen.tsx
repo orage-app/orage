@@ -135,7 +135,7 @@ export default function OnboardingScreen() {
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
-        <SkyHeader painting={getPaintingForDate(todayISO, WELCOME_REFERENCE_DAY)} season="spring" gradient={GRADIENT} />
+        <SkyHeader painting={getPaintingForDate(todayISO, WELCOME_REFERENCE_DAY)} season="spring" />
 
         <View style={styles.header}>
           <Wordmark />

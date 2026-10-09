@@ -8,5 +8,4 @@ export const theme = { colors, gradients, palette, skyVeil, fontFamilies, typogr
 export { colors, gradients, palette, skyVeil, fontAssets, fontFamilies, maxFontScale, typography, spacing, radii, sizes, shadows };
 export { durations, easings, pressedScale, revealMaxIndex, revealOffset, springs };
 export type { Season } from './colors';
-export { gradientColorAt, withAlpha } from './gradient';
 export type { Gradient } from './gradient';

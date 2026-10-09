@@ -74,7 +74,6 @@ export default function SeasonScreen() {
         <SkyHeader
           painting={today.painting}
           season={today.seasonKey}
-          gradient={today.gradient}
           height={sizes.skyHeaderHeightShort}
         />
       }

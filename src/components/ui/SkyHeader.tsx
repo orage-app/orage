@@ -1,45 +1,103 @@
+import { useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Svg, { Defs, G, Image as SvgImage, LinearGradient, Mask, Rect, Stop } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PaintingId } from '../../content/skies';
 import { getPaintingSource } from '../../illustrations';
-import { durations, Gradient, gradientColorAt, Season, sizes, skyVeil, withAlpha } from '../../theme';
+import { durations, palette, Season, sizes, skyVeil } from '../../theme';
 
 interface SkyHeaderProps {
   painting: PaintingId;
   season: Season;
-  gradient: Gradient; // the screen's background, so the sky fades into it
   height?: number; // band height below the safe area
 }
 
 // Today's watercolor sky painted behind a screen header: full-bleed, veiled so ink text reads on
-// dark skies, and fading out into the background gradient. Place it first inside a ScrollScreen.
-export default function SkyHeader({ painting, season, gradient, height: bandHeight = sizes.skyHeaderHeight }: SkyHeaderProps) {
+// dark skies. Its bottom fades to transparent (an SVG mask over the painting and its veil), so it
+// melts into whatever the fixed background gradient shows behind it as the page scrolls. Place it
+// first inside a ScrollScreen. It fades in on load, and a new painting crossfades in over the one
+// before.
+export default function SkyHeader({ painting, season, height: bandHeight = sizes.skyHeaderHeight }: SkyHeaderProps) {
   const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const height = insets.top + bandHeight;
-  const source = getPaintingSource(painting);
-  const fadeTo = gradientColorAt(gradient, height / windowHeight);
+  // The painting on show, and the one it's fading in over (dropped once it's covered).
+  const [layers, setLayers] = useState<PaintingId[]>([painting]);
+  useEffect(() => {
+    setLayers((shown) => (shown[shown.length - 1] === painting ? shown : [shown[shown.length - 1], painting]));
+  }, [painting]);
+  const settle = (id: PaintingId) => setLayers((shown) => (shown[shown.length - 1] === id ? [id] : shown));
 
   return (
     <View style={[styles.band, { height }]}>
-      <Image
-        style={StyleSheet.absoluteFill}
-        source={source}
-        contentFit="cover"
-        transition={{ duration: durations.skyCrossfade, effect: 'cross-dissolve' }}
-      />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: skyVeil[season] }]} />
-      <LinearGradient
-        style={[styles.fade, { height: sizes.skyFadeHeight }]}
-        colors={[withAlpha(fadeTo, 0), fadeTo]}
-      />
+      {layers.map((id) => (
+        <SkyLayer
+          key={id}
+          painting={id}
+          veil={skyVeil[season]}
+          width={width}
+          height={height}
+          onShown={() => settle(id)}
+        />
+      ))}
     </View>
+  );
+}
+
+interface SkyLayerProps {
+  painting: PaintingId;
+  veil: string;
+  width: number;
+  height: number;
+  onShown: () => void;
+}
+
+function SkyLayer({ painting, veil, width, height, onShown }: SkyLayerProps) {
+  const reduceMotion = useReducedMotion();
+  const opacity = useSharedValue(reduceMotion ? 1 : 0);
+  useEffect(() => {
+    if (opacity.value === 1) {
+      onShown(); // reduced motion: swapped at once
+      return;
+    }
+    opacity.value = withTiming(1, { duration: durations.skyCrossfade }, (finished) => {
+      if (finished) scheduleOnRN(onShown);
+    });
+    // Runs once per layer: a layer's painting never changes (layers are keyed by it).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const fadeStart = Math.max(0, 1 - sizes.skyFadeHeight / height);
+  const maskId = `sky-fade-${painting}`;
+
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, style]}>
+      <Svg width={width} height={height}>
+        <Defs>
+          <LinearGradient id={`${maskId}-ramp`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset={fadeStart} stopColor={palette.white} stopOpacity={1} />
+            <Stop offset={1} stopColor={palette.white} stopOpacity={0} />
+          </LinearGradient>
+          <Mask id={maskId}>
+            <Rect width={width} height={height} fill={`url(#${maskId}-ramp)`} />
+          </Mask>
+        </Defs>
+        <G mask={`url(#${maskId})`}>
+          <SvgImage
+            href={getPaintingSource(painting)}
+            width={width}
+            height={height}
+            preserveAspectRatio="xMidYMid slice"
+          />
+          <Rect width={width} height={height} fill={veil} />
+        </G>
+      </Svg>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   band: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden', pointerEvents: 'none' },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });
