@@ -16,5 +16,5 @@ export { default as SkyHeader } from './SkyHeader';
 export { default as Stepper } from './Stepper';
 export { default as Toggle } from './Toggle';
 export { default as SheetModal, sheetStyles } from './SheetModal';
-export { default as SheetScreen } from './SheetScreen';
+export { default as SheetScreen, SheetFooter } from './SheetScreen';
 export type { SheetHandle } from './SheetScreen';

@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import {
-  BottomSheetFooter,
   BottomSheetFooterProps,
   BottomSheetScrollView,
   BottomSheetScrollViewMethods,
@@ -15,7 +14,7 @@ import HandButton from '../components/journal/HandButton';
 import { MoodBoard, MoodRow } from '../components/journal/MoodBubbles';
 import PaperPage, { ScallopedPaper } from '../components/journal/PaperPage';
 import SkyPolaroid, { skyCaption } from '../components/journal/SkyPolaroid';
-import { haptics, Reveal, SheetHandle, SheetScreen } from '../components/ui';
+import { haptics, Reveal, SheetFooter, SheetHandle, SheetScreen } from '../components/ui';
 import { formatFullMonthDay, formatLongDate, getTodayISO } from '../domain/dateMath';
 import { getCycleStatus } from '../domain/cycleStatus';
 import {
@@ -108,7 +107,7 @@ export default function JournalScreen() {
   const [footerHeight, setFooterHeight] = useState(0);
   const renderFooter = useCallback(
     (props: BottomSheetFooterProps) => (
-      <BottomSheetFooter {...props} bottomInset={insets.bottom}>
+      <SheetFooter {...props}>
         <View style={styles.footerBar} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
           {stepping ? (
             <View style={styles.stepRow}>
@@ -119,10 +118,10 @@ export default function JournalScreen() {
             <HandButton label="Close" tone="quiet" onPress={() => sheet.current?.close()} />
           )}
         </View>
-      </BottomSheetFooter>
+      </SheetFooter>
     ),
     // goToStep and forward are rebuilt each render; they only change with these.
-    [insets.bottom, stepping, step, draft, date]
+    [stepping, step, draft, date]
   );
 
   return (
