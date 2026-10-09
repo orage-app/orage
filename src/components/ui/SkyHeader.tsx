@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, G, Image as SvgImage, LinearGradient, Mask, Rect, Stop } from 'react-native-svg';
@@ -70,7 +70,9 @@ function SkyLayer({ painting, veil, width, height, onShown }: SkyLayerProps) {
   }, []);
   const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
   const fadeTop = Math.max(0, height - sizes.skyFadeHeight);
-  const maskId = `sky-fade-${painting}`;
+  // Unique per layer: on web SVG ids are global, and Home and Season show the same painting at
+  // the same time, so Season's sky took Home's (taller) fade.
+  const maskId = `sky-fade-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, style]}>
