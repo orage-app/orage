@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { getTodayISO } from '../domain/dateMath';
 import { ReminderOffer, shouldOfferReminders } from '../domain/reminders';
 import {
@@ -9,6 +9,10 @@ import {
   requestNotificationPermission,
 } from '../store/notifications';
 import { usePrefsStore } from '../store/prefsStore';
+
+// Dev builds on web show the offer too, to check its look: with no notifications there, Turn on
+// leads to the refused card.
+const offerSupported = notificationsSupported || (__DEV__ && Platform.OS === 'web');
 
 export interface ReminderOfferState {
   visible: boolean;
@@ -41,7 +45,7 @@ export function useReminderOffer(offer: ReminderOffer): ReminderOfferState {
   };
 
   return {
-    visible: notificationsSupported && pending,
+    visible: offerSupported && pending,
     refused,
     turnOn,
     notNow: () => answer(offer, false, getTodayISO()),
