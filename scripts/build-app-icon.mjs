@@ -14,7 +14,7 @@ const INK = '#0f172a'; // colors.textPrimary
 const BACKGROUND = '#f4dfd1';
 // Extra width (viewBox units, out of 90) given to the logo's strokes where it's drawn as one flat
 // shape (notification, themed icon): the thin hand-drawn lines get lost at status bar size.
-const BOLD = 2.5;
+const BOLD = 2;
 
 // The logo is filled shapes, not strokes: an outline in the same colour widens every line by `bold`.
 // The viewBox grows a little so the outline isn't clipped.
