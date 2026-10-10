@@ -1,4 +1,4 @@
-import { FC, ReactNode, Ref, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
+import { createContext, FC, ReactNode, Ref, useCallback, useContext, useEffect, useImperativeHandle, useRef } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import BottomSheet, {
   BottomSheetBackdrop,
@@ -8,10 +8,15 @@ import BottomSheet, {
   BottomSheetFooterProps,
 } from '@gorhom/bottom-sheet';
 import { NavigationAction, useNavigation } from '@react-navigation/native';
-import Animated, { useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { SharedValue, useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radii } from '../../theme';
 import { sheetStyles } from './SheetModal';
+
+// The keyboard's height, read once by the sheet for its footer. gorhom remounts the footer each
+// time footerComponent changes (the Journal's, on every keystroke), and a footer's own
+// useAnimatedKeyboard starts at 0 until the keyboard moves again, so it sank under the keyboard.
+const SheetKeyboardHeight = createContext<SharedValue<number> | null>(null);
 
 export interface SheetHandle {
   close: () => void; // animates down; still asks first if the sheet can't close
@@ -50,6 +55,7 @@ export default function SheetScreen({
 }: SheetScreenProps) {
   const navigation = useNavigation();
   const sheetRef = useRef<BottomSheet>(null);
+  const keyboard = useAnimatedKeyboard();
   const leaving = useRef(false);
   const bypass = useRef(false);
   const pendingAction = useRef<NavigationAction | null>(null);
@@ -137,38 +143,41 @@ export default function SheetScreen({
   );
 
   return (
-    <BottomSheet
-      ref={sheetRef}
-      index={0}
-      snapPoints={snapPoints}
-      enableDynamicSizing={!snapPoints}
-      enablePanDownToClose
-      onAnimate={onAnimate}
-      onChange={onChange}
-      backdropComponent={renderBackdrop}
-      backgroundComponent={backgroundComponent}
-      footerComponent={footerComponent}
-      backgroundStyle={[styles.background, { backgroundColor }]}
-      handleStyle={handleTopInset ? { paddingTop: handleTopInset } : undefined}
-      handleIndicatorStyle={sheetStyles.grabber}
-      keyboardBehavior="interactive"
-      keyboardBlurBehavior="restore"
-      android_keyboardInputMode="adjustResize"
-    >
-      {children}
-    </BottomSheet>
+    <SheetKeyboardHeight.Provider value={keyboard.height}>
+      <BottomSheet
+        ref={sheetRef}
+        index={0}
+        snapPoints={snapPoints}
+        enableDynamicSizing={!snapPoints}
+        enablePanDownToClose
+        onAnimate={onAnimate}
+        onChange={onChange}
+        backdropComponent={renderBackdrop}
+        backgroundComponent={backgroundComponent}
+        footerComponent={footerComponent}
+        backgroundStyle={[styles.background, { backgroundColor }]}
+        handleStyle={handleTopInset ? { paddingTop: handleTopInset } : undefined}
+        handleIndicatorStyle={sheetStyles.grabber}
+        keyboardBehavior="interactive"
+        keyboardBlurBehavior="restore"
+        android_keyboardInputMode="adjustResize"
+      >
+        {children}
+      </BottomSheet>
+    </SheetKeyboardHeight.Provider>
   );
 }
 
 // A sheet's footer: above the nav bar, and above the keyboard while it's open, following it as it
 // slides. gorhom lifts it on iOS only: with adjustResize it leaves the keyboard to Android, which
-// draws edge to edge and no longer shrinks the window, so the keyboard covered the footer.
+// draws edge to edge and no longer shrinks the window, so the keyboard covered the footer. Only
+// inside a SheetScreen, which reads the keyboard for it.
 export function SheetFooter({ children, ...props }: BottomSheetFooterProps & { children: ReactNode }) {
   const insets = useSafeAreaInsets();
-  const keyboard = useAnimatedKeyboard();
+  const keyboardHeight = useContext(SheetKeyboardHeight);
   const android = Platform.OS === 'android';
   const lift = useAnimatedStyle(() => ({
-    transform: [{ translateY: android ? -Math.max(insets.bottom, keyboard.height.value) : 0 }],
+    transform: [{ translateY: android ? -Math.max(insets.bottom, keyboardHeight?.value ?? 0) : 0 }],
   }));
   return (
     <BottomSheetFooter {...props} bottomInset={android ? 0 : insets.bottom}>
