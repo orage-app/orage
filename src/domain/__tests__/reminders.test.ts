@@ -11,6 +11,9 @@ import {
   planReminders,
   reminderMoment,
   REMINDER_COPY,
+  REMINDER_OFFER_COPY,
+  NO_REMINDERS_OFFERED,
+  shouldOfferReminders,
   ReminderInput,
   ReminderKind,
   ReminderPrefs,
@@ -253,6 +256,25 @@ describe('reminderMoment', () => {
   });
 });
 
+describe('shouldOfferReminders', () => {
+  it('offers each group until answered', () => {
+    expect(shouldOfferReminders('storm', DEFAULT_REMINDER_PREFS, NO_REMINDERS_OFFERED)).toBe(true);
+    expect(shouldOfferReminders('journal', DEFAULT_REMINDER_PREFS, NO_REMINDERS_OFFERED)).toBe(true);
+    const stormAnswered = { ...NO_REMINDERS_OFFERED, storm: true };
+    expect(shouldOfferReminders('storm', DEFAULT_REMINDER_PREFS, stormAnswered)).toBe(false);
+    expect(shouldOfferReminders('journal', DEFAULT_REMINDER_PREFS, stormAnswered)).toBe(true);
+  });
+
+  it('stays quiet once one of its reminders is on', () => {
+    const lateOn: ReminderPrefs = {
+      ...DEFAULT_REMINDER_PREFS,
+      enabled: { ...DEFAULT_REMINDER_PREFS.enabled, stormLate: true },
+    };
+    expect(shouldOfferReminders('storm', lateOn, NO_REMINDERS_OFFERED)).toBe(false);
+    expect(shouldOfferReminders('journal', lateOn, NO_REMINDERS_OFFERED)).toBe(true);
+  });
+});
+
 describe('reminder copy', () => {
   const allTexts = [
     REMINDER_COPY.stormComing.twoDaysBefore('Thursday'),
@@ -260,6 +282,7 @@ describe('reminder copy', () => {
     REMINDER_COPY.stormLate,
     REMINDER_COPY.stormStillLogged(8),
     ...Object.values(REMINDER_COPY.journal).flat(),
+    ...Object.values(REMINDER_OFFER_COPY),
   ];
 
   it('keeps to weather and season words', () => {

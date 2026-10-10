@@ -1,9 +1,20 @@
 import { create } from 'zustand';
-import { DEFAULT_REMINDER_PREFS, JournalFrequency, ReminderKind, ReminderPrefs, ReminderTime } from '../domain/reminders';
+import {
+  DEFAULT_REMINDER_PREFS,
+  JournalFrequency,
+  NO_REMINDERS_OFFERED,
+  REMINDER_OFFER_KINDS,
+  ReminderKind,
+  ReminderOffer,
+  ReminderPrefs,
+  RemindersOffered,
+  ReminderTime,
+} from '../domain/reminders';
 import { getJSON, removeKey, setJSON } from './storage';
 
 const FORECAST_VIEW_KEY = 'forecastView';
 const REMINDERS_KEY = 'reminders';
+const REMINDERS_OFFERED_KEY = 'remindersOffered';
 
 export type ForecastView = 'list' | 'calendar';
 
@@ -14,6 +25,8 @@ interface PrefsStore {
   setReminderEnabled: (kind: ReminderKind, enabled: boolean, todayISO: string) => void;
   setJournalTime: (time: ReminderTime) => void;
   setJournalFrequency: (every: JournalFrequency, todayISO: string) => void;
+  remindersOffered: RemindersOffered; // offers answered (Turn on or Not now), never shown again
+  answerReminderOffer: (offer: ReminderOffer, turnOn: boolean, todayISO: string) => void;
   clearPrefs: () => void;
 }
 
@@ -36,6 +49,7 @@ export const usePrefsStore = create<PrefsStore>((set, get) => {
   return {
     forecastView: getJSON<ForecastView>(FORECAST_VIEW_KEY) ?? 'list',
     reminders: loadReminders(),
+    remindersOffered: { ...NO_REMINDERS_OFFERED, ...getJSON<Partial<RemindersOffered>>(REMINDERS_OFFERED_KEY) },
 
     setForecastView: (forecastView) => {
       setJSON(FORECAST_VIEW_KEY, forecastView);
@@ -61,10 +75,24 @@ export const usePrefsStore = create<PrefsStore>((set, get) => {
       saveReminders({ ...get().reminders, journalEvery, journalSince: todayISO });
     },
 
+    // Turn on switches on the offer's whole group, the journal counting its days from today.
+    answerReminderOffer: (offer, turnOn, todayISO) => {
+      if (turnOn) {
+        const current = get().reminders;
+        const enabled = { ...current.enabled };
+        REMINDER_OFFER_KINDS[offer].forEach((kind) => (enabled[kind] = true));
+        saveReminders({ ...current, enabled, journalSince: offer === 'journal' ? todayISO : current.journalSince });
+      }
+      const remindersOffered = { ...get().remindersOffered, [offer]: true };
+      setJSON(REMINDERS_OFFERED_KEY, remindersOffered);
+      set({ remindersOffered });
+    },
+
     clearPrefs: () => {
       removeKey(FORECAST_VIEW_KEY);
       removeKey(REMINDERS_KEY);
-      set({ forecastView: 'list', reminders: DEFAULT_REMINDER_PREFS });
+      removeKey(REMINDERS_OFFERED_KEY);
+      set({ forecastView: 'list', reminders: DEFAULT_REMINDER_PREFS, remindersOffered: NO_REMINDERS_OFFERED });
     },
   };
 });

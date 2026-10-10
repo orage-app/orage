@@ -9,11 +9,13 @@ import AlertBanner from '../components/home/AlertBanner';
 import DayTiles, { DayForecast } from '../components/home/DayTiles';
 import YourCyclesCard from '../components/home/YourCyclesCard';
 import PhaseCard from '../components/home/PhaseCard';
+import ReminderOfferCard from '../components/home/ReminderOfferCard';
 import StormSheet from '../components/home/StormSheet';
 import { IconButton, ScreenTitle, ScrollScreen, SectionHeader, SkyHeader } from '../components/ui';
 import { addDays, formatRelativeDay } from '../domain/dateMath';
 import { getCurrentCycleSummary, getDayStatus, getPassedCycles } from '../domain/forecast';
 import { getDayWeather, LIGHT_RAIN, STORM_INCOMING_DAYS } from '../domain/weather';
+import { useReminderOffer } from '../hooks/useReminderOffer';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { MainTabsParamList } from '../navigation/TabNavigator';
@@ -44,6 +46,7 @@ export default function HomeScreen() {
   const today = useTodayStatus();
   const todayPageBlank = useLogStore((s) => (today ? !s.logsByDate[today.todayISO] : false));
   const lightRainToday = useLogStore((s) => (today ? s.lightRainDays.includes(today.todayISO) : false));
+  const stormOffer = useReminderOffer('storm');
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
   if (!today) return null;
@@ -111,6 +114,8 @@ export default function HomeScreen() {
       </View>
 
       <DayTiles days={days} />
+
+      {stormOffer.visible && <ReminderOfferCard {...stormOffer} />}
 
       <YourCyclesCard
         current={getCurrentCycleSummary(currentCycle, todayISO)}

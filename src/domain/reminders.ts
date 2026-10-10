@@ -147,6 +147,36 @@ export const REMINDER_COPY = {
   } satisfies Record<ForecastPhase, ReminderText[]>,
 };
 
+// Offered once each, in context (Home for the storm, a saved journal page for the journal), until
+// answered. Turn on switches on the whole group.
+export type ReminderOffer = 'storm' | 'journal';
+
+export const REMINDER_OFFER_KINDS: Record<ReminderOffer, ReminderKind[]> = {
+  storm: ['stormComing', 'stormLate', 'stormStillLogged'],
+  journal: ['journal'],
+};
+
+export type RemindersOffered = Record<ReminderOffer, boolean>;
+
+export const NO_REMINDERS_OFFERED: RemindersOffered = { storm: false, journal: false };
+
+export const REMINDER_OFFER_COPY = {
+  storm: {
+    title: 'A heads-up before your storm?',
+    body: 'A note when clouds gather, and a quiet check if your storm runs late or long.',
+  },
+  journal: {
+    title: 'A nudge to write again?',
+    body: 'Every two weeks, in the evening, a quiet note to check in with your inner weather.',
+  },
+  refused: { title: 'Notifications are off for Orage', body: 'You can allow them in your phone’s settings.' },
+} satisfies Record<ReminderOffer | 'refused', ReminderText>;
+
+// Not answered yet, and none of its reminders already on (switched on in Settings).
+export function shouldOfferReminders(offer: ReminderOffer, prefs: ReminderPrefs, offered: RemindersOffered): boolean {
+  return !offered[offer] && !REMINDER_OFFER_KINDS[offer].some((kind) => prefs.enabled[kind]);
+}
+
 // The journal message for a day: its season's set, one message per date (same date, same message).
 export function getJournalReminderText(phase: ForecastPhase, dateISO: string): ReminderText {
   const texts = REMINDER_COPY.journal[phase];
