@@ -10,44 +10,47 @@ const SOURCE = path.join(ROOT, 'mockups/orage-icon.svg');
 const ASSETS = path.join(ROOT, 'assets');
 const SIZE = 1024;
 const INK = '#0f172a'; // colors.textPrimary
-// Top of gradients.season.spring, so the icon matches the app's first screen.
-const SKY = ['#b6dbf2', '#ddeef8', '#fbf3f2', '#fdf4de'];
+// Plain autumn peach (colors.phaseTint.luteal), also the splash and adaptive icon background in app.json.
+const BACKGROUND = '#f4dfd1';
+// Extra width (viewBox units, out of 90) given to the logo's strokes where it's drawn as one flat
+// shape (notification, themed icon): the thin hand-drawn lines get lost at status bar size.
+const BOLD = 2.5;
 
-const glyphSvg = fs.readFileSync(SOURCE, 'utf8').replaceAll('#0A0A0A', INK);
-
-async function glyph(size) {
-  return sharp(Buffer.from(glyphSvg), { density: 600 }).resize(size, size, { fit: 'contain', background: '#0000' }).png().toBuffer();
+// The logo is filled shapes, not strokes: an outline in the same colour widens every line by `bold`.
+// The viewBox grows a little so the outline isn't clipped.
+function glyphSvg(color, bold = 0) {
+  const svg = fs.readFileSync(SOURCE, 'utf8').replaceAll('#0A0A0A', color);
+  if (!bold) return svg;
+  return svg
+    .replace(/<path /g, `<path stroke="${color}" stroke-width="${bold}" stroke-linejoin="round" stroke-linecap="round" `)
+    .replace('viewBox="0 0 90 90"', 'viewBox="-3 -3 96 96"');
 }
 
-function sky() {
-  const stops = SKY.map((c, i) => `<stop offset="${i / (SKY.length - 1)}" stop-color="${c}"/>`).join('');
-  return Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">${stops}</linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`,
-  );
+async function glyph(size, color = INK, bold = 0) {
+  return sharp(Buffer.from(glyphSvg(color, bold)), { density: 600 })
+    .resize(size, size, { fit: 'contain', background: '#0000' })
+    .png()
+    .toBuffer();
 }
 
-async function onCanvas(glyphRatio, background) {
+async function onCanvas(glyphRatio, background, bold = 0) {
   const size = Math.round(SIZE * glyphRatio);
   const offset = Math.round((SIZE - size) / 2);
-  const base = background
-    ? sharp(background)
-    : sharp({ create: { width: SIZE, height: SIZE, channels: 4, background: '#0000' } });
-  return base.composite([{ input: await glyph(size), left: offset, top: offset }]).png();
+  const base = sharp({ create: { width: SIZE, height: SIZE, channels: 4, background: background ?? '#0000' } });
+  return base.composite([{ input: await glyph(size, INK, bold), left: offset, top: offset }]).png();
 }
 
-// iOS / generic icon: glyph on the spring sky.
-await (await onCanvas(0.62, sky())).toFile(path.join(ASSETS, 'icon.png'));
+// iOS / generic icon: glyph on the peach.
+await (await onCanvas(0.62, BACKGROUND)).toFile(path.join(ASSETS, 'icon.png'));
 // Android adaptive: the launcher crops to a circle/squircle, keep the glyph inside the safe zone.
-await sharp(sky()).png().toFile(path.join(ASSETS, 'android-icon-background.png'));
+// The background is app.json's backgroundColor; the themed (monochrome) icon gets the bold glyph.
 await (await onCanvas(0.5, null)).toFile(path.join(ASSETS, 'android-icon-foreground.png'));
-await (await onCanvas(0.5, null)).toFile(path.join(ASSETS, 'android-icon-monochrome.png'));
+await (await onCanvas(0.5, null, BOLD)).toFile(path.join(ASSETS, 'android-icon-monochrome.png'));
 // Splash: glyph alone, drawn on the splash background color from app.json.
 await (await onCanvas(0.9, null)).toFile(path.join(ASSETS, 'splash-icon.png'));
 await sharp(await glyph(48)).png().toFile(path.join(ASSETS, 'favicon.png'));
-// Android notification icon: Android keeps only the shape, so the glyph is drawn all white, 96px.
-const whiteGlyph = fs.readFileSync(SOURCE, 'utf8').replaceAll('#0A0A0A', '#FFFFFF');
-await sharp(Buffer.from(whiteGlyph), { density: 600 })
-  .resize(80, 80, { fit: 'contain', background: '#0000' })
+// Android notification icon: Android keeps only the shape, so the bold glyph is drawn all white, 96px.
+await sharp(await glyph(80, '#FFFFFF', BOLD))
   .extend({ top: 8, bottom: 8, left: 8, right: 8, background: '#0000' })
   .png()
   .toFile(path.join(ASSETS, 'notification-icon.png'));
