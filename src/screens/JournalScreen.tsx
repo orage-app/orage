@@ -27,8 +27,10 @@ import {
   JournalDraft,
   MAX_MOODS,
 } from '../domain/journal';
+import { REMINDER_OFFER_COPY } from '../domain/reminders';
 import { getDayPainting } from '../domain/skies';
 import { DayLog, JournalSky } from '../domain/types';
+import { ReminderOfferState, useReminderOffer } from '../hooks/useReminderOffer';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
@@ -82,9 +84,14 @@ export default function JournalScreen() {
   const mode = log ? 'read' : 'write';
   const neighbours = getNeighbourJournalDays(getJournalDays(Object.keys(logsByDate), todayISO), date);
   const sheet = useRef<SheetHandle>(null);
+  // Right after a written page is saved, the journal nudge is offered under it (once answered,
+  // never again; closed unanswered, it comes back with the next written page).
+  const [justWrote, setJustWrote] = useState(false);
+  const journalOffer = useReminderOffer('journal');
 
   const save = (page: DayLog) => {
     setLog(page);
+    setJustWrote(!page.skipped);
     haptics.success();
   };
   const confirm = () => {
@@ -172,6 +179,11 @@ export default function JournalScreen() {
             </Reveal>
           )}
           {log && <ReadPage log={log} />}
+          {justWrote && date === todayISO && journalOffer.visible && (
+            <Reveal index={1}>
+              <JournalOffer {...journalOffer} />
+            </Reveal>
+          )}
         </BottomSheetScrollView>
 
         <ConfirmCard
@@ -377,6 +389,20 @@ function SkyStep({ todayISO, sky, onPick }: SkyStepProps) {
   );
 }
 
+function JournalOffer({ refused, turnOn, notNow, openSettings }: ReminderOfferState) {
+  const { title, body } = refused ? REMINDER_OFFER_COPY.refused : REMINDER_OFFER_COPY.journal;
+  return (
+    <View style={styles.offer}>
+      <Text style={[typography.bodyStrong, styles.centered]}>{title}</Text>
+      <Text style={[typography.body, styles.offerBody, styles.centered]}>{body}</Text>
+      <View style={styles.introActions}>
+        <HandButton label={refused ? 'Open settings' : 'Turn on'} onPress={refused ? openSettings : turnOn} />
+        <HandButton label="Not now" tone="quiet" onPress={notNow} />
+      </View>
+    </View>
+  );
+}
+
 function ReadPage({ log }: { log: DayLog }) {
   if (log.skipped) {
     return <Text style={[typography.hand, styles.pageNote]}>You let this page rest.</Text>;
@@ -412,6 +438,8 @@ const styles = StyleSheet.create({
   // The opening page sits in the middle of the sheet, below the date.
   intro: { flex: 1, justifyContent: 'center', gap: spacing.md, paddingBottom: spacing.section * 2 },
   introActions: { alignItems: 'center', gap: spacing.lg, marginTop: spacing.lg },
+  offer: { marginTop: spacing.section * 2, gap: spacing.sm },
+  offerBody: { color: colors.textTertiary },
   pageNote: { textAlign: 'center', marginTop: spacing.section },
   skySpot: { alignItems: 'center', minHeight: sizes.skyFrame, justifyContent: 'center', marginBottom: spacing.section },
   skyFrame: {
