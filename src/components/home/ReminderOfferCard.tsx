@@ -18,7 +18,7 @@ export default function ReminderOfferCard({ refused, turnOn, notNow, openSetting
       </View>
       <Text style={[typography.body, styles.body]}>{body}</Text>
       <View style={styles.actions}>
-        <Button label={refused ? 'Open settings' : 'Turn on'} onPress={refused ? openSettings : turnOn} />
+        <Button label={refused ? 'Open settings' : 'Turn on'} onPress={refused ? openSettings : turnOn} compact />
         <Button label="Not now" variant="link" onPress={notNow} />
       </View>
     </Card>
@@ -30,5 +30,5 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   title: { flex: 1 },
   body: { color: colors.textSecondary },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxl, marginTop: spacing.sm },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl, marginTop: spacing.sm },
 });

@@ -232,7 +232,9 @@ const STORM_REMINDER_ROWS: { kind: ReminderKind; label: string; note: string }[]
 type JournalEditing = 'frequency' | 'time' | null;
 
 // Each reminder has its own switch. The first one switched on asks the phone for permission; if
-// it's refused, the switch stays off and a row leads to the phone's settings.
+// it's refused, the switch stays off and a row leads to the phone's settings. While the phone
+// blocks notifications every switch shows off, but the choices are kept: allowed again, the
+// switches that were on come back on.
 function RemindersSection({ todayISO }: { todayISO: string }) {
   const reminders = usePrefsStore((s) => s.reminders);
   const setReminderEnabled = usePrefsStore((s) => s.setReminderEnabled);
@@ -262,11 +264,13 @@ function RemindersSection({ todayISO }: { todayISO: string }) {
     if (result === 'granted') setReminderEnabled(kind, true, todayISO);
   };
 
+  const blocked = permission !== null && permission !== 'granted';
+  const isOn = (kind: ReminderKind) => reminders.enabled[kind] && !blocked;
   const anyOn = Object.values(reminders.enabled).some(Boolean);
-  const showBlocked = permission !== null && permission !== 'granted' && (anyOn || refused);
+  const showBlocked = blocked && (anyOn || refused);
   const { journalTime, journalEvery } = reminders;
   const reminderToggle = (kind: ReminderKind, label: string) => (
-    <Toggle label={label} value={reminders.enabled[kind]} onChange={(on) => switchReminder(kind, on)} />
+    <Toggle label={label} value={isOn(kind)} onChange={(on) => switchReminder(kind, on)} />
   );
 
   return (
@@ -280,7 +284,7 @@ function RemindersSection({ todayISO }: { todayISO: string }) {
           </View>
         ))}
         <Row label="Journal" note="A quiet moment to write down your inner weather" right={reminderToggle('journal', 'Journal')} />
-        {reminders.enabled.journal && (
+        {isOn('journal') && (
           <>
             <Divider />
             <Row label="How often" value={journalFrequencyLabel(journalEvery)} onPress={() => editJournal('frequency')} />

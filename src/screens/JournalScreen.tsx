@@ -14,7 +14,7 @@ import HandButton from '../components/journal/HandButton';
 import { MoodBoard, MoodRow } from '../components/journal/MoodBubbles';
 import PaperPage, { ScallopedPaper } from '../components/journal/PaperPage';
 import SkyPolaroid, { skyCaption } from '../components/journal/SkyPolaroid';
-import { haptics, Reveal, SheetFooter, SheetHandle, SheetScreen } from '../components/ui';
+import { Button, haptics, Reveal, SheetFooter, SheetHandle, SheetScreen } from '../components/ui';
 import { formatFullMonthDay, formatLongDate, getTodayISO } from '../domain/dateMath';
 import { getCycleStatus } from '../domain/cycleStatus';
 import {
@@ -395,9 +395,10 @@ function JournalOffer({ refused, turnOn, notNow, openSettings }: ReminderOfferSt
     <View style={styles.offer}>
       <Text style={[typography.bodyStrong, styles.centered]}>{title}</Text>
       <Text style={[typography.body, styles.offerBody, styles.centered]}>{body}</Text>
-      <View style={styles.introActions}>
-        <HandButton label={refused ? 'Open settings' : 'Turn on'} onPress={refused ? openSettings : turnOn} />
-        <HandButton label="Not now" tone="quiet" onPress={notNow} />
+      {/* The app's own buttons: a settings question, not a step of the page. */}
+      <View style={styles.offerActions}>
+        <Button label={refused ? 'Open settings' : 'Turn on'} onPress={refused ? openSettings : turnOn} compact />
+        <Button label="Not now" variant="link" onPress={notNow} />
       </View>
     </View>
   );
@@ -440,6 +441,7 @@ const styles = StyleSheet.create({
   introActions: { alignItems: 'center', gap: spacing.lg, marginTop: spacing.lg },
   offer: { marginTop: spacing.section * 2, gap: spacing.sm },
   offerBody: { color: colors.textTertiary },
+  offerActions: { alignItems: 'center', gap: spacing.md, marginTop: spacing.md },
   pageNote: { textAlign: 'center', marginTop: spacing.section },
   skySpot: { alignItems: 'center', minHeight: sizes.skyFrame, justifyContent: 'center', marginBottom: spacing.section },
   skyFrame: {

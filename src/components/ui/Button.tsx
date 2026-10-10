@@ -11,9 +11,10 @@ interface ButtonProps {
   icon?: IconName;
   disabled?: boolean;
   color?: string; // text color override (e.g. caution)
+  compact?: boolean; // shorter pill, for a button inside a card
 }
 
-export default function Button({ label, onPress, variant = 'primary', icon, disabled = false, color }: ButtonProps) {
+export default function Button({ label, onPress, variant = 'primary', icon, disabled = false, color, compact = false }: ButtonProps) {
   const textColor =
     color ?? (variant === 'primary' ? colors.surfaceSolid : variant === 'link' ? colors.textSecondary : colors.textPrimary);
   return (
@@ -23,7 +24,7 @@ export default function Button({ label, onPress, variant = 'primary', icon, disa
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       hitSlop={variant === 'link' ? spacing.sm : undefined}
-      style={[styles.base, styles[variant], disabled && styles.disabled]}
+      style={[styles.base, styles[variant], compact && variant !== 'link' && styles.compact, disabled && styles.disabled]}
     >
       {icon && <Icon name={icon} size={sizes.iconSm} color={textColor} />}
       <Text
@@ -51,5 +52,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   link: { alignSelf: 'center', paddingVertical: spacing.xs },
+  compact: { minHeight: sizes.buttonCompact, paddingHorizontal: spacing.xl },
   disabled: { opacity: 0.4 },
 });

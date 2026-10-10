@@ -22,6 +22,7 @@ export const radii = {
 export const sizes = {
   screenGutter: 20,
   rowHeight: 52,
+  buttonCompact: 40, // a button inside a card (the reminder offers), under the usual 52
   bannerHeight: 36,
   segmentHeight: 26,
   tabBarHeight: 60,

@@ -23,20 +23,22 @@ export interface ReminderOfferState {
 }
 
 // A one-time offer of a group of reminders. The phone's permission prompt only comes after Turn
-// on, never cold; refused, the offer points to the phone's settings and asks again once allowed.
+// on, never cold; refused, the offer points to the phone's settings, and allowing them there
+// switches the reminders on.
 export function useReminderOffer(offer: ReminderOffer): ReminderOfferState {
   const pending = usePrefsStore((s) => shouldOfferReminders(offer, s.reminders, s.remindersOffered));
   const answer = usePrefsStore((s) => s.answerReminderOffer);
   const [refused, setRefused] = useState(false);
 
-  // Coming back from the phone's settings with notifications allowed: back to the question.
+  // Back from the phone's settings with notifications allowed: she already said yes, so the
+  // reminders switch on and the offer goes.
   useEffect(() => {
     if (!refused) return;
     const subscription = AppState.addEventListener('change', async (state) => {
-      if (state === 'active' && (await getNotificationPermission()) === 'granted') setRefused(false);
+      if (state === 'active' && (await getNotificationPermission()) === 'granted') answer(offer, true, getTodayISO());
     });
     return () => subscription.remove();
-  }, [refused]);
+  }, [refused, offer, answer]);
 
   const turnOn = async () => {
     const result = await requestNotificationPermission();
