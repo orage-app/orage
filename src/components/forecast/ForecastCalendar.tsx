@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatLongDate, getMonthWeeks, monthBounds, monthIndex, MonthKey, monthOf, shiftMonth } from '../../domain/dateMath';
 import { ForecastDay, ForecastPhase } from '../../domain/forecast';
+import { isWrittenPage } from '../../domain/journal';
 import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
 import { AccentDot, Badge, Card, Divider, Row } from '../ui';
@@ -77,6 +78,7 @@ export default function ForecastCalendar(props: ForecastViewProps) {
                   startsBand={before?.phase !== day.phase}
                   endsBand={after?.phase !== day.phase}
                   selected={day.date === selected}
+                  written={isWrittenPage(logsByDate[day.date])}
                   onPress={setSelected}
                 />
               );
@@ -120,6 +122,7 @@ interface CalendarDayProps {
   startsBand: boolean;
   endsBand: boolean;
   selected: boolean;
+  written: boolean; // the day has a written journal page (not a rested one)
   onPress: (date: string) => void;
 }
 
@@ -127,7 +130,7 @@ interface CalendarDayProps {
 // Keyed by grid position, so the cells (and their icons) persist across months: a switch updates
 // them in place instead of remounting ~40 hand-drawn SVGs (which showed the icons popping back in
 // for seconds on Android).
-const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selected, onPress }: CalendarDayProps) {
+const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selected, written, onPress }: CalendarDayProps) {
   const tint = colors.phaseTint[day.phase];
   const highlight = isHighlightSeason(day.phase);
   return (
@@ -135,7 +138,7 @@ const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selec
       style={styles.cell}
       onPress={() => onPress(day.date)}
       accessibilityRole="button"
-      accessibilityLabel={dayA11yLabel(day)}
+      accessibilityLabel={dayA11yLabel(day, written)}
       accessibilityState={{ selected }}
     >
       {/* Coloured shapes are mounted as they appear, keyed by their look, never recoloured:
@@ -160,7 +163,11 @@ const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selec
         </View>
         <Icon name={day.weather.icon} size={sizes.iconSm} color={colors.textSecondary} />
       </View>
-      <View style={styles.todayMark}>{day.isToday && <AccentDot size={sizes.todayDot} />}</View>
+      {/* Today's dot, and the journal's teal one beside it when the day has a written page. */}
+      <View style={styles.marks}>
+        {day.isToday && <AccentDot size={sizes.todayDot} />}
+        {written && <View style={styles.journalDot} />}
+      </View>
     </Pressable>
   );
 });
@@ -236,7 +243,15 @@ const styles = StyleSheet.create({
   dayNumber: { color: colors.textPrimary },
   todayNumber: { fontFamily: typography.bodyStrong.fontFamily },
   // Just under the ring, in the gap between weeks, so it doesn't sit on the ring's edge.
-  todayMark: { position: 'absolute', bottom: -(spacing.xs + spacing.xs / 2), height: sizes.todayDot },
+  marks: {
+    position: 'absolute',
+    bottom: -(spacing.xs + spacing.xs / 2),
+    height: sizes.todayDot,
+    flexDirection: 'row',
+    gap: spacing.xs / 2,
+  },
+  // A written journal page, in the journal's colour.
+  journalDot: { width: sizes.todayDot, height: sizes.todayDot, borderRadius: radii.pill, backgroundColor: colors.handAccent },
   legend: {
     flexDirection: 'row',
     flexWrap: 'wrap',

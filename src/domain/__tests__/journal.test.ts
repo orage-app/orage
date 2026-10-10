@@ -12,6 +12,7 @@ import {
   getMoodChoices,
   getNeighbourJournalDays,
   getSkyChoices,
+  isWrittenPage,
   MAX_MOODS,
   replaceMood,
   SKY_CHOICE_COUNT,
@@ -159,6 +160,15 @@ describe('buildDayLog', () => {
 describe('buildSkippedLog', () => {
   it('records the skip and nothing else', () => {
     expect(buildSkippedLog('2026-06-10')).toEqual({ date: '2026-06-10', skipped: true });
+  });
+});
+
+describe('isWrittenPage', () => {
+  it('counts a saved page, even an empty one, but not a rested day or no page', () => {
+    expect(isWrittenPage(buildDayLog('2026-06-10', { sky: undefined, mood: ['joyful'], notes: '' }))).toBe(true);
+    expect(isWrittenPage({ date: '2026-06-10' })).toBe(true);
+    expect(isWrittenPage(buildSkippedLog('2026-06-10'))).toBe(false);
+    expect(isWrittenPage(undefined)).toBe(false);
   });
 });
 

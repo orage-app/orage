@@ -28,9 +28,11 @@ export function cycleDayLabel(day: ForecastDay): string {
   return `Day ${day.cycleDay}`;
 }
 
-// "Tuesday, June 10, day 12, Storm incoming, today": what a screen reader says for a day.
-export function dayA11yLabel(day: ForecastDay): string {
-  return `${formatLongDate(day.date)}, day ${day.cycleDay}, ${day.weather.label}${day.isToday ? ', today' : ''}`;
+// "Tuesday, June 10, day 12, Storm incoming, today": what a screen reader says for a day (the
+// Calendar adds ", journal page" for a day with a written page, which it marks with a dot).
+export function dayA11yLabel(day: ForecastDay, written = false): string {
+  const marks = `${day.isToday ? ', today' : ''}${written ? ', journal page' : ''}`;
+  return `${formatLongDate(day.date)}, day ${day.cycleDay}, ${day.weather.label}${marks}`;
 }
 
 export interface JournalLink {
