@@ -205,8 +205,10 @@ const styles = StyleSheet.create({
   week: { flexDirection: 'row' },
   weekday: { flex: 1, textAlign: 'center', paddingBottom: spacing.xs },
   cell: { flex: 1, height: sizes.forecastCalendarDay, alignItems: 'center', justifyContent: 'center' },
-  // Behind the day, edge to edge so neighbouring days of a phase join into one band.
-  band: { position: 'absolute', left: 0, right: 0, top: spacing.xs, bottom: spacing.xs },
+  // Behind the day, edge to edge so neighbouring days of a phase join into one band. It reaches a
+  // hairline into the next day: cells have fractional widths, and two edges meeting on a half pixel
+  // showed a light seam inside the band (the tints are opaque, so the overlap doesn't show).
+  band: { position: 'absolute', left: 0, right: -sizes.hairline, top: spacing.xs, bottom: spacing.xs },
   bandStart: { borderTopLeftRadius: radii.pill, borderBottomLeftRadius: radii.pill, left: spacing.xs / 2 },
   bandEnd: { borderTopRightRadius: radii.pill, borderBottomRightRadius: radii.pill, right: spacing.xs / 2 },
   day: {
