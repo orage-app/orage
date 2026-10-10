@@ -27,6 +27,8 @@ interface PrefsStore {
   setJournalFrequency: (every: JournalFrequency, todayISO: string) => void;
   remindersOffered: RemindersOffered; // offers answered (Turn on or Not now), never shown again
   answerReminderOffer: (offer: ReminderOffer, turnOn: boolean, todayISO: string) => void;
+  journalOfferDue: boolean; // a written page was just saved: offer the nudge once the journal closes (not saved)
+  setJournalOfferDue: (due: boolean) => void;
   clearPrefs: () => void;
 }
 
@@ -49,6 +51,7 @@ export const usePrefsStore = create<PrefsStore>((set, get) => {
   return {
     forecastView: getJSON<ForecastView>(FORECAST_VIEW_KEY) ?? 'list',
     reminders: loadReminders(),
+    journalOfferDue: false,
     remindersOffered: { ...NO_REMINDERS_OFFERED, ...getJSON<Partial<RemindersOffered>>(REMINDERS_OFFERED_KEY) },
 
     setForecastView: (forecastView) => {
@@ -87,6 +90,8 @@ export const usePrefsStore = create<PrefsStore>((set, get) => {
       setJSON(REMINDERS_OFFERED_KEY, remindersOffered);
       set({ remindersOffered });
     },
+
+    setJournalOfferDue: (journalOfferDue) => set({ journalOfferDue }),
 
     clearPrefs: () => {
       removeKey(FORECAST_VIEW_KEY);

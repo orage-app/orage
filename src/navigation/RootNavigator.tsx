@@ -3,6 +3,7 @@ import { createNavigationContainerRef, NavigationContainer, NavigatorScreenParam
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useCycleStore } from '../store/cycleStore';
 import OnboardingScreen from '../screens/onboarding/OnboardingScreen';
+import JournalOfferSheet from '../components/journal/JournalOfferSheet';
 import JournalScreen from '../screens/JournalScreen';
 import YourCyclesScreen from '../screens/YourCyclesScreen';
 import TabNavigator, { MainTabsParamList } from './TabNavigator';
@@ -55,6 +56,7 @@ export default function RootNavigator() {
           <Stack.Screen name="Onboarding" component={OnboardingScreen} />
         )}
       </Stack.Navigator>
+      {hasOnboarded && <JournalOfferSheet />}
     </NavigationContainer>
   );
 }

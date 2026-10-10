@@ -12,10 +12,11 @@ import { colors, radii, shadows, sizes, spacing } from '../../theme';
 interface SheetModalProps {
   sheetRef: RefObject<BottomSheetModal | null>;
   children: ReactNode;
+  onDismiss?: () => void; // once it's gone, however it was closed
 }
 
 // A small sheet sized to its content, over a soft scrim. Open with sheetRef.current?.present().
-export default function SheetModal({ sheetRef, children }: SheetModalProps) {
+export default function SheetModal({ sheetRef, children, onDismiss }: SheetModalProps) {
   const insets = useSafeAreaInsets();
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -32,6 +33,7 @@ export default function SheetModal({ sheetRef, children }: SheetModalProps) {
       backgroundStyle={styles.background}
       handleIndicatorStyle={styles.grabber}
       style={shadows.soft}
+      onDismiss={onDismiss}
     >
       <BottomSheetView style={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>{children}</BottomSheetView>
     </BottomSheetModal>

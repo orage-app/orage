@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import {
   BottomSheetFooterProps,
@@ -14,7 +14,7 @@ import HandButton from '../components/journal/HandButton';
 import { MoodBoard, MoodRow } from '../components/journal/MoodBubbles';
 import PaperPage, { ScallopedPaper } from '../components/journal/PaperPage';
 import SkyPolaroid, { skyCaption } from '../components/journal/SkyPolaroid';
-import { Button, haptics, Reveal, SheetFooter, SheetHandle, SheetScreen } from '../components/ui';
+import { haptics, Reveal, SheetFooter, SheetHandle, SheetScreen } from '../components/ui';
 import { formatFullMonthDay, formatLongDate, getTodayISO } from '../domain/dateMath';
 import { getCycleStatus } from '../domain/cycleStatus';
 import {
@@ -27,13 +27,12 @@ import {
   JournalDraft,
   MAX_MOODS,
 } from '../domain/journal';
-import { REMINDER_OFFER_COPY } from '../domain/reminders';
 import { getDayPainting } from '../domain/skies';
 import { DayLog, JournalSky } from '../domain/types';
-import { ReminderOfferState, useReminderOffer } from '../hooks/useReminderOffer';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
+import { usePrefsStore } from '../store/prefsStore';
 import { colors, radii, sizes, spacing, typography } from '../theme';
 
 type JournalRouteProp = RouteProp<RootStackParamList, 'Journal'>;
@@ -84,14 +83,19 @@ export default function JournalScreen() {
   const mode = log ? 'read' : 'write';
   const neighbours = getNeighbourJournalDays(getJournalDays(Object.keys(logsByDate), todayISO), date);
   const sheet = useRef<SheetHandle>(null);
-  // Right after a written page is saved, the journal nudge is offered under it (once answered,
-  // never again; closed unanswered, it comes back with the next written page).
-  const [justWrote, setJustWrote] = useState(false);
-  const journalOffer = useReminderOffer('journal');
+  // A written page saved: once the journal closes, the journal nudge is offered (JournalOfferSheet).
+  const wrote = useRef(false);
+  const setJournalOfferDue = usePrefsStore((s) => s.setJournalOfferDue);
+  useEffect(
+    () => () => {
+      if (wrote.current) setJournalOfferDue(true);
+    },
+    [setJournalOfferDue]
+  );
 
   const save = (page: DayLog) => {
     setLog(page);
-    setJustWrote(!page.skipped);
+    wrote.current = !page.skipped;
     haptics.success();
   };
   const confirm = () => {
@@ -179,11 +183,6 @@ export default function JournalScreen() {
             </Reveal>
           )}
           {log && <ReadPage log={log} />}
-          {justWrote && date === todayISO && journalOffer.visible && (
-            <Reveal index={1}>
-              <JournalOffer {...journalOffer} />
-            </Reveal>
-          )}
         </BottomSheetScrollView>
 
         <ConfirmCard
@@ -389,21 +388,6 @@ function SkyStep({ todayISO, sky, onPick }: SkyStepProps) {
   );
 }
 
-function JournalOffer({ refused, turnOn, notNow, openSettings }: ReminderOfferState) {
-  const { title, body } = refused ? REMINDER_OFFER_COPY.refused : REMINDER_OFFER_COPY.journal;
-  return (
-    <View style={styles.offer}>
-      <Text style={[typography.bodyStrong, styles.centered]}>{title}</Text>
-      <Text style={[typography.body, styles.offerBody, styles.centered]}>{body}</Text>
-      {/* The app's own buttons: a settings question, not a step of the page. */}
-      <View style={styles.offerActions}>
-        <Button label={refused ? 'Open settings' : 'Turn on'} onPress={refused ? openSettings : turnOn} compact />
-        <Button label="Not now" variant="link" onPress={notNow} />
-      </View>
-    </View>
-  );
-}
-
 function ReadPage({ log }: { log: DayLog }) {
   if (log.skipped) {
     return <Text style={[typography.hand, styles.pageNote]}>You let this page rest.</Text>;
@@ -439,9 +423,6 @@ const styles = StyleSheet.create({
   // The opening page sits in the middle of the sheet, below the date.
   intro: { flex: 1, justifyContent: 'center', gap: spacing.md, paddingBottom: spacing.section * 2 },
   introActions: { alignItems: 'center', gap: spacing.lg, marginTop: spacing.lg },
-  offer: { marginTop: spacing.section * 2, gap: spacing.sm },
-  offerBody: { color: colors.textTertiary },
-  offerActions: { alignItems: 'center', gap: spacing.md, marginTop: spacing.md },
   pageNote: { textAlign: 'center', marginTop: spacing.section },
   skySpot: { alignItems: 'center', minHeight: sizes.skyFrame, justifyContent: 'center', marginBottom: spacing.section },
   skyFrame: {
