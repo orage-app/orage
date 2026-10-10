@@ -48,10 +48,11 @@ export function formatReminderTime({ hour, minute }: ReminderTime): string {
 
 export const STORM_COMING_DAYS_BEFORE = [2, 1];
 export const STILL_LOGGED_EXTRA_DAYS = 3;
-// How often the journal nudge may come, in days; every 2 weeks unless changed.
+// How often the journal nudge may come, in days; every day unless changed (only on days without
+// a page, and each opening re-books the storm reminders too).
 export const JOURNAL_FREQUENCIES = [1, 3, 7, 14] as const;
 export type JournalFrequency = (typeof JOURNAL_FREQUENCIES)[number];
-export const DEFAULT_JOURNAL_FREQUENCY: JournalFrequency = 14;
+export const DEFAULT_JOURNAL_FREQUENCY: JournalFrequency = 1;
 // Nudges are planned this many days ahead (at least 2), in case the app isn't opened for a while.
 const JOURNAL_PLAN_AHEAD_DAYS = 28;
 const JOURNAL_MIN_NUDGES_AHEAD = 2;
@@ -167,7 +168,7 @@ export const REMINDER_OFFER_COPY = {
   },
   journal: {
     title: 'A nudge to write again?',
-    body: 'Every two weeks, in the evening, a quiet note to check in with your inner weather.',
+    body: 'Each evening you haven’t written, a quiet note to check in with your inner weather.',
   },
   refused: { title: 'Notifications are off for Orage', body: 'You can allow them in your phone’s settings.' },
 } satisfies Record<ReminderOffer | 'refused', ReminderText>;

@@ -235,10 +235,10 @@ describe('journal time', () => {
     expect(isJournalTimeAtBound(DEFAULT_JOURNAL_TIME, 'latest')).toBe(false);
   });
 
-  it('starts with every reminder off and the journal at 21:00, every 2 weeks', () => {
+  it('starts with every reminder off and the journal at 21:00, every day', () => {
     expect(Object.values(DEFAULT_REMINDER_PREFS.enabled).every((on) => !on)).toBe(true);
     expect(DEFAULT_REMINDER_PREFS.journalTime).toEqual({ hour: 21, minute: 0 });
-    expect(DEFAULT_REMINDER_PREFS.journalEvery).toBe(14);
+    expect(DEFAULT_REMINDER_PREFS.journalEvery).toBe(1);
   });
 
   it('names each frequency', () => {
