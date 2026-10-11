@@ -19,7 +19,7 @@ import {
   Toggle,
 } from '../components/ui';
 import { getCycleLengths, getPeriodLengths } from '../domain/cycleStats';
-import { daysBetween, formatMonthDay, getTodayISO, parseISODate } from '../domain/dateMath';
+import { daysBetween, formatMonthDay, parseISODate } from '../domain/dateMath';
 import {
   formatReminderTime,
   isJournalTimeAtBound,
@@ -33,6 +33,7 @@ import { clampLength, LengthKind, LENGTH_BOUNDS } from '../domain/settings';
 import IconGallery from '../dev/IconGallery';
 import SkyGallery from '../dev/SkyGallery';
 import { buildSampleJournal, SAMPLE_DAYS } from '../dev/journalSeed';
+import { useTodayISO } from '../hooks/useTodayISO';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
@@ -110,7 +111,7 @@ export default function SettingsScreen() {
         <Card>
           <View style={styles.statusRow}>
             <Text style={typography.bodyStrong}>
-              {today.seasonName} · {today.phaseLabel} · Day {daysBetween(currentCycle.periodStartDate, todayISO) + 1}
+              {today.seasonName} · {today.phaseLabel} · Day {Math.max(daysBetween(currentCycle.periodStartDate, todayISO) + 1, 1)}
             </Text>
             <AccentDot />
           </View>
@@ -380,7 +381,7 @@ function JournalDevTools() {
   const clearLog = useLogStore((s) => s.clearLog);
   const clearAllLogs = useLogStore((s) => s.clearAllLogs);
   const pageCount = useLogStore((s) => Object.keys(s.logsByDate).length);
-  const todayISO = getTodayISO();
+  const todayISO = useTodayISO();
 
   return (
     <View style={styles.section}>

@@ -20,6 +20,12 @@ export function getTodayISO(): string {
   return toLocalISODate(new Date());
 }
 
+// Milliseconds from `now` to the next local midnight (DST days included: built from the local date).
+export function msUntilNextLocalDay(now: Date): number {
+  const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return nextMidnight.getTime() - now.getTime();
+}
+
 export function daysBetween(fromISO: string, toISO: string): number {
   return Math.round((parseISODate(toISO).getTime() - parseISODate(fromISO).getTime()) / MS_PER_DAY);
 }

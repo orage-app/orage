@@ -1,4 +1,5 @@
 import {
+  msUntilNextLocalDay,
   monthBounds,
   monthIndex,
   monthOf,
@@ -156,5 +157,17 @@ describe('months', () => {
 
   it('gives the first and last days, leap Februaries included', () => {
     expect(monthBounds({ year: 2028, month: 2 })).toEqual({ firstISO: '2028-02-01', lastISO: '2028-02-29' });
+  });
+});
+
+describe('msUntilNextLocalDay', () => {
+  it('counts to the next local midnight', () => {
+    expect(msUntilNextLocalDay(new Date(2026, 9, 11, 23, 0, 0))).toBe(60 * 60 * 1000);
+    expect(msUntilNextLocalDay(new Date(2026, 9, 11, 0, 0, 0))).toBe(24 * 60 * 60 * 1000);
+  });
+
+  it('lands on the next local day', () => {
+    const now = new Date(2026, 11, 31, 22, 30, 15);
+    expect(toLocalISODate(new Date(now.getTime() + msUntilNextLocalDay(now)))).toBe('2027-01-01');
   });
 });

@@ -6,7 +6,7 @@ import Wordmark from '../../components/brand/Wordmark';
 import StormCalendar from '../../components/home/StormCalendar';
 import { DateField } from '../../components/home/StormForm';
 import { Button, Card, Chip, haptics, PressableScale, ScreenBackground, SkyHeader, Stepper } from '../../components/ui';
-import { addDays, formatMonthDay, getTodayISO } from '../../domain/dateMath';
+import { addDays, formatMonthDay } from '../../domain/dateMath';
 import {
   APPROX_START_OPTIONS,
   deriveInitialPeriodEndDate,
@@ -15,6 +15,7 @@ import {
 } from '../../domain/onboarding';
 import { clampLength, LengthKind, LENGTH_BOUNDS } from '../../domain/settings';
 import { getPaintingForDate } from '../../domain/skies';
+import { useTodayISO } from '../../hooks/useTodayISO';
 import { useCycleStore } from '../../store/cycleStore';
 import { colors, durations, gradients, radii, sizes, spacing, typography } from '../../theme';
 
@@ -36,7 +37,7 @@ const GRADIENT = gradients.season.spring;
 export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const completeOnboarding = useCycleStore((state) => state.completeOnboarding);
-  const todayISO = getTodayISO();
+  const todayISO = useTodayISO();
 
   const [step, setStep] = useState<Step>('welcome');
   // Back from "duration" returns to the start screen that supplied the date.

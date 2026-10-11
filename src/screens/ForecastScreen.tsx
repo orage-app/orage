@@ -9,7 +9,8 @@ import ForecastFeed from '../components/forecast/ForecastFeed';
 import { ForecastViewHandle, ForecastViewProps } from '../components/forecast/forecastView';
 import { PressableScale, Reveal, ScreenBackground, ScreenTitle, SegmentedControl } from '../components/ui';
 import { getEffectiveAverages } from '../domain/cycleStats';
-import { daysBetween, formatMonthDay, getTodayISO, monthIndex, monthOf, shiftMonth } from '../domain/dateMath';
+import { daysBetween, formatMonthDay, monthIndex, monthOf, shiftMonth } from '../domain/dateMath';
+import { useTodayISO } from '../hooks/useTodayISO';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
@@ -58,12 +59,13 @@ export default function ForecastScreen() {
   const openDay = useCallback((date: string) => navigation.navigate('Journal', { date }), [navigation]);
   const openStorm = useCallback((storm: number) => navigation.navigate('YourCycles', { storm }), [navigation]);
 
+  const todayISO = useTodayISO();
+
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
   if (!settings || !currentCycle) return null;
 
-  const todayISO = getTodayISO();
   const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
-  const cycleDayNumber = daysBetween(currentCycle.periodStartDate, todayISO) + 1;
+  const cycleDayNumber = Math.max(daysBetween(currentCycle.periodStartDate, todayISO) + 1, 1);
 
   // Months before the first recorded cycle show cycles estimated from the averages.
   const thisMonth = monthOf(todayISO);
@@ -117,7 +119,8 @@ export default function ForecastScreen() {
       </Reveal>
 
       <Reveal index={1} style={styles.body}>
-        {bodyShown && (view === 'list' ? <ForecastFeed {...forecast} /> : <ForecastCalendar {...forecast} />)}
+        {bodyShown && // Keyed by today: a new day rebuilds the list from it and puts the Calendar back on it.
+          (view === 'list' ? <ForecastFeed key={todayISO} {...forecast} /> : <ForecastCalendar key={todayISO} {...forecast} />)}
       </Reveal>
     </ScreenBackground>
   );

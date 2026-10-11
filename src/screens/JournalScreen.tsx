@@ -15,7 +15,7 @@ import { MoodBoard, MoodRow } from '../components/journal/MoodBubbles';
 import PaperPage, { ScallopedPaper } from '../components/journal/PaperPage';
 import SkyPolaroid, { skyCaption } from '../components/journal/SkyPolaroid';
 import { haptics, Reveal, SheetFooter, SheetHandle, SheetScreen } from '../components/ui';
-import { formatFullMonthDay, formatLongDate, getTodayISO } from '../domain/dateMath';
+import { formatFullMonthDay, formatLongDate } from '../domain/dateMath';
 import { getCycleStatus } from '../domain/cycleStatus';
 import {
   buildDayLog,
@@ -29,6 +29,7 @@ import {
 } from '../domain/journal';
 import { getDayPainting } from '../domain/skies';
 import { DayLog, JournalSky } from '../domain/types';
+import { useTodayISO } from '../hooks/useTodayISO';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
@@ -59,7 +60,7 @@ function hasDraft(draft: JournalDraft): boolean {
 export default function JournalScreen() {
   const route = useRoute<JournalRouteProp>();
   const insets = useSafeAreaInsets();
-  const todayISO = getTodayISO();
+  const todayISO = useTodayISO();
   const logsByDate = useLogStore((s) => s.logsByDate);
   const setLog = useLogStore((s) => s.setLog);
   // Only today and past pages open; anything else falls back to today.
@@ -346,7 +347,7 @@ function SkyStep({ todayISO, sky, onPick }: SkyStepProps) {
   if (!settings || !currentCycle) return null;
 
   // Same status as Home, so today's card matches the painting shown there.
-  const todayStatus = getCycleStatus(settings, currentCycle, history);
+  const todayStatus = getCycleStatus(settings, currentCycle, history, todayISO);
   const choices = getSkyChoices(todayStatus, getDayPainting(todayISO, todayStatus, lightRainToday));
   const cardWidth = (width - sizes.screenGutter * 2 - spacing.lg) / 2;
   const isPicked = (choice: JournalSky) => sky?.painting === choice.painting;

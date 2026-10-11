@@ -8,8 +8,8 @@ import StormDetail from '../components/cycles/StormDetail';
 import SheetHeading from '../components/home/SheetHeading';
 import StormForm from '../components/home/StormForm';
 import { Card, Divider, EmptyState, Reveal, Row, SheetHandle, SheetScreen } from '../components/ui';
-import { getTodayISO } from '../domain/dateMath';
 import { getCurrentCycleSummary, getPassedCycles } from '../domain/forecast';
+import { useTodayISO } from '../hooks/useTodayISO';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
 import { sizes, spacing, typography } from '../theme';
@@ -40,9 +40,9 @@ export default function YourCyclesScreen() {
       ? { kind: 'storm', index: requested }
       : { kind: 'list' }
   );
+  const todayISO = useTodayISO();
   if (!settings || !currentCycle) return null;
 
-  const todayISO = getTodayISO();
   const passed = getPassedCycles(settings, currentCycle, history);
   const toList = () => setView({ kind: 'list' });
   // Saving or deleting a storm closes the sheet, like Home's Update: Home shows the result.
