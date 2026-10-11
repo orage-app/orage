@@ -3,7 +3,7 @@ import { CycleStatus, getStage, PhaseStage } from './cycleStatus';
 import { Phase, PhaseContent, PhaseTip } from './types';
 
 function getTipForDay(tips: PhaseTip[], dayWithinPhase: number): PhaseTip {
-  const index = (dayWithinPhase - 1) % tips.length; // dayWithinPhase is 1-indexed
+  const index = (Math.max(dayWithinPhase, 1) - 1) % tips.length; // dayWithinPhase is 1-indexed
   return tips[index];
 }
 

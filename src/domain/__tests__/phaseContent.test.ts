@@ -23,6 +23,13 @@ describe('getPhaseContent', () => {
 describe('getDailyPhaseContent', () => {
   const content = getPhaseContent('luteal');
 
+  it('still gives real tips for a day 0 or below (never tips[-1])', () => {
+    const daily = getDailyPhaseContent('luteal', 0, 'early');
+    expect(daily.eatTip).toBe(content.eat[0]);
+    expect(daily.moveTip).toBe(content.move[0]);
+    expect(daily.planTip).toBe(content.plan[0]);
+  });
+
   it('picks the overview text for the given stage', () => {
     expect(getDailyPhaseContent('luteal', 1, 'early').overviewText).toBe(content.overview.early);
     expect(getDailyPhaseContent('luteal', 6, 'mid').overviewText).toBe(content.overview.mid);

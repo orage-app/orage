@@ -99,3 +99,16 @@ describe('getCycleStatus — late', () => {
     expect(status).toEqual({ kind: 'late', daysLate: 10, referenceDay: 33 });
   });
 });
+
+describe('getCycleStatus — a start after today (the phone date went back)', () => {
+  it('reads a storm under way that starts tomorrow as storm day 1', () => {
+    const status = statusOn({ periodStartDate: '2026-03-02' }, '2026-03-01');
+    expect(status).toEqual({ kind: 'period', dayOfPeriod: 1, overdue: false, referenceDay: 1 });
+  });
+
+  it('reads an ended storm that starts tomorrow as its first day, with a valid sky', () => {
+    const status = statusOn({ periodStartDate: '2026-03-02', periodEndDate: '2026-03-06' }, '2026-03-01');
+    expect(status.referenceDay).toBeGreaterThanOrEqual(1);
+    if (status.kind === 'cycle') expect(status.dayWithinPhase).toBeGreaterThanOrEqual(1);
+  });
+});

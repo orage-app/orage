@@ -57,7 +57,8 @@ export function getCycleStatus(
 // Status of one date within a given cycle, with the averages passed in so callers can
 // project past or future cycles using their own lengths.
 export function getStatusForCycleDay(averages: CycleAverages, currentCycle: CurrentCycle, todayISO: string): CycleStatus {
-  const cycleDayNumber = daysBetween(currentCycle.periodStartDate, todayISO) + 1; // 1-indexed
+  // 1-indexed. A day before the start (the phone's date went back, e.g. a flight west) reads as day 1.
+  const cycleDayNumber = Math.max(daysBetween(currentCycle.periodStartDate, todayISO) + 1, 1);
 
   if (!currentCycle.periodEndDate) {
     const dayOfPeriod = cycleDayNumber;
