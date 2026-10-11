@@ -4,12 +4,14 @@ import { useCycleStore } from './cycleStore';
 import { shareExport } from './exportData';
 import { useLogStore } from './logStore';
 import { usePrefsStore } from './prefsStore';
+import { removeAllKeys } from './storage';
 
 // Wipes everything Orage keeps on this device; the app returns to onboarding.
 export function clearAllData(): void {
   useLogStore.getState().clearAllLogs();
   useCycleStore.getState().clearAll();
   usePrefsStore.getState().clearPrefs();
+  removeAllKeys(); // also any set-aside unreadable copies
 }
 
 export function exportAllData(): Promise<void> {
