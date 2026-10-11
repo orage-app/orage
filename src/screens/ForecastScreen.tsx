@@ -9,7 +9,8 @@ import ForecastFeed from '../components/forecast/ForecastFeed';
 import { ForecastViewHandle, ForecastViewProps } from '../components/forecast/forecastView';
 import { PressableScale, Reveal, ScreenBackground, ScreenTitle, SegmentedControl } from '../components/ui';
 import { getEffectiveAverages } from '../domain/cycleStats';
-import { daysBetween, formatMonthDay, monthIndex, monthOf, shiftMonth } from '../domain/dateMath';
+import { formatCycleDay, getCycleDayNumber } from '../domain/cycleStatus';
+import { formatMonthDay, monthIndex, monthOf, shiftMonth } from '../domain/dateMath';
 import { useTodayISO } from '../hooks/useTodayISO';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
@@ -65,7 +66,7 @@ export default function ForecastScreen() {
   if (!settings || !currentCycle) return null;
 
   const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
-  const cycleDayNumber = Math.max(daysBetween(currentCycle.periodStartDate, todayISO) + 1, 1);
+  const cycleDayNumber = getCycleDayNumber(currentCycle.periodStartDate, todayISO);
 
   // Months before the first recorded cycle show cycles estimated from the averages.
   const thisMonth = monthOf(todayISO);
@@ -92,7 +93,7 @@ export default function ForecastScreen() {
       <Reveal index={0} style={[styles.header, { paddingTop: insets.top + spacing.section }]}>
         <ScreenTitle
           title="Forecast"
-          subtitle={`Cycle started ${formatMonthDay(currentCycle.periodStartDate)} · Day ${cycleDayNumber} of ${averages.cycleLength}`}
+          subtitle={`Cycle started ${formatMonthDay(currentCycle.periodStartDate)} · ${formatCycleDay(cycleDayNumber, averages.cycleLength)}`}
         />
         <View style={styles.controls}>
           <View style={styles.switch}>

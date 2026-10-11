@@ -1,5 +1,5 @@
 import { CurrentCycle, CycleSettings } from '../types';
-import { getCycleStatus } from '../cycleStatus';
+import { formatCycleDay, getCycleDayNumber, getCycleStatus } from '../cycleStatus';
 
 const fallback: CycleSettings = { averageCycleLength: 28, averagePeriodLength: 5 };
 
@@ -132,5 +132,19 @@ describe('getCycleStatus — a storm with a logged end', () => {
   it('is never overdue once ended, however long it was', () => {
     const long: CurrentCycle = { periodStartDate: '2026-10-01', periodEndDate: '2026-10-09' };
     expect(statusOn(long, '2026-10-09')).toMatchObject({ kind: 'period', dayOfPeriod: 9, overdue: false });
+  });
+});
+
+describe('getCycleDayNumber / formatCycleDay', () => {
+  it('counts from day 1, and never below it', () => {
+    expect(getCycleDayNumber('2026-03-01', '2026-03-01')).toBe(1);
+    expect(getCycleDayNumber('2026-03-01', '2026-03-12')).toBe(12);
+    expect(getCycleDayNumber('2026-03-02', '2026-03-01')).toBe(1);
+  });
+
+  it('says "of" the usual length only up to it', () => {
+    expect(formatCycleDay(12, 28)).toBe('Day 12 of 28');
+    expect(formatCycleDay(28, 28)).toBe('Day 28 of 28');
+    expect(formatCycleDay(40, 28)).toBe('Day 40');
   });
 });

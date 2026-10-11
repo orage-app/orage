@@ -37,6 +37,16 @@ export type CycleStatus =
     }
   | { kind: 'late'; daysLate: number; referenceDay: number };
 
+// Today's day of the cycle, 1-indexed; a start after today (the phone's date went back) reads as day 1.
+export function getCycleDayNumber(periodStartDate: string, todayISO: string): number {
+  return Math.max(daysBetween(periodStartDate, todayISO) + 1, 1);
+}
+
+// "Day 12 of 28"; past the usual length there's no "of 28" to count towards, so just "Day 40".
+export function formatCycleDay(cycleDay: number, cycleLength: number): string {
+  return cycleDay <= cycleLength ? `Day ${cycleDay} of ${cycleLength}` : `Day ${cycleDay}`;
+}
+
 export function getStage(dayWithinPhase: number, phaseLengthInDays: number): PhaseStage {
   const fraction = phaseLengthInDays <= 1 ? 0 : (dayWithinPhase - 1) / (phaseLengthInDays - 1);
   return fraction < 1 / 3 ? 'early' : fraction < 2 / 3 ? 'mid' : 'late';
@@ -57,8 +67,7 @@ export function getCycleStatus(
 // Status of one date within a given cycle, with the averages passed in so callers can
 // project past or future cycles using their own lengths.
 export function getStatusForCycleDay(averages: CycleAverages, currentCycle: CurrentCycle, todayISO: string): CycleStatus {
-  // 1-indexed. A day before the start (the phone's date went back, e.g. a flight west) reads as day 1.
-  const cycleDayNumber = Math.max(daysBetween(currentCycle.periodStartDate, todayISO) + 1, 1);
+  const cycleDayNumber = getCycleDayNumber(currentCycle.periodStartDate, todayISO);
 
   // Storm days run up to and including a logged end; a storm with a logged end isn't overdue.
   if (!currentCycle.periodEndDate || todayISO <= currentCycle.periodEndDate) {

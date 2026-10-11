@@ -1,6 +1,5 @@
 import { getEffectiveAverages } from '../domain/cycleStats';
-import { getCycleStatus } from '../domain/cycleStatus';
-import { daysBetween } from '../domain/dateMath';
+import { formatCycleDay, getCycleDayNumber, getCycleStatus } from '../domain/cycleStatus';
 import { getDailyPhaseContent, getPhaseLabel, getSeasonDay } from '../domain/phaseContent';
 import { getDayPainting } from '../domain/skies';
 import { useCycleStore } from '../store/cycleStore';
@@ -23,10 +22,8 @@ export function useTodayStatus() {
   const season = getSeasonDay(status, averages.periodLength);
   const daily = getDailyPhaseContent(season.phase, season.dayWithinPhase, season.stage);
 
-  const cycleDayNumber = Math.max(daysBetween(currentCycle.periodStartDate, todayISO) + 1, 1);
-  // Past the usual length there's no "of 28" to count towards.
-  const dayText =
-    cycleDayNumber <= averages.cycleLength ? `Day ${cycleDayNumber} of ${averages.cycleLength}` : `Day ${cycleDayNumber}`;
+  const cycleDayNumber = getCycleDayNumber(currentCycle.periodStartDate, todayISO);
+  const dayText = formatCycleDay(cycleDayNumber, averages.cycleLength);
   const phaseLabel = getPhaseLabel(season.phase);
   const seasonKey: Season = season.betweenSeasons ? 'between' : daily.content.season;
 

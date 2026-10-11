@@ -19,6 +19,7 @@ import {
   Toggle,
 } from '../components/ui';
 import { getCycleLengths, getPeriodLengths } from '../domain/cycleStats';
+import { getCycleDayNumber } from '../domain/cycleStatus';
 import { daysBetween, formatMonthDay, parseISODate } from '../domain/dateMath';
 import {
   formatReminderTime,
@@ -111,7 +112,7 @@ export default function SettingsScreen() {
         <Card>
           <View style={styles.statusRow}>
             <Text style={typography.bodyStrong}>
-              {today.seasonName} · {today.phaseLabel} · Day {Math.max(daysBetween(currentCycle.periodStartDate, todayISO) + 1, 1)}
+              {today.seasonName} · {today.phaseLabel} · Day {getCycleDayNumber(currentCycle.periodStartDate, todayISO)}
             </Text>
             <AccentDot />
           </View>
