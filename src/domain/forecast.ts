@@ -21,12 +21,9 @@ export function getStatusPhase(status: CycleStatus): ForecastPhase {
 }
 
 // Status of a date inside a cycle whose storm window [start, end] is known (actual or projected).
-// getStatusForCycleDay treats a cycle with an end date as already past its storm, so days up to
-// and including the end are passed without one.
 function statusInCycle(averages: CycleAverages, start: string, end: string, dateISO: string): DayStatus {
-  const cycle: CurrentCycle = dateISO <= end ? { periodStartDate: start } : { periodStartDate: start, periodEndDate: end };
   return {
-    status: getStatusForCycleDay(averages, cycle, dateISO),
+    status: getStatusForCycleDay(averages, { periodStartDate: start, periodEndDate: end }, dateISO),
     cycleDay: daysBetween(start, dateISO) + 1,
     cycleStartDate: start,
     isEstimated: false,
@@ -118,9 +115,7 @@ export function getDayStatus(
 
   // Today and earlier in the current cycle: exactly what has been confirmed.
   if (dateISO <= todayISO) {
-    const status = currentCycle.periodEndDate
-      ? statusInCycle(averages, currentStart, currentCycle.periodEndDate, dateISO).status
-      : getStatusForCycleDay(averages, currentCycle, dateISO);
+    const status = getStatusForCycleDay(averages, currentCycle, dateISO);
     return { status, cycleDay, cycleStartDate: currentStart, isEstimated: false };
   }
 

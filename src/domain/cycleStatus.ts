@@ -60,9 +60,10 @@ export function getStatusForCycleDay(averages: CycleAverages, currentCycle: Curr
   // 1-indexed. A day before the start (the phone's date went back, e.g. a flight west) reads as day 1.
   const cycleDayNumber = Math.max(daysBetween(currentCycle.periodStartDate, todayISO) + 1, 1);
 
-  if (!currentCycle.periodEndDate) {
+  // Storm days run up to and including a logged end; a storm with a logged end isn't overdue.
+  if (!currentCycle.periodEndDate || todayISO <= currentCycle.periodEndDate) {
     const dayOfPeriod = cycleDayNumber;
-    const overdue = dayOfPeriod > averages.periodLength;
+    const overdue = !currentCycle.periodEndDate && dayOfPeriod > averages.periodLength;
     const referenceDay = Math.min(dayOfPeriod, MENSTRUAL_ART_DAY_COUNT);
     return { kind: 'period', dayOfPeriod, overdue, referenceDay };
   }

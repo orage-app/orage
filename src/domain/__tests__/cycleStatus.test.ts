@@ -112,3 +112,25 @@ describe('getCycleStatus — a start after today (the phone date went back)', ()
     if (status.kind === 'cycle') expect(status.dayWithinPhase).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe('getCycleStatus — a storm with a logged end', () => {
+  const currentCycle: CurrentCycle = { periodStartDate: '2026-10-06', periodEndDate: '2026-10-10' };
+
+  it('still reads its last day as a storm day, like the Forecast', () => {
+    expect(statusOn(currentCycle, '2026-10-10')).toEqual({
+      kind: 'period',
+      dayOfPeriod: 5,
+      overdue: false,
+      referenceDay: 5,
+    });
+  });
+
+  it('turns to spring the day after the end', () => {
+    expect(statusOn(currentCycle, '2026-10-11')).toMatchObject({ kind: 'cycle', phase: 'follicular', dayWithinPhase: 1 });
+  });
+
+  it('is never overdue once ended, however long it was', () => {
+    const long: CurrentCycle = { periodStartDate: '2026-10-01', periodEndDate: '2026-10-09' };
+    expect(statusOn(long, '2026-10-09')).toMatchObject({ kind: 'period', dayOfPeriod: 9, overdue: false });
+  });
+});

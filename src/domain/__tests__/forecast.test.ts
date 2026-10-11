@@ -1,4 +1,6 @@
 import { CurrentCycle, CycleRecord, CycleSettings } from '../types';
+import { getCycleStatus } from '../cycleStatus';
+import { addDays } from '../dateMath';
 import {
   getCurrentCycleSummary,
   getDayStatus,
@@ -279,5 +281,15 @@ describe('getStormSummary', () => {
 
   it('is null for a start that is not in the log', () => {
     expect(getStormSummary(fallback, log, '2026-09-01', '2026-10-04')).toBeNull();
+  });
+});
+
+describe('Home and the Forecast agree on today', () => {
+  it('on every day of a cycle whose storm has ended, its last day included', () => {
+    const currentCycle: CurrentCycle = { periodStartDate: '2026-10-06', periodEndDate: '2026-10-10' };
+    for (let i = 4; i < 40; i++) {
+      const today = addDays('2026-10-06', i);
+      expect(dayOn(currentCycle, today, today).status).toEqual(getCycleStatus(fallback, currentCycle, [], today));
+    }
   });
 });

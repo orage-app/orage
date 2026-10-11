@@ -29,17 +29,11 @@ function dayKind(status: CycleStatus): string {
   return status.stage === 'late' || status.daysUntilExpectedPeriod <= STORM_INCOMING_DAYS ? 'Storm incoming' : 'Steady';
 }
 
-// The status of each day of a cycle of this length, storm days included (their cycle has no end yet).
+// The status of each day of a cycle of this length, storm days included.
 function cycleStatuses(cycleLength: number): CycleStatus[] {
   const averages = { cycleLength, periodLength: STORM_LENGTH, variationWindow: 0 };
-  const stormEnd = addDays(START, STORM_LENGTH - 1);
-  return Array.from({ length: cycleLength }, (_, i) =>
-    getStatusForCycleDay(
-      averages,
-      i < STORM_LENGTH ? { periodStartDate: START } : { periodStartDate: START, periodEndDate: stormEnd },
-      addDays(START, i)
-    )
-  );
+  const cycle = { periodStartDate: START, periodEndDate: addDays(START, STORM_LENGTH - 1) };
+  return Array.from({ length: cycleLength }, (_, i) => getStatusForCycleDay(averages, cycle, addDays(START, i)));
 }
 
 // Reference days 1-33 as a 28-day cycle meets them; 29-33 are the days after a late storm.
