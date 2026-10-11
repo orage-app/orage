@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { Fragment, ReactNode, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
@@ -19,21 +19,24 @@ interface AlertBannerProps {
 export default function AlertBanner({ icon, message, renderSheet, openSignal }: AlertBannerProps) {
   const sheetRef = useRef<BottomSheetModal>(null);
   const [fromSignal, setFromSignal] = useState(false);
+  // Each opening starts the content afresh, even over an open sheet (a reminder tapped while the
+  // Update sheet is up goes straight to the storm step).
+  const [opening, setOpening] = useState(0);
+  const open = (signal: boolean) => {
+    setFromSignal(signal);
+    setOpening((n) => n + 1);
+    sheetRef.current?.present();
+  };
 
   useEffect(() => {
-    if (!openSignal) return;
-    setFromSignal(true);
-    sheetRef.current?.present();
+    if (openSignal) open(true);
   }, [openSignal]);
 
   return (
     <>
       <PressableScale
         style={styles.banner}
-        onPress={() => {
-          setFromSignal(false);
-          sheetRef.current?.present();
-        }}
+        onPress={() => open(false)}
         accessibilityRole="button"
         accessibilityLabel={`${message}. Update`}
       >
@@ -46,7 +49,9 @@ export default function AlertBanner({ icon, message, renderSheet, openSignal }: 
         </Text>
       </PressableScale>
 
-      <SheetModal sheetRef={sheetRef}>{renderSheet(() => sheetRef.current?.dismiss(), fromSignal)}</SheetModal>
+      <SheetModal sheetRef={sheetRef}>
+        <Fragment key={opening}>{renderSheet(() => sheetRef.current?.dismiss(), fromSignal)}</Fragment>
+      </SheetModal>
     </>
   );
 }
