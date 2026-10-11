@@ -1,4 +1,4 @@
-import { ReactNode, RefObject, useCallback } from 'react';
+import { ReactNode, RefObject, useCallback, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import {
   BottomSheetBackdrop,
@@ -7,6 +7,7 @@ import {
   BottomSheetView,
 } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useHardwareBack } from '../../hooks/useHardwareBack';
 import { colors, radii, shadows, sizes, spacing } from '../../theme';
 
 interface SheetModalProps {
@@ -16,8 +17,11 @@ interface SheetModalProps {
 }
 
 // A small sheet sized to its content, over a soft scrim. Open with sheetRef.current?.present().
+// Android's back closes it while it's open.
 export default function SheetModal({ sheetRef, children, onDismiss }: SheetModalProps) {
   const insets = useSafeAreaInsets();
+  const [open, setOpen] = useState(false);
+  useHardwareBack(open, () => sheetRef.current?.dismiss());
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={1} style={[props.style, styles.scrim]} />
@@ -33,7 +37,11 @@ export default function SheetModal({ sheetRef, children, onDismiss }: SheetModal
       backgroundStyle={styles.background}
       handleIndicatorStyle={styles.grabber}
       style={shadows.soft}
-      onDismiss={onDismiss}
+      onChange={(index) => setOpen(index >= 0)}
+      onDismiss={() => {
+        setOpen(false);
+        onDismiss?.();
+      }}
     >
       <BottomSheetView style={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>{children}</BottomSheetView>
     </BottomSheetModal>
