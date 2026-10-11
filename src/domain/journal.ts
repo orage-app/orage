@@ -14,6 +14,15 @@ export function canOpenJournal(dateISO: string, todayISO: string, hasLog: boolea
   return dateISO === todayISO || (dateISO < todayISO && hasLog);
 }
 
+// The page the journal opens on when asked for a date: that one if it can open, else today.
+export function getJournalOpenDate(
+  requested: string | undefined,
+  todayISO: string,
+  logsByDate: Record<string, DayLog>
+): string {
+  return requested && canOpenJournal(requested, todayISO, !!logsByDate[requested]) ? requested : todayISO;
+}
+
 // Journal days in order, oldest first, always ending on today.
 export function getJournalDays(loggedDates: string[], todayISO: string): string[] {
   const past = loggedDates.filter((date) => date < todayISO);
@@ -88,6 +97,20 @@ export interface JournalDraft {
   sky?: JournalSky;
   mood: string[];
   notes: string;
+}
+
+export function hasDraft(draft: JournalDraft): boolean {
+  return !!draft.sky || draft.mood.length > 0 || draft.notes.trim().length > 0;
+}
+
+// A draft belongs to the page it was started on (today's) and stays unsaved until that page is
+// saved, whichever page the journal shows meanwhile (the day arrows can go to a past one).
+export function hasUnsavedDraft(
+  draft: JournalDraft,
+  draftDate: string | undefined,
+  logsByDate: Record<string, DayLog>
+): boolean {
+  return draftDate !== undefined && hasDraft(draft) && !logsByDate[draftDate];
 }
 
 // The page as saved: empty fields are left out.

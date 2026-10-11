@@ -20,7 +20,8 @@ import { getCycleStatus } from '../domain/cycleStatus';
 import {
   buildDayLog,
   buildSkippedLog,
-  canOpenJournal,
+  getJournalOpenDate,
+  hasUnsavedDraft,
   getJournalDays,
   getNeighbourJournalDays,
   getSkyChoices,
@@ -50,12 +51,8 @@ const EMPTY_DRAFT: JournalDraft = { mood: [], notes: '' };
 
 const CONFIRM_COPY: Record<Exclude<Confirming, null>, { message: string; confirmLabel: string }> = {
   skip: { message: "Let today's page rest?", confirmLabel: 'Let it rest' },
-  leave: { message: 'Close without saving this page?', confirmLabel: 'Close' },
+  leave: { message: "Close without saving today's page?", confirmLabel: 'Close' },
 };
-
-function hasDraft(draft: JournalDraft): boolean {
-  return !!draft.sky || draft.mood.length > 0 || draft.notes.trim().length > 0;
-}
 
 export default function JournalScreen() {
   const route = useRoute<JournalRouteProp>();
@@ -63,11 +60,15 @@ export default function JournalScreen() {
   const todayISO = useTodayISO();
   const logsByDate = useLogStore((s) => s.logsByDate);
   const setLog = useLogStore((s) => s.setLog);
-  // Only today and past pages open; anything else falls back to today.
-  const [date, setDate] = useState(() => {
-    const requested = route.params?.date ?? todayISO;
-    return canOpenJournal(requested, todayISO, !!logsByDate[requested]) ? requested : todayISO;
-  });
+  // Only today and past pages open; anything else falls back to today. A date asked while open
+  // (a journal reminder tapped over a past page) turns to that page.
+  const [date, setDate] = useState(() => getJournalOpenDate(route.params?.date, todayISO, logsByDate));
+  const firstParams = useRef(route.params);
+  useEffect(() => {
+    if (route.params === firstParams.current) return;
+    setDate(getJournalOpenDate(route.params?.date, todayISO, logsByDate));
+    // Only a new request turns the page, not a new day or a saved page.
+  }, [route.params]);
   const log = logsByDate[date];
 
   const [step, setStep] = useState<Step>('intro');
@@ -78,6 +79,11 @@ export default function JournalScreen() {
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
   const [draft, setDraft] = useState<JournalDraft>(EMPTY_DRAFT);
+  const [draftDate, setDraftDate] = useState<string>();
+  const changeDraft = (next: JournalDraft) => {
+    setDraft(next);
+    setDraftDate(date);
+  };
   const [confirming, setConfirming] = useState<Confirming>(null);
 
   // Today without a page is written; every other open day already has one.
@@ -144,7 +150,7 @@ export default function JournalScreen() {
       backgroundComponent={ScallopedPaper}
       handleTopInset={sizes.scallopDepth + spacing.sm}
       footerComponent={renderFooter}
-      canClose={!(mode === 'write' && hasDraft(draft))}
+      canClose={!hasUnsavedDraft(draft, draftDate, logsByDate)}
       onBlockedClose={() => setConfirming('leave')}
     >
       <PaperPage>
@@ -177,7 +183,7 @@ export default function JournalScreen() {
                 step={step}
                 draft={draft}
                 todayISO={todayISO}
-                onDraftChange={setDraft}
+                onDraftChange={changeDraft}
                 onNext={() => goToStep(1)}
                 onSkip={() => setConfirming('skip')}
               />

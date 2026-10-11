@@ -5,6 +5,9 @@ import { MOOD_ICONS, SEASON_MOOD_COUNT, SEASON_MOODS } from '../../content/moodI
 import { CycleStatus } from '../cycleStatus';
 import { DayLog } from '../types';
 import {
+  getJournalOpenDate,
+  hasDraft,
+  hasUnsavedDraft,
   buildDayLog,
   buildSkippedLog,
   canOpenJournal,
@@ -232,5 +235,43 @@ describe('repairDayLogs', () => {
       '2026-06-04': { date: '2026-06-04', skipped: true },
     };
     expect(repairDayLogs(logs)).toBe(logs);
+  });
+});
+
+describe('getJournalOpenDate', () => {
+  const today = '2026-10-11';
+  const logs = { '2026-10-05': { date: '2026-10-05', skipped: true } };
+
+  it('opens a page that can open', () => {
+    expect(getJournalOpenDate('2026-10-05', today, logs)).toBe('2026-10-05');
+    expect(getJournalOpenDate(today, today, logs)).toBe(today);
+  });
+
+  it('falls back to today for no date, a day with no page or a future day', () => {
+    expect(getJournalOpenDate(undefined, today, logs)).toBe(today);
+    expect(getJournalOpenDate('2026-10-06', today, logs)).toBe(today);
+    expect(getJournalOpenDate('2026-10-12', today, logs)).toBe(today);
+  });
+});
+
+describe('hasUnsavedDraft', () => {
+  const today = '2026-10-11';
+  const empty = { mood: [], notes: '' };
+  const withMood = { mood: ['calm'], notes: '' };
+
+  it('counts a sky, a mood or notes (not blank ones) as a draft', () => {
+    expect(hasDraft(empty)).toBe(false);
+    expect(hasDraft({ mood: [], notes: '   ' })).toBe(false);
+    expect(hasDraft(withMood)).toBe(true);
+  });
+
+  it("keeps today's draft unsaved whichever page is shown, until today's page is saved", () => {
+    expect(hasUnsavedDraft(withMood, today, {})).toBe(true);
+    expect(hasUnsavedDraft(withMood, today, { [today]: { date: today, mood: ['calm'] } })).toBe(false);
+  });
+
+  it('has nothing unsaved before anything was written', () => {
+    expect(hasUnsavedDraft(empty, undefined, {})).toBe(false);
+    expect(hasUnsavedDraft(empty, today, {})).toBe(false);
   });
 });
