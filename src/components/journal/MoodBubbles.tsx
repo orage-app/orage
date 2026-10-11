@@ -18,7 +18,7 @@ import { Phase } from '../../domain/types';
 import { colors, durations, radii, shadows, sizes, spacing, springs, typography } from '../../theme';
 import Icon from '../Icon';
 import MoodIcon from '../MoodIcon';
-import { haptics } from '../ui';
+import { activateProps, haptics } from '../ui';
 
 interface MoodBubbleProps {
   id: string;
@@ -313,6 +313,7 @@ function PileBubble({ spot, index, picked, nextSlot, dropZone, target, onTap, on
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={{ selected: picked }}
+        {...activateProps(() => onTap(spot.id))}
         style={[styles.pileSpot, { left: spot.x, top: spot.y }, animatedStyle]}
       >
         <Animated.View
