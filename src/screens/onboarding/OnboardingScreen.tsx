@@ -12,14 +12,17 @@ import {
   getOnboardingCycle,
   getOnboardingStartBounds,
   ONBOARDING_DEFAULTS,
+  OnboardingStep,
+  previousOnboardingStep,
 } from '../../domain/onboarding';
 import { clampLength, LengthKind, LENGTH_BOUNDS } from '../../domain/settings';
 import { getPaintingForDate } from '../../domain/skies';
+import { useHardwareBack } from '../../hooks/useHardwareBack';
 import { useTodayISO } from '../../hooks/useTodayISO';
 import { useCycleStore } from '../../store/cycleStore';
 import { colors, durations, gradients, radii, sizes, spacing, typography } from '../../theme';
 
-type Step = 'welcome' | 'start' | 'start-approx' | 'duration' | 'cycle';
+type Step = OnboardingStep;
 
 // The dots count the three questions; 'start-approx' is a sub-screen of the first.
 const QUESTION_INDEX: Partial<Record<Step, number>> = {
@@ -41,7 +44,7 @@ export default function OnboardingScreen() {
 
   const [step, setStep] = useState<Step>('welcome');
   // Back from "duration" returns to the start screen that supplied the date.
-  const [lastStartScreen, setLastStartScreen] = useState<Step>('start');
+  const [lastStartScreen, setLastStartScreen] = useState<'start' | 'start-approx'>('start');
   const [startDate, setStartDate] = useState(todayISO);
   // The calendar's end, as when logging a storm: none means "Not ended yet".
   const [endDate, setEndDate] = useState<string | undefined>(undefined);
@@ -62,12 +65,12 @@ export default function OnboardingScreen() {
     goTo('duration');
   };
 
+  const previous = previousOnboardingStep(step, lastStartScreen);
   const goBack = () => {
-    if (step === 'start') return goTo('welcome');
-    if (step === 'start-approx') return goTo('start');
-    if (step === 'duration') return goTo(lastStartScreen);
-    if (step === 'cycle') return goTo('duration');
+    if (previous) goTo(previous);
   };
+  // Android's back steps back too; on Welcome it leaves the app as usual.
+  useHardwareBack(previous !== undefined, goBack);
 
   // A start picked on the calendar: the end after it is kept, else back to "Not ended yet".
   const pickDay = (date: string) => {

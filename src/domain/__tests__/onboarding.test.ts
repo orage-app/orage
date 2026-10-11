@@ -1,4 +1,9 @@
-import { deriveInitialPeriodEndDate, getOnboardingCycle, getOnboardingStartBounds } from '../onboarding';
+import {
+  deriveInitialPeriodEndDate,
+  getOnboardingCycle,
+  getOnboardingStartBounds,
+  previousOnboardingStep,
+} from '../onboarding';
 
 describe('deriveInitialPeriodEndDate', () => {
   it('leaves the end date unset when the estimate lands today', () => {
@@ -51,5 +56,19 @@ describe('getOnboardingCycle', () => {
       periodStartDate: '2026-09-26',
       periodEndDate: '2026-09-30',
     });
+  });
+});
+
+describe('previousOnboardingStep', () => {
+  it('steps back through the questions, and not past Welcome', () => {
+    expect(previousOnboardingStep('welcome', 'start')).toBeUndefined();
+    expect(previousOnboardingStep('start', 'start')).toBe('welcome');
+    expect(previousOnboardingStep('start-approx', 'start')).toBe('start');
+    expect(previousOnboardingStep('cycle', 'start')).toBe('duration');
+  });
+
+  it('returns from the storm length to the start screen that gave the date', () => {
+    expect(previousOnboardingStep('duration', 'start')).toBe('start');
+    expect(previousOnboardingStep('duration', 'start-approx')).toBe('start-approx');
   });
 });

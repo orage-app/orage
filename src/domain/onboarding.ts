@@ -2,6 +2,28 @@ import { addDays, daysBetween } from './dateMath';
 import { DateBounds, LENGTH_BOUNDS } from './settings';
 import { CurrentCycle } from './types';
 
+export type OnboardingStep = 'welcome' | 'start' | 'start-approx' | 'duration' | 'cycle';
+
+// The step Back returns to (none from Welcome, the first). "duration" returns to whichever start
+// screen supplied the date.
+export function previousOnboardingStep(
+  step: OnboardingStep,
+  lastStartScreen: 'start' | 'start-approx'
+): OnboardingStep | undefined {
+  switch (step) {
+    case 'welcome':
+      return undefined;
+    case 'start':
+      return 'welcome';
+    case 'start-approx':
+      return 'start';
+    case 'duration':
+      return lastStartScreen;
+    case 'cycle':
+      return 'duration';
+  }
+}
+
 // Starting values for the onboarding steppers; the forecast learns the real ones later.
 export const ONBOARDING_DEFAULTS = { stormLength: 5, cycleLength: 28 } as const;
 
