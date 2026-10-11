@@ -40,3 +40,13 @@ describe('haptics', () => {
     expect(buzzing.sort()).toEqual([...ALLOWED].sort());
   });
 });
+
+describe('dev tools', () => {
+  // Only a require under __DEV__ keeps them out of the release bundle; a static import ships them.
+  it('are never imported statically outside src/dev', () => {
+    const offenders = sourceFiles()
+      .filter((file) => !relative(file).startsWith('dev/'))
+      .filter((file) => /^import [^;]*from '[./]*\/dev\//m.test(fs.readFileSync(file, 'utf8')));
+    expect(offenders.map(relative)).toEqual([]);
+  });
+});

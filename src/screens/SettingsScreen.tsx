@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { ComponentType, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import appConfig from '../../app.json';
@@ -31,13 +31,8 @@ import {
   shiftJournalTime,
 } from '../domain/reminders';
 import { clampLength, LengthKind, LENGTH_BOUNDS } from '../domain/settings';
-import IconGallery from '../dev/IconGallery';
-import SkyGallery from '../dev/SkyGallery';
-import { buildSampleJournal, SAMPLE_DAYS } from '../dev/journalSeed';
-import { useTodayISO } from '../hooks/useTodayISO';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { useCycleStore } from '../store/cycleStore';
-import { useLogStore } from '../store/logStore';
 import {
   getNotificationPermission,
   NotificationPermission,
@@ -46,11 +41,14 @@ import {
   requestNotificationPermission,
 } from '../store/notifications';
 import { usePrefsStore } from '../store/prefsStore';
-import { getScheduledReminders, ScheduledReminder, sendTestReminders } from '../store/reminderScheduler';
 import { clearAllData, exportAllData } from '../store/userData';
 import { colors, gradients, spacing, typography } from '../theme';
 
 type EditingRow = LengthKind | null;
+
+// Dev builds only, and required only there: release builds drop the branch, so none of the dev
+// tools ship in the release bundle.
+const SettingsDevTools: ComponentType | null = __DEV__ ? require('../dev/SettingsDevTools').default : null;
 
 export default function SettingsScreen() {
   const today = useTodayStatus();
@@ -186,10 +184,7 @@ export default function SettingsScreen() {
 
         <Text style={[typography.caption, styles.version]}>Orage v{appConfig.expo.version}</Text>
 
-        {__DEV__ && notificationsSupported && <ReminderDevTools />}
-        {__DEV__ && <JournalDevTools />}
-        {__DEV__ && <IconGallery />}
-        {__DEV__ && <SkyGallery />}
+        {SettingsDevTools && <SettingsDevTools />}
       </ScrollScreen>
 
       <SheetModal sheetRef={stormSheet}>
@@ -330,72 +325,6 @@ function RemindersSection({ todayISO }: { todayISO: string }) {
             />
           </>
         )}
-      </Card>
-    </View>
-  );
-}
-
-// Dev builds only: every reminder sent a few seconds apart, and the list of what's booked.
-function ReminderDevTools() {
-  const [scheduled, setScheduled] = useState<ScheduledReminder[] | null>(null);
-  const [sent, setSent] = useState(false);
-
-  const send = async () => {
-    await requestNotificationPermission();
-    await sendTestReminders();
-    setSent(true);
-  };
-  const toggleList = async () => setScheduled(scheduled ? null : await getScheduledReminders());
-
-  return (
-    <View style={styles.section}>
-      <SectionHeader label="Reminders (dev)" inset />
-      <Card>
-        <Row
-          label="Send test reminders"
-          note={sent ? 'Five on their way, 5 seconds apart' : 'Each reminder, 5 seconds apart'}
-          onPress={send}
-        />
-        <Divider />
-        <Row
-          label="Planned reminders"
-          value={scheduled ? `${scheduled.length}` : undefined}
-          onPress={toggleList}
-        />
-        {scheduled?.map((reminder) => (
-          <View key={reminder.id}>
-            <Divider />
-            <Row label={reminder.title} note={reminder.at ? reminder.at.toLocaleString() : 'No date'} />
-          </View>
-        ))}
-      </Card>
-    </View>
-  );
-}
-
-// Dev builds only: lets a fresh install try past journal pages and rewrite today's.
-function JournalDevTools() {
-  const settings = useCycleStore((s) => s.settings);
-  const currentCycle = useCycleStore((s) => s.currentCycle);
-  const history = useCycleStore((s) => s.history);
-  const addLogs = useLogStore((s) => s.addLogs);
-  const clearLog = useLogStore((s) => s.clearLog);
-  const clearAllLogs = useLogStore((s) => s.clearAllLogs);
-  const pageCount = useLogStore((s) => Object.keys(s.logsByDate).length);
-  const todayISO = useTodayISO();
-
-  return (
-    <View style={styles.section}>
-      <SectionHeader label={`Journal (dev) · ${pageCount} pages`} inset />
-      <Card>
-        <Row
-          label={`Add sample pages (past ${SAMPLE_DAYS} days)`}
-          onPress={() => settings && currentCycle && addLogs(buildSampleJournal(settings, currentCycle, history, todayISO))}
-        />
-        <Divider />
-        <Row label="Clear today's page" onPress={() => clearLog(todayISO)} />
-        <Divider />
-        <Row label="Clear all pages" onPress={clearAllLogs} />
       </Card>
     </View>
   );
