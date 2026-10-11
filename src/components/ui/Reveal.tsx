@@ -41,3 +41,24 @@ export default function Reveal({ index, style, children }: RevealProps) {
   const revealStyle = useRevealStyle(index);
   return <Animated.View style={[style, revealStyle]}>{children}</Animated.View>;
 }
+
+interface FadeInViewProps {
+  play?: boolean; // false: shown at once (e.g. the first section, already revealed with the screen)
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}
+
+// A plain fade on mount, for content swapped in place (key it by what it shows). Like Reveal, an
+// animated style rather than an `entering` animation, so it stays put inside a ScrollView.
+export function FadeInView({ play = true, style, children }: FadeInViewProps) {
+  const reduceMotion = useReducedMotion();
+  const animate = play && !reduceMotion;
+  const progress = useSharedValue(animate ? 0 : 1);
+
+  useEffect(() => {
+    if (animate) progress.value = withTiming(1, { duration: durations.base });
+  }, [animate, progress]);
+
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
+  return <Animated.View style={[style, fadeStyle]}>{children}</Animated.View>;
+}

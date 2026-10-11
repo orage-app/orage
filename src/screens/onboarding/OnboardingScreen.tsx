@@ -1,11 +1,20 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Wordmark from '../../components/brand/Wordmark';
 import StormCalendar from '../../components/home/StormCalendar';
 import { DateField } from '../../components/home/StormForm';
-import { Button, Card, Chip, haptics, PressableScale, ScreenBackground, SkyHeader, Stepper } from '../../components/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  FadeInView,
+  haptics,
+  PressableScale,
+  ScreenBackground,
+  SkyHeader,
+  Stepper,
+} from '../../components/ui';
 import { addDays, formatMonthDay } from '../../domain/dateMath';
 import {
   APPROX_START_OPTIONS,
@@ -20,7 +29,7 @@ import { getPaintingForDate } from '../../domain/skies';
 import { useHardwareBack } from '../../hooks/useHardwareBack';
 import { useTodayISO } from '../../hooks/useTodayISO';
 import { useCycleStore } from '../../store/cycleStore';
-import { colors, durations, gradients, radii, sizes, spacing, typography } from '../../theme';
+import { colors, gradients, radii, sizes, spacing, typography } from '../../theme';
 
 type Step = OnboardingStep;
 
@@ -142,7 +151,7 @@ export default function OnboardingScreen() {
         </View>
 
         {/* Keyed by step so each one fades in. */}
-        <Animated.View key={step} entering={FadeIn.duration(durations.base)} style={styles.step}>
+        <FadeInView key={step} style={styles.step}>
           {step === 'welcome' && (
             <>
               <View style={styles.welcome}>
@@ -247,7 +256,7 @@ export default function OnboardingScreen() {
               </View>
             </>
           )}
-        </Animated.View>
+        </FadeInView>
       </ScrollView>
       {footer && <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.lg }]}>{footer}</View>}
     </ScreenBackground>

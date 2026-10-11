@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import Icon, { IconName } from '../components/Icon';
 import {
   Card,
   Divider,
+  FadeInView,
   PressableScale,
   ScreenTitle,
   ScrollScreen,
@@ -15,7 +15,7 @@ import {
 import { getStageLabel } from '../domain/phaseContent';
 import { PhaseTip } from '../domain/types';
 import { useTodayStatus } from '../hooks/useTodayStatus';
-import { colors, durations, fontFamilies, sizes, spacing, typography } from '../theme';
+import { colors, fontFamilies, sizes, spacing, typography } from '../theme';
 
 type Section = 'overview' | 'eat' | 'move' | 'plan';
 type TipSection = Exclude<Section, 'overview'>;
@@ -85,7 +85,7 @@ export default function SeasonScreen() {
       </View>
 
       {/* Keyed by section so each tab fades in when picked. */}
-      <Animated.View key={section} entering={sectionPicked ? FadeIn.duration(durations.base) : undefined} style={styles.body}>
+      <FadeInView key={section} play={sectionPicked} style={styles.body}>
         {section === 'overview' ? (
           // One card: what's happening, then today's tips, each row opening its tab.
           <Card>
@@ -123,7 +123,7 @@ export default function SeasonScreen() {
         ) : (
           <TipSectionView section={section} intro={content.intro[section]} today={todaysTips[section]} allTips={content[section]} />
         )}
-      </Animated.View>
+      </FadeInView>
     </ScrollScreen>
   );
 }
