@@ -13,9 +13,10 @@ import ReminderOfferCard from '../components/home/ReminderOfferCard';
 import StormSheet from '../components/home/StormSheet';
 import { IconButton, ScreenTitle, ScrollScreen, SectionHeader, SkyHeader } from '../components/ui';
 import { addDays, formatRelativeDay } from '../domain/dateMath';
-import { getCurrentCycleSummary, getDayStatus, getPassedCycles } from '../domain/forecast';
+import { getCurrentCycleSummary, getDayStatus } from '../domain/forecast';
 import { getDayWeather, LIGHT_RAIN, STORM_INCOMING_DAYS } from '../domain/weather';
 import { useReminderOffer } from '../hooks/useReminderOffer';
+import { usePassedCycles } from '../hooks/usePassedCycles';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { MainTabsParamList } from '../navigation/TabNavigator';
@@ -47,6 +48,7 @@ export default function HomeScreen() {
   const todayPageBlank = useLogStore((s) => (today ? !s.logsByDate[today.todayISO] : false));
   const lightRainToday = useLogStore((s) => (today ? s.lightRainDays.includes(today.todayISO) : false));
   const stormOffer = useReminderOffer('storm');
+  const passed = usePassedCycles();
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
   if (!today) return null;
@@ -119,7 +121,7 @@ export default function HomeScreen() {
 
       <YourCyclesCard
         current={getCurrentCycleSummary(currentCycle, todayISO)}
-        passed={getPassedCycles(settings, currentCycle, history)}
+        passed={passed}
         onOpen={(storm) => navigation.navigate('YourCycles', { storm })}
       />
 

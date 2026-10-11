@@ -282,6 +282,13 @@ describe('getStormSummary', () => {
   it('is null for a start that is not in the log', () => {
     expect(getStormSummary(fallback, log, '2026-09-01', '2026-10-04')).toBeNull();
   });
+
+  it('matches the passed cycles list for every past storm', () => {
+    for (const cycle of getPassedCycles(fallback, log.currentCycle, log.history)) {
+      const { startDate: _start, ...facts } = cycle;
+      expect(getStormSummary(fallback, log, cycle.startDate, '2026-10-04')).toEqual({ ...facts, ongoing: false });
+    }
+  });
 });
 
 describe('Home and the Forecast agree on today', () => {

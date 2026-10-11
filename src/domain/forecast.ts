@@ -260,24 +260,26 @@ export function getPassedCycles(settings: CycleSettings, currentCycle: CurrentCy
   const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
   const cycles = getPastCycles(history, currentCycle, averages.periodLength);
 
-  return cycles
-    .map((c) => {
-      const peakDays: string[] = [];
-      for (let date = c.start; date < c.nextStart; date = addDays(date, 1)) {
-        if (getStatusPhase(pastCycleStatus(c, averages.variationWindow, date).status) === 'ovulation') {
-          peakDays.push(date);
-        }
-      }
-      return {
-        startDate: c.start,
-        endDate: c.end,
-        endLogged: c.endLogged,
-        stormDays: daysBetween(c.start, c.end) + 1,
-        cycleLength: c.cycleLength,
-        sunnyPeak: peakDays.length > 0 ? peakDays[Math.floor((peakDays.length - 1) / 2)] : undefined,
-      };
-    })
-    .reverse();
+  return cycles.map((c) => summarizePastCycle(c, averages.variationWindow)).reverse();
+}
+
+// One past cycle as listed: its storm, its length and the middle of its sunny peak. Walks each of
+// its days, so a single storm's summary works out its own cycle only.
+function summarizePastCycle(c: PastCycle, variationWindow: number): PassedCycle {
+  const peakDays: string[] = [];
+  for (let date = c.start; date < c.nextStart; date = addDays(date, 1)) {
+    if (getStatusPhase(pastCycleStatus(c, variationWindow, date).status) === 'ovulation') {
+      peakDays.push(date);
+    }
+  }
+  return {
+    startDate: c.start,
+    endDate: c.end,
+    endLogged: c.endLogged,
+    stormDays: daysBetween(c.start, c.end) + 1,
+    cycleLength: c.cycleLength,
+    sunnyPeak: peakDays.length > 0 ? peakDays[Math.floor((peakDays.length - 1) / 2)] : undefined,
+  };
 }
 
 export interface CurrentCycleSummary {
@@ -319,8 +321,10 @@ export function getStormSummary(
     const { stormDays, cycleDay, endDate } = getCurrentCycleSummary(currentCycle, todayISO);
     return { stormDays, endDate, ongoing: !endDate, endLogged: true, cycleDay };
   }
-  const cycle = getPassedCycles(settings, currentCycle, history).find((c) => c.startDate === startISO);
-  if (!cycle) return null;
+  const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
+  const past = getPastCycles(history, currentCycle, averages.periodLength).find((c) => c.start === startISO);
+  if (!past) return null;
+  const cycle = summarizePastCycle(past, averages.variationWindow);
   const { stormDays, endDate, endLogged, cycleLength, sunnyPeak } = cycle;
   return { stormDays, endDate, ongoing: false, endLogged, cycleLength, sunnyPeak };
 }
