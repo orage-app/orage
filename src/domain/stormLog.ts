@@ -128,8 +128,9 @@ export function isValidCycleLog({ currentCycle, history }: CycleLog): boolean {
 }
 
 // Cleans a log saved before these rules existed (e.g. several cycles starting on the same day):
-// cycles sharing a start collapse into the latest one, and an end is dropped if it falls before
-// its start or trimmed to the day before the next cycle.
+// cycles sharing a start collapse into the latest one (keeping a logged end from any of them, the
+// latest first, so a storm never reopens), and an end is dropped if it falls before its start or
+// trimmed to the day before the next cycle.
 export function repairCycleLog(log: CycleLog): CycleLog {
   if (isValidCycleLog(log)) return log;
 
@@ -137,7 +138,15 @@ export function repairCycleLog(log: CycleLog): CycleLog {
   for (const cycle of [...log.history, log.currentCycle].sort((a, b) =>
     a.periodStartDate.localeCompare(b.periodStartDate)
   )) {
-    if (kept.length > 0 && kept[kept.length - 1].periodStartDate === cycle.periodStartDate) kept.pop();
+    const previous = kept[kept.length - 1];
+    if (previous?.periodStartDate === cycle.periodStartDate) {
+      kept.pop();
+      const hasEnd = (c: CycleRecord) => c.periodEndDate !== undefined && c.periodEndDate >= c.periodStartDate;
+      if (!hasEnd(cycle) && hasEnd(previous)) {
+        kept.push({ ...cycle, periodEndDate: previous.periodEndDate });
+        continue;
+      }
+    }
     kept.push(cycle);
   }
 

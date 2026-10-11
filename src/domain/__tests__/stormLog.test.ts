@@ -200,8 +200,39 @@ describe('repairCycleLog', () => {
     expect(isValidCycleLog(broken)).toBe(false);
 
     const repaired = repairCycleLog(broken);
-    expect(repaired).toEqual({ history: [], currentCycle: { periodStartDate: today } });
+    // The logged end survives the collapse (S4): the storm doesn't reopen.
+    expect(repaired).toEqual({ history: [], currentCycle: { periodStartDate: today, periodEndDate: today } });
     expect(() => renderScreens(repaired, today)).not.toThrow();
+  });
+
+  it('keeps a logged end when the storms sharing a start collapse, so the storm never reopens', () => {
+    const broken: CycleLog = {
+      history: [{ periodStartDate: '2026-01-01', periodEndDate: '2026-01-05' }],
+      currentCycle: { periodStartDate: '2026-01-01' },
+    };
+    expect(repairCycleLog(broken)).toEqual({
+      history: [],
+      currentCycle: { periodStartDate: '2026-01-01', periodEndDate: '2026-01-05' },
+    });
+  });
+
+  it('prefers the latest of the duplicates\' ends', () => {
+    const broken: CycleLog = {
+      history: [
+        { periodStartDate: '2026-01-01', periodEndDate: '2026-01-04' },
+        { periodStartDate: '2026-01-01', periodEndDate: '2026-01-06' },
+      ],
+      currentCycle: { periodStartDate: '2026-02-01' },
+    };
+    expect(repairCycleLog(broken).history).toEqual([{ periodStartDate: '2026-01-01', periodEndDate: '2026-01-06' }]);
+  });
+
+  it('does not carry an end that falls before its start', () => {
+    const broken: CycleLog = {
+      history: [{ periodStartDate: '2026-01-01', periodEndDate: '2025-12-30' }],
+      currentCycle: { periodStartDate: '2026-01-01' },
+    };
+    expect(repairCycleLog(broken)).toEqual({ history: [], currentCycle: { periodStartDate: '2026-01-01' } });
   });
 
   it('keeps an earlier cycle and trims its end to the day before the next start', () => {
@@ -214,7 +245,7 @@ describe('repairCycleLog', () => {
     };
     expect(repairCycleLog(broken)).toEqual({
       history: [{ periodStartDate: '2026-09-01', periodEndDate: '2026-09-26' }],
-      currentCycle: { periodStartDate: today },
+      currentCycle: { periodStartDate: today, periodEndDate: today }, // the duplicate's end is kept
     });
   });
 
