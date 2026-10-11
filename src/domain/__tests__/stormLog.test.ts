@@ -6,12 +6,16 @@ import { getDailyPhaseContent, getSeasonDay } from '../phaseContent';
 import {
   addStorm,
   canAddStormOn,
+  canSaveStorm,
   CycleLog,
   deleteStorm,
   editStorm,
   findStormOn,
   getEndBounds,
+  getFittingEnd,
+  getNoEndLabel,
   getStartBounds,
+  mayHaveNoEnd,
   isInBounds,
   isLatestStart,
   getUpdateTarget,
@@ -316,5 +320,79 @@ describe('random storm changes', () => {
       const { averages } = renderScreens(log, day, step % 10 === 9 ? 60 : 3);
       expect(averages.cycleLength).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('storm form rules', () => {
+  // Two past storms (the second one's end never logged), then the current one, under way.
+  const log: CycleLog = {
+    history: [{ periodStartDate: '2026-08-01', periodEndDate: '2026-08-05' }, { periodStartDate: '2026-08-29' }],
+    currentCycle: { periodStartDate: '2026-09-25' },
+  };
+
+  describe('getNoEndLabel', () => {
+    it('offers "Not ended yet" to the latest storm, a new one after it included', () => {
+      expect(getNoEndLabel(log, 2, '2026-09-25')).toBe('Not ended yet');
+      expect(getNoEndLabel(log, null, '2026-09-27')).toBe('Not ended yet');
+    });
+
+    it('offers "Not logged" to a past storm never ended, nothing to one ended', () => {
+      expect(getNoEndLabel(log, 1, '2026-08-29')).toBe('Not logged');
+      expect(getNoEndLabel(log, 0, '2026-08-01')).toBeUndefined();
+    });
+
+    it('needs an end for a new storm slotted before the latest', () => {
+      expect(getNoEndLabel(log, null, '2026-08-15')).toBeUndefined();
+    });
+  });
+
+  describe('getFittingEnd', () => {
+    it('keeps an end that still fits, and clamps one that no longer does', () => {
+      expect(getFittingEnd(log, 0, '2026-08-02', '2026-08-05', 5, today)).toBe('2026-08-05');
+      expect(getFittingEnd(log, 0, '2026-08-10', '2026-08-05', 5, today)).toBe('2026-08-10');
+      expect(getFittingEnd(log, 0, '2026-08-20', '2026-09-10', 5, today)).toBe('2026-08-28'); // the day before the next storm
+    });
+
+    it('leaves no end where none is allowed, else gives the usual length', () => {
+      expect(getFittingEnd(log, null, '2026-09-27', undefined, 5, today)).toBeUndefined();
+      expect(getFittingEnd(log, null, '2026-08-15', undefined, 5, today)).toBe('2026-08-19');
+      expect(getFittingEnd(log, null, '2026-08-25', undefined, 5, today)).toBe('2026-08-28');
+    });
+  });
+
+  describe('mayHaveNoEnd', () => {
+    it('is true for a new storm, the latest one and a past one never ended', () => {
+      expect(mayHaveNoEnd(log, null)).toBe(true);
+      expect(mayHaveNoEnd(log, 2)).toBe(true);
+      expect(mayHaveNoEnd(log, 1)).toBe(true);
+      expect(mayHaveNoEnd(log, 0)).toBe(false);
+    });
+  });
+
+  describe('canSaveStorm', () => {
+    it('saves what the calendar offers', () => {
+      expect(canSaveStorm(log, null, '2026-08-15', '2026-08-19', today)).toBe(true);
+      expect(canSaveStorm(log, 2, '2026-09-25', undefined, today)).toBe(true);
+      expect(canSaveStorm(log, 0, '2026-08-02', '2026-08-06', today)).toBe(true);
+    });
+
+    it('refuses a start on another storm, an end out of bounds, or no end where one is needed', () => {
+      expect(canSaveStorm(log, null, '2026-08-03', '2026-08-04', today)).toBe(false);
+      expect(canSaveStorm(log, 0, '2026-08-02', '2026-08-30', today)).toBe(false);
+      expect(canSaveStorm(log, 0, '2026-08-02', undefined, today)).toBe(false);
+      expect(canSaveStorm(log, null, '2026-08-15', undefined, today)).toBe(false);
+    });
+
+    it('agrees with the save itself', () => {
+      for (const [index, start, end] of [
+        [null, '2026-08-15', '2026-08-19'],
+        [2, '2026-09-25', undefined],
+        [0, '2026-08-02', '2026-08-06'],
+      ] as const) {
+        const storm = end ? { periodStartDate: start, periodEndDate: end } : { periodStartDate: start };
+        const result = index === null ? addStorm(log, storm, today) : editStorm(log, index, storm, today);
+        expect(result.ok).toBe(true);
+      }
+    });
   });
 });

@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { getEffectiveAverages } from '../../domain/cycleStats';
-import { addDays, formatMonthDay } from '../../domain/dateMath';
+import { formatMonthDay } from '../../domain/dateMath';
 import { getStormSummary, StormSummary } from '../../domain/forecast';
-import { clampDate, DateBounds } from '../../domain/settings';
+import { DateBounds } from '../../domain/settings';
 import {
   addStorm,
   canAddStormOn,
+  canSaveStorm,
   CycleLog,
   editStorm,
   getEndBounds,
+  getFittingEnd,
+  getNoEndLabel,
   getStartBounds,
-  isInBounds,
-  isLatestStart,
+  mayHaveNoEnd,
 } from '../../domain/stormLog';
 import { CycleRecord } from '../../domain/types';
 import { useCycleStore } from '../../store/cycleStore';
@@ -60,19 +62,9 @@ export default function StormForm({ index, todayISO, onClose, onCancel, endOnly 
   const usualLength =
     settings && currentCycle ? getEffectiveAverages(history, currentCycle.periodStartDate, settings).periodLength : 1;
 
-  // "Not ended yet" for the latest storm; "Not logged" keeps a past storm's missing end.
-  const noneLabelFor = (startISO: string): string | undefined => {
-    if (!log) return undefined;
-    if (isLatestStart(log, index, startISO)) return 'Not ended yet';
-    return editing && !editing.periodEndDate ? 'Not logged' : undefined;
-  };
   // An end that fits a storm starting on startISO: kept if still possible, else the usual length.
-  const fittingEnd = (startISO: string, current: string | undefined): string | undefined => {
-    if (!log) return current;
-    const bounds = getEndBounds(log, index, startISO, todayISO);
-    if (current !== undefined) return clampDate(current, bounds);
-    return noneLabelFor(startISO) ? undefined : clampDate(addDays(startISO, usualLength - 1), bounds);
-  };
+  const fittingEnd = (startISO: string, current: string | undefined): string | undefined =>
+    log ? getFittingEnd(log, index, startISO, current, usualLength, todayISO) : current;
 
   const [start, setStart] = useState(() => editing?.periodStartDate ?? todayISO);
   const [end, setEnd] = useState(() => (editing ? editing.periodEndDate : fittingEnd(todayISO, undefined)));
@@ -87,20 +79,16 @@ export default function StormForm({ index, todayISO, onClose, onCancel, endOnly 
   const startBounds: DateBounds = editing ? getStartBounds(log, index!, todayISO) : { max: todayISO };
   const allowsStart = editing ? undefined : (dateISO: string) => canAddStormOn(log, dateISO, todayISO);
   const endBounds = getEndBounds(log, index, start, todayISO);
-  const noneLabel = noneLabelFor(start);
-  // Whether some start could offer "Not ended yet" / "Not logged": a new storm, the latest one, or
-  // a past one never ended. A past storm with an end stays below the next storm, so never.
-  const mayHaveNone = !editing || index === storms.length - 1 || !editing.periodEndDate;
-  const startOk = allowsStart ? allowsStart(start) : isInBounds(start, startBounds);
-  const endOk = end === undefined ? !!noneLabel : isInBounds(end, endBounds);
+  const noneLabel = getNoEndLabel(log, index, start);
+  const mayHaveNone = mayHaveNoEnd(log, index);
 
   const storm: CycleRecord = end ? { periodStartDate: start, periodEndDate: end } : { periodStartDate: start };
-  const preview =
-    startOk && endOk
-      ? index === null
-        ? addStorm(log, storm, todayISO)
-        : editStorm(log, index, storm, todayISO)
-      : null;
+  const canSave = canSaveStorm(log, index, start, end, todayISO);
+  const preview = canSave
+    ? index === null
+      ? addStorm(log, storm, todayISO)
+      : editStorm(log, index, storm, todayISO)
+    : null;
   const summary = preview?.ok ? getStormSummary(settings, preview.log, start, todayISO) : null;
 
   // Other storms' days, tinted on the calendar (a storm with no end shows its start day only).
@@ -173,7 +161,7 @@ export default function StormForm({ index, todayISO, onClose, onCancel, endOnly 
       <Text style={[typography.label, styles.summary]} numberOfLines={1} adjustsFontSizeToFit>
         {summary ? summaryText(summary) : ' '}
       </Text>
-      <Button label="Save" disabled={!startOk || !endOk} onPress={save} />
+      <Button label="Save" disabled={!canSave} onPress={save} />
       <Button variant="link" label={onCancel ? 'Cancel' : 'Not now'} onPress={onCancel ?? onClose} />
     </>
   );

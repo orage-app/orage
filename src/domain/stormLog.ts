@@ -1,5 +1,5 @@
 import { addDays } from './dateMath';
-import { DateBounds } from './settings';
+import { clampDate, DateBounds } from './settings';
 import { CurrentCycle, CycleRecord } from './types';
 
 // Every change to the storm log (Home's Update, Your cycles, the Forecast) goes through these
@@ -92,6 +92,61 @@ function toLog(storms: CycleRecord[], todayISO: string): StormResult {
     return { ok: false, reason: 'Storms follow one another, each ending before the next starts, none after today.' };
   }
   return { ok: true, log };
+}
+
+// The storm form's rules (StormForm), for the storm at `index` (null for a new one).
+
+// What a storm starting on startISO may show instead of an end: "Not ended yet" for the latest
+// storm, "Not logged" to keep a past storm's missing end, else nothing (an end is needed).
+export function getNoEndLabel(
+  log: CycleLog,
+  index: number | null,
+  startISO: string
+): 'Not ended yet' | 'Not logged' | undefined {
+  if (isLatestStart(log, index, startISO)) return 'Not ended yet';
+  const editing = index === null ? undefined : stormsOf(log)[index];
+  return editing && !editing.periodEndDate ? 'Not logged' : undefined;
+}
+
+// The end that fits a storm moved to start on startISO: the current one kept if still possible
+// (clamped into the new bounds), none when none is allowed, else the usual storm length.
+export function getFittingEnd(
+  log: CycleLog,
+  index: number | null,
+  startISO: string,
+  current: string | undefined,
+  usualLength: number,
+  todayISO: string
+): string | undefined {
+  const bounds = getEndBounds(log, index, startISO, todayISO);
+  if (current !== undefined) return clampDate(current, bounds);
+  return getNoEndLabel(log, index, startISO) ? undefined : clampDate(addDays(startISO, usualLength - 1), bounds);
+}
+
+// Whether some start could offer no end: a new storm, the latest one, or a past one never ended.
+// A past storm with an end stays below the next storm, so never.
+export function mayHaveNoEnd(log: CycleLog, index: number | null): boolean {
+  if (index === null) return true;
+  const storms = stormsOf(log);
+  return index === storms.length - 1 || !storms[index]?.periodEndDate;
+}
+
+// Whether the form's start and end can be saved: the days the calendar offers, and no end only
+// where that's allowed.
+export function canSaveStorm(
+  log: CycleLog,
+  index: number | null,
+  startISO: string,
+  endISO: string | undefined,
+  todayISO: string
+): boolean {
+  const startOk =
+    index === null ? canAddStormOn(log, startISO, todayISO) : isInBounds(startISO, getStartBounds(log, index, todayISO));
+  const endOk =
+    endISO === undefined
+      ? !!getNoEndLabel(log, index, startISO)
+      : isInBounds(endISO, getEndBounds(log, index, startISO, todayISO));
+  return startOk && endOk;
 }
 
 // "Add a storm", or a new storm from Home: it can go anywhere it fits, even before older ones.
