@@ -1,5 +1,6 @@
 import { addDays, daysBetween } from './dateMath';
 import { DateBounds, LENGTH_BOUNDS } from './settings';
+import { CurrentCycle } from './types';
 
 // Starting values for the onboarding steppers; the forecast learns the real ones later.
 export const ONBOARDING_DEFAULTS = { stormLength: 5, cycleLength: 28 } as const;
@@ -30,4 +31,21 @@ export function deriveInitialPeriodEndDate(
 ): string | undefined {
   const estimatedEndDate = addDays(periodStartDate, averagePeriodLength - 1);
   return daysBetween(estimatedEndDate, todayISO) > 0 ? estimatedEndDate : undefined;
+}
+
+// The storm onboarding saves. Picked on the calendar, its end is kept only when on or after the
+// start (an end left over from an earlier pick never comes before it); a rough start estimates one.
+export function getOnboardingCycle(
+  fromCalendar: boolean,
+  periodStartDate: string,
+  calendarEndDate: string | undefined,
+  averagePeriodLength: number,
+  todayISO: string
+): CurrentCycle {
+  const periodEndDate = fromCalendar
+    ? calendarEndDate && calendarEndDate >= periodStartDate
+      ? calendarEndDate
+      : undefined
+    : deriveInitialPeriodEndDate(periodStartDate, averagePeriodLength, todayISO);
+  return periodEndDate ? { periodStartDate, periodEndDate } : { periodStartDate };
 }

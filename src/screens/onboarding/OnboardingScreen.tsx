@@ -9,7 +9,7 @@ import { Button, Card, Chip, haptics, PressableScale, ScreenBackground, SkyHeade
 import { addDays, formatMonthDay } from '../../domain/dateMath';
 import {
   APPROX_START_OPTIONS,
-  deriveInitialPeriodEndDate,
+  getOnboardingCycle,
   getOnboardingStartBounds,
   ONBOARDING_DEFAULTS,
 } from '../../domain/onboarding';
@@ -53,8 +53,11 @@ export default function OnboardingScreen() {
     setStep(next);
   };
 
+  // A rough start drops the calendar's end, which could fall before it.
   const pickApproxStart = (daysAgo: number) => {
     setStartDate(addDays(todayISO, -daysAgo));
+    setEndDate(undefined);
+    setField('start');
     setLastStartScreen('start-approx');
     goTo('duration');
   };
@@ -79,17 +82,9 @@ export default function OnboardingScreen() {
 
   const finish = () => {
     haptics.success();
-    // The calendar gives the end; a rough start still estimates it.
-    const periodEndDate =
-      lastStartScreen === 'start'
-        ? endDate
-        : deriveInitialPeriodEndDate(startDate, stormLength, todayISO);
     completeOnboarding(
       { averageCycleLength: cycleLength, averagePeriodLength: stormLength },
-      {
-        periodStartDate: startDate,
-        ...(periodEndDate ? { periodEndDate } : {}),
-      }
+      getOnboardingCycle(lastStartScreen === 'start', startDate, endDate, stormLength, todayISO)
     );
   };
 

@@ -1,4 +1,4 @@
-import { deriveInitialPeriodEndDate, getOnboardingStartBounds } from '../onboarding';
+import { deriveInitialPeriodEndDate, getOnboardingCycle, getOnboardingStartBounds } from '../onboarding';
 
 describe('deriveInitialPeriodEndDate', () => {
   it('leaves the end date unset when the estimate lands today', () => {
@@ -21,5 +21,35 @@ describe('deriveInitialPeriodEndDate', () => {
 describe('getOnboardingStartBounds', () => {
   it('allows today back to the longest cycle, nothing in the future', () => {
     expect(getOnboardingStartBounds('2026-03-01')).toEqual({ min: '2026-01-01', max: '2026-03-01' });
+  });
+});
+
+describe('getOnboardingCycle', () => {
+  const today = '2026-10-10';
+
+  it('keeps the calendar end on or after the start', () => {
+    expect(getOnboardingCycle(true, '2026-09-01', '2026-09-05', 5, today)).toEqual({
+      periodStartDate: '2026-09-01',
+      periodEndDate: '2026-09-05',
+    });
+    expect(getOnboardingCycle(true, '2026-09-01', '2026-09-01', 5, today)).toEqual({
+      periodStartDate: '2026-09-01',
+      periodEndDate: '2026-09-01',
+    });
+  });
+
+  it('drops a calendar end before the start', () => {
+    expect(getOnboardingCycle(true, '2026-09-26', '2026-09-05', 5, today)).toEqual({ periodStartDate: '2026-09-26' });
+  });
+
+  it('keeps "Not ended yet"', () => {
+    expect(getOnboardingCycle(true, '2026-10-08', undefined, 5, today)).toEqual({ periodStartDate: '2026-10-08' });
+  });
+
+  it('estimates the end of a rough start, ignoring any calendar end', () => {
+    expect(getOnboardingCycle(false, '2026-09-26', '2026-09-05', 5, today)).toEqual({
+      periodStartDate: '2026-09-26',
+      periodEndDate: '2026-09-30',
+    });
   });
 });
