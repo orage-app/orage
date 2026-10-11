@@ -10,7 +10,7 @@ import {
 } from '../../domain/dateMath';
 import { DateBounds } from '../../domain/settings';
 import { isInBounds } from '../../domain/stormLog';
-import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
+import { colors, maxFontScale, opacities, radii, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
 import { PressableScale } from '../ui';
 
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   dayDisabled: { color: colors.textTertiary },
   // A neighbouring month's day: lighter, unless picked (the grid never moves, so the pick shows
   // where it was tapped).
-  outside: { opacity: 0.45 },
+  outside: { opacity: opacities.outsideMonth },
   todayText: { fontFamily: typography.bodyStrong.fontFamily },
   // Inside the day's circle, under the number, so it takes no row height of its own.
   todayDot: {

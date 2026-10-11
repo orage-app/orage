@@ -35,7 +35,7 @@ import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
 import { usePrefsStore } from '../store/prefsStore';
-import { colors, radii, sizes, spacing, typography } from '../theme';
+import { colors, opacities, radii, sizes, spacing, typography } from '../theme';
 
 type JournalRouteProp = RouteProp<RootStackParamList, 'Journal'>;
 
@@ -444,7 +444,7 @@ const styles = StyleSheet.create({
   },
   skyFrameText: { color: colors.textPrimary, fontFamily: typography.prompt.fontFamily },
   skyGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
-  pickedCard: { opacity: 0.4 },
+  pickedCard: { opacity: opacities.disabled },
   noteInput: { minHeight: sizes.paperLineGap * 4, padding: 0 },
   step: { flexGrow: 1 },
   stepPrompt: { marginBottom: spacing.md },

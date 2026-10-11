@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
+import { colors, maxFontScale, opacities, radii, sizes, spacing, typography } from '../../theme';
 import Icon, { IconName } from '../Icon';
 import PressableScale from './PressableScale';
 
@@ -62,6 +62,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  disabled: { opacity: 0.35 },
+  disabled: { opacity: opacities.dimmed },
   value: { minWidth: sizes.journalButton * 2, textAlign: 'center' },
 });

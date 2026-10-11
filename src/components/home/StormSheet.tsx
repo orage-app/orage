@@ -3,7 +3,7 @@ import { getUpdateTarget } from '../../domain/stormLog';
 import { CurrentCycle } from '../../domain/types';
 import { useCycleStore } from '../../store/cycleStore';
 import { useLogStore } from '../../store/logStore';
-import { Button, Card, haptics, Row, RowList } from '../ui';
+import { Button, Card, Row, RowList } from '../ui';
 import SheetHeading from './SheetHeading';
 import StormForm from './StormForm';
 
@@ -63,7 +63,6 @@ export default function StormSheet({ currentCycle, todayISO, onClose, startOnSto
       note: lightRainToday ? 'Takes the light rain off today.' : 'A little rain, not a storm. Your seasons stay as they are.',
       onPress: () => {
         setLightRain(todayISO, !lightRainToday);
-        haptics.success();
         onClose();
       },
     },

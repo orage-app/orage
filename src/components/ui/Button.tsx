@@ -1,5 +1,5 @@
 import { StyleSheet, Text } from 'react-native';
-import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
+import { colors, maxFontScale, opacities, radii, sizes, spacing, typography } from '../../theme';
 import Icon, { IconName } from '../Icon';
 import PressableScale from './PressableScale';
 
@@ -53,5 +53,5 @@ const styles = StyleSheet.create({
   },
   link: { alignSelf: 'center', paddingVertical: spacing.xs },
   compact: { minHeight: sizes.buttonCompact, paddingHorizontal: spacing.xl },
-  disabled: { opacity: 0.4 },
+  disabled: { opacity: opacities.disabled },
 });

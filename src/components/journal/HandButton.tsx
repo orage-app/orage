@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
+import { colors, maxFontScale, opacities, radii, sizes, spacing, typography } from '../../theme';
 
 interface HandButtonProps {
   label: string;
@@ -37,5 +37,5 @@ const styles = StyleSheet.create({
   },
   accent: { borderColor: colors.handAccent, backgroundColor: colors.handAccent },
   quiet: { borderColor: colors.sketch, backgroundColor: colors.paper },
-  pressed: { opacity: 0.6 },
+  pressed: { opacity: opacities.pressed },
 });

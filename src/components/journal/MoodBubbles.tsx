@@ -15,7 +15,7 @@ import { getMoodIcon, SEASON_MOOD_COUNT } from '../../content/moodIcons';
 import { getMoodChoices, MAX_MOODS, replaceMood, toggleMood } from '../../domain/journal';
 import { layoutMoodPile, PileSpot } from '../../domain/moodPile';
 import { Phase } from '../../domain/types';
-import { colors, durations, radii, shadows, sizes, spacing, springs, typography } from '../../theme';
+import { colors, durations, opacities, radii, shadows, sizes, spacing, springs, typography } from '../../theme';
 import Icon from '../Icon';
 import MoodIcon from '../MoodIcon';
 import { activateProps, haptics } from '../ui';
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...shadows.paper,
   },
-  dimmed: { opacity: 0.35 },
+  dimmed: { opacity: opacities.dimmed },
   row: { flexDirection: 'row', gap: spacing.lg },
   slotsWrap: { alignSelf: 'flex-start' },
   slots: { flexDirection: 'row', gap: spacing.xl },

@@ -93,5 +93,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceSolid,
     ...shadows.soft,
   },
-  slot: { width: SLOT_WIDTH, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  slot: { width: SLOT_WIDTH, alignItems: 'center', justifyContent: 'center', gap: sizes.tabLabelGap },
 });

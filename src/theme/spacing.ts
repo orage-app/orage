@@ -53,6 +53,7 @@ export const sizes = {
   skyHeaderHeightShort: 260, // Season: fades out above its section text so it stays readable on dark skies
   skyFadeHeight: 140, // bottom part of the band that fades into the gradient
   tabBarWidth: 320,
+  tabLabelGap: 2, // between a tab's icon and its label
   tabBarBottomInset: 16, // gap between the floating tab bar and the bottom safe area
   screenBottomPadding: 110, // keeps content clear of the floating tab bar
   accentDot: 8,

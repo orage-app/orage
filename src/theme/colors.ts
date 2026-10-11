@@ -112,3 +112,12 @@ export const gradients = {
     locations: [0, 0.25, 0.5, 0.75, 1],
   },
 } as const;
+
+// How faded things are: picked or unavailable items, the calendar's neighbouring-month days, a
+// pressed hand-drawn button.
+export const opacities = {
+  dimmed: 0.35, // a mood already placed, a switch or stepper that can't move
+  disabled: 0.4, // a disabled button, a sky card already picked
+  outsideMonth: 0.45, // the storm calendar's days from the months either side
+  pressed: 0.6,
+} as const;

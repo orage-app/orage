@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, { interpolateColor, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { colors, radii, shadows, sizes, spacing, springs } from '../../theme';
+import { colors, opacities, radii, shadows, sizes, spacing, springs } from '../../theme';
 
 interface ToggleProps {
   value: boolean;
@@ -57,5 +57,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceSolid,
     ...shadows.soft,
   },
-  disabled: { opacity: 0.35 },
+  disabled: { opacity: opacities.dimmed },
 });
