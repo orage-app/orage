@@ -1,7 +1,7 @@
-import { buildExport } from '../domain/settings';
+import { buildExport, getExportFileName } from '../domain/settings';
 import { toLocalISODate } from '../domain/dateMath';
 import { useCycleStore } from './cycleStore';
-import { shareExport } from './exportData';
+import { removeExportFiles, shareExport } from './exportData';
 import { useLogStore } from './logStore';
 import { usePrefsStore } from './prefsStore';
 import { removeAllKeys } from './storage';
@@ -12,6 +12,7 @@ export function clearAllData(): void {
   useCycleStore.getState().clearAll();
   usePrefsStore.getState().clearPrefs();
   removeAllKeys(); // also any set-aside unreadable copies
+  removeExportFiles();
 }
 
 export function exportAllData(): Promise<void> {
@@ -19,5 +20,5 @@ export function exportAllData(): Promise<void> {
   const { logsByDate, lightRainDays } = useLogStore.getState();
   const now = new Date();
   const data = buildExport(settings, currentCycle, history, logsByDate, now.toISOString(), lightRainDays);
-  return shareExport(data, `orage-export-${toLocalISODate(now)}.json`);
+  return shareExport(data, getExportFileName(toLocalISODate(now)));
 }

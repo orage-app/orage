@@ -1,4 +1,4 @@
-import { buildExport, clampDate, clampLength } from '../settings';
+import { buildExport, clampDate, clampLength, getExportFileName, isExportFileName } from '../settings';
 
 describe('clampLength', () => {
   it('keeps values inside the storm limits', () => {
@@ -44,5 +44,14 @@ describe('buildExport', () => {
     expect(data.journal.map((log) => log.date)).toEqual(['2026-09-20', '2026-09-25']);
     expect(data.history).toHaveLength(1);
     expect(data.lightRainDays).toEqual(['2026-09-22']);
+  });
+});
+
+describe('export file names', () => {
+  it('names the export by day, and recognises its own files only', () => {
+    expect(getExportFileName('2026-10-11')).toBe('orage-export-2026-10-11.json');
+    expect(isExportFileName(getExportFileName('2026-10-11'))).toBe(true);
+    expect(isExportFileName('orage-export-2026-10-11.json.tmp')).toBe(false);
+    expect(isExportFileName('fonts-cache.json')).toBe(false);
   });
 });

@@ -5,7 +5,11 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import RootNavigator from './src/navigation/RootNavigator';
+import { removeExportFiles } from './src/store/exportData';
 import { fontAssets } from './src/theme';
+
+// An export from an earlier session has done its job by now.
+removeExportFiles();
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);

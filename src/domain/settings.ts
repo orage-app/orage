@@ -23,6 +23,17 @@ export function clampDate(dateISO: string, bounds: DateBounds): string {
   return dateISO > bounds.max ? bounds.max : dateISO;
 }
 
+// Export files are named by day, so the app can find and remove the ones it wrote.
+const EXPORT_FILE_PREFIX = 'orage-export-';
+
+export function getExportFileName(dayISO: string): string {
+  return `${EXPORT_FILE_PREFIX}${dayISO}.json`;
+}
+
+export function isExportFileName(name: string): boolean {
+  return name.startsWith(EXPORT_FILE_PREFIX) && name.endsWith('.json');
+}
+
 export interface OrageExport {
   app: 'orage';
   formatVersion: 1;
