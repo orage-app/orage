@@ -41,18 +41,7 @@ yarn-error.*
 /android
 
 /.claude
-AGENTS.md 
-CLAUDE.md
-ARCHITECTURE.md 
-PRODUCT.md
-ROADMAP.md 
-SESSION_LOG.md
-SESSION_LOG-archive.md
-TEST_CHECKLIST.md
-FORECAST_MODEL.md
-REVIEW_CLAUDE.md
-REVIEW.md
-REVIEW_CONCLUSIONS.md
+docs/
 design/
 
 mockups/
