@@ -1,7 +1,10 @@
 import { ComponentType, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { useNavigation } from '@react-navigation/native';
 import appConfig from '../../app.json';
+import { useRestoreFromFile } from '../components/backup/useRestoreFromFile';
 import StormForm from '../components/home/StormForm';
 import {
   AccentDot,
@@ -40,6 +43,7 @@ import {
   openNotificationSettings,
   requestNotificationPermission,
 } from '../store/notifications';
+import type { MainTabsParamList } from '../navigation/TabNavigator';
 import { usePrefsStore } from '../store/prefsStore';
 import { clearAllData, exportAllData } from '../store/userData';
 import { colors, gradients, spacing, typography } from '../theme';
@@ -59,6 +63,9 @@ export default function SettingsScreen() {
   const stormSheet = useRef<BottomSheetModal>(null);
   // Bumped on each opening, so the storm form starts again from the saved dates.
   const [stormFormKey, setStormFormKey] = useState(0);
+  const navigation = useNavigation<BottomTabNavigationProp<MainTabsParamList, 'Settings'>>();
+  // A restored backup opens on Home, like a fresh start.
+  const restore = useRestoreFromFile(true, () => navigation.navigate('Home'));
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
   if (!today) return null;
@@ -185,6 +192,8 @@ export default function SettingsScreen() {
               onPress={runExport}
             />
             <Divider />
+            <Row label="Restore from a file" onPress={restore.choose} />
+            <Divider />
             <Row
               label="Delete my data"
               labelColor={colors.caution}
@@ -207,6 +216,8 @@ export default function SettingsScreen() {
           onCancel={() => stormSheet.current?.dismiss()}
         />
       </SheetModal>
+
+      {restore.sheet}
 
       <SheetModal sheetRef={deleteSheet}>
         <Text style={typography.cardTitle}>Clear the whole sky?</Text>

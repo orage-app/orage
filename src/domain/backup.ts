@@ -100,3 +100,39 @@ export function describeBackup(backup: Backup, todayISO: string): string {
   const date = year === parseISODate(todayISO).getUTCFullYear() ? formatMonthDay(day) : `${formatMonthDay(day)}, ${year}`;
   return `${storms} and ${pages}, saved ${date}`;
 }
+
+// What the restore sheet shows after a file is picked: the backup to confirm, or why it can't be used.
+export type RestoreOffer = { kind: 'confirm'; backup: Backup } | { kind: 'problem'; problem: BackupProblem };
+
+export interface RestoreCopy {
+  title: string;
+  body: string;
+  confirm: string; // restores, or picks another file
+  dismiss: string;
+}
+
+// `replacing`: Orage already holds data on this phone (Settings), none at onboarding.
+export function getRestoreCopy(offer: RestoreOffer, replacing: boolean, todayISO: string): RestoreCopy {
+  if (offer.kind === 'problem') {
+    return {
+      title: 'This file can’t be restored',
+      body: BACKUP_PROBLEM_COPY[offer.problem],
+      confirm: 'Choose another file',
+      dismiss: 'Close',
+    };
+  }
+  const summary = `${describeBackup(offer.backup, todayISO)}.`;
+  return replacing
+    ? {
+        title: 'Restore this backup?',
+        body: `${summary} It replaces everything Orage holds on this phone now. This can’t be undone.`,
+        confirm: 'Replace my data',
+        dismiss: 'Keep my data',
+      }
+    : { title: 'Restore this backup?', body: summary, confirm: 'Restore my data', dismiss: 'Cancel' };
+}
+
+// Whether the backup switches a reminder on, so the phone's permission is asked for after restoring.
+export function backupHasReminders(backup: Backup): boolean {
+  return !!backup.prefs && Object.values(backup.prefs.reminders.enabled).some(Boolean);
+}

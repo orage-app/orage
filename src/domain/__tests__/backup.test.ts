@@ -1,4 +1,4 @@
-import { BACKUP_PROBLEM_COPY, describeBackup, readBackup } from '../backup';
+import { BACKUP_PROBLEM_COPY, backupHasReminders, describeBackup, getRestoreCopy, readBackup } from '../backup';
 import { CLINICAL_WORDS } from '../clinicalWords';
 import { DEFAULT_REMINDER_PREFS } from '../reminders';
 import { buildExport, ExportSource } from '../settings';
@@ -119,5 +119,63 @@ describe('describeBackup', () => {
 
   it('speaks in weather words only', () => {
     expect(describeBackup(backupOf(), '2026-10-12')).not.toMatch(CLINICAL_WORDS);
+  });
+});
+
+describe('getRestoreCopy', () => {
+  const read = readBackup(file());
+  if (!read.ok) throw new Error('refused');
+  const offer = { kind: 'confirm' as const, backup: read.backup };
+
+  it('says what the file holds, and that it replaces what this phone has (Settings)', () => {
+    expect(getRestoreCopy(offer, true, '2026-10-12')).toEqual({
+      title: 'Restore this backup?',
+      body: '3 storms and 2 journal pages, saved Oct 3. It replaces everything Orage holds on this phone now. This can’t be undone.',
+      confirm: 'Replace my data',
+      dismiss: 'Keep my data',
+    });
+  });
+
+  it('only says what the file holds at onboarding (nothing to replace)', () => {
+    expect(getRestoreCopy(offer, false, '2026-10-12')).toEqual({
+      title: 'Restore this backup?',
+      body: '3 storms and 2 journal pages, saved Oct 3.',
+      confirm: 'Restore my data',
+      dismiss: 'Cancel',
+    });
+  });
+
+  it('explains a file it can’t use and offers another pick', () => {
+    for (const problem of ['damaged', 'newer'] as const) {
+      const copy = getRestoreCopy({ kind: 'problem', problem }, true, '2026-10-12');
+      expect(copy).toEqual({
+        title: 'This file can’t be restored',
+        body: BACKUP_PROBLEM_COPY[problem],
+        confirm: 'Choose another file',
+        dismiss: 'Close',
+      });
+    }
+  });
+
+  it('speaks in weather words only', () => {
+    const copies = [getRestoreCopy(offer, true, '2026-10-12'), getRestoreCopy(offer, false, '2026-10-12')];
+    for (const copy of copies) for (const text of Object.values(copy)) expect(text).not.toMatch(CLINICAL_WORDS);
+  });
+});
+
+describe('backupHasReminders', () => {
+  const backupWith = (changes: Record<string, unknown>) => {
+    const read = readBackup(file(changes));
+    if (!read.ok) throw new Error('refused');
+    return read.backup;
+  };
+
+  it('is true when the backup switches a reminder on', () => {
+    expect(backupHasReminders(backupWith({}))).toBe(true);
+  });
+
+  it('is false with every reminder off, or no prefs at all', () => {
+    expect(backupHasReminders(backupWith({ prefs: { ...source.prefs, reminders: DEFAULT_REMINDER_PREFS } }))).toBe(false);
+    expect(backupHasReminders(backupWith({ prefs: undefined }))).toBe(false);
   });
 });

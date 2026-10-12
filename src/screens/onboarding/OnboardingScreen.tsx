@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRestoreFromFile } from '../../components/backup/useRestoreFromFile';
 import Wordmark from '../../components/brand/Wordmark';
 import StormCalendar from '../../components/home/StormCalendar';
 import { DateField } from '../../components/home/StormForm';
@@ -51,6 +52,8 @@ export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const completeOnboarding = useCycleStore((state) => state.completeOnboarding);
   const todayISO = useTodayISO();
+  // A new phone with a backup skips the questions: the restored storms take their place.
+  const restore = useRestoreFromFile(false);
 
   const [step, setStep] = useState<Step>('welcome');
   // Back from "duration" returns to the start screen that supplied the date.
@@ -170,6 +173,7 @@ export default function OnboardingScreen() {
               </View>
               <View style={styles.actions}>
                 <Button label="Let's begin" onPress={() => goTo('start')} />
+                <Button variant="link" label="Restore from a file" onPress={restore.choose} />
                 {__DEV__ && <Button variant="link" label="Skip with sample data (dev)" onPress={skipWithSampleData} />}
               </View>
             </>
@@ -271,6 +275,7 @@ export default function OnboardingScreen() {
         </FadeInView>
       </ScrollView>
       {footer && <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.lg }]}>{footer}</View>}
+      {restore.sheet}
     </ScreenBackground>
   );
 }
