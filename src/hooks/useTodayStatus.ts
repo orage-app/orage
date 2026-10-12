@@ -1,5 +1,6 @@
 import { getEffectiveAverages } from '../domain/cycleStats';
 import { formatCycleDay, getCycleDayNumber, getCycleStatus } from '../domain/cycleStatus';
+import { getNextStorm } from '../domain/forecast';
 import { getDailyPhaseContent, getPhaseLabel, getSeasonDay } from '../domain/phaseContent';
 import { getDayPainting } from '../domain/skies';
 import { useCycleStore } from '../store/cycleStore';
@@ -34,6 +35,7 @@ export function useTodayStatus() {
     todayISO,
     averages,
     status,
+    next: getNextStorm(averages, currentCycle, history, todayISO), // the next storm, its day and range
     painting: getDayPainting(todayISO, status, lightRainToday), // today's sky, light rain included
     season,
     daily,

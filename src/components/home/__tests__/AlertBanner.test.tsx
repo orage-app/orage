@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Text } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import AlertBanner from '../AlertBanner';
 
@@ -48,5 +49,21 @@ describe('AlertBanner', () => {
     // A second reminder starts it afresh too.
     act(() => renderer.update(banner(2)));
     expect(renderer.toJSON()).toContain('storm');
+  });
+
+  it('shows the note as a quieter second line', () => {
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(
+        <AlertBanner
+          icon="cloud-lightning"
+          message="Your storm may roll in around Sunday."
+          note="Give or take a few days."
+          renderSheet={() => null}
+        />
+      );
+    });
+    const texts = renderer.root.findAllByType(Text).map((t) => t.props.children);
+    expect(texts).toEqual(['Your storm may roll in around Sunday.', 'Give or take a few days.', 'Update']);
   });
 });

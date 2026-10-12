@@ -360,3 +360,33 @@ describe('getStormWindows', () => {
     for (let k = 1; k < widths.length; k++) expect(widths[k]).toBeGreaterThan(widths[k - 1]);
   });
 });
+
+describe('getForecastDayInfo — storm possible', () => {
+  const currentCycle: CurrentCycle = { periodStartDate: '2026-03-01', periodEndDate: '2026-03-05' };
+  const averages = getEffectiveAverages([], currentCycle.periodStartDate, fallback);
+  const possible = (date: string, todayISO = '2026-03-10') =>
+    getForecastDayInfo(fallback, currentCycle, [], date, todayISO).day.stormPossible;
+
+  it('marks the coming days around the expected storm, not the storm days themselves', () => {
+    expect(possible(addDays('2026-03-01', averages.earliestLength))).toBe(true); // first day of the range
+    expect(possible('2026-03-28')).toBe(true); // the day before the expected storm
+    expect(possible('2026-03-29')).toBe(false); // the expected storm (a storm day)
+    expect(possible(addDays('2026-03-01', averages.latestLength))).toBe(true); // last day of the range
+    expect(possible(addDays('2026-03-01', averages.latestLength + 1))).toBe(false);
+    expect(possible('2026-03-15')).toBe(false); // mid-cycle
+  });
+
+  it('never marks today or the past', () => {
+    expect(possible('2026-03-27', '2026-03-27')).toBe(false);
+    expect(possible('2026-03-05')).toBe(false);
+  });
+
+  it('marks a wider range for a storm further ahead', () => {
+    const count = (from: string, to: string) => {
+      let n = 0;
+      for (let d = from; d <= to; d = addDays(d, 1)) if (possible(d)) n++;
+      return n;
+    };
+    expect(count('2026-05-01', '2026-06-15')).toBeGreaterThan(count('2026-03-11', '2026-04-15'));
+  });
+});

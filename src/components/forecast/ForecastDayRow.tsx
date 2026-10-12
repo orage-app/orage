@@ -14,7 +14,8 @@ interface ForecastDayRowProps {
   onPress: (date: string) => void; // keep it stable: rows only redraw when their day changes
 }
 
-// [Sat 26] [• or notebook] [icon] [Day 12] ……… [Storm incoming]. Fixed columns, so every row lines up.
+// [Sat 26] [• , notebook, or a small storm on a day the storm may come] [icon] [Day 12] ……… [Storm incoming].
+// Fixed columns, so every row lines up.
 // The phase isn't repeated here: the group header above names it.
 function ForecastDayRow({ day, link, onTint, onPress }: ForecastDayRowProps) {
   // The hand-drawn SVG icon is the row's heaviest part: it's drawn a frame after the text, so a
@@ -32,8 +33,10 @@ function ForecastDayRow({ day, link, onTint, onPress }: ForecastDayRowProps) {
       <View style={styles.mark}>
         {day.isToday ? (
           <AccentDot size={sizes.todayDot} />
+        ) : link.hasPage ? (
+          <Icon name="notebook" size={sizes.iconSm - spacing.xs} color={colors.iconMuted} />
         ) : (
-          link.hasPage && <Icon name="notebook" size={sizes.iconSm - spacing.xs} color={colors.iconMuted} />
+          day.stormPossible && <Icon name="cloud-lightning" size={sizes.iconSm - spacing.xs} color={colors.iconMuted} />
         )}
       </View>
       <View style={styles.icon}>
@@ -74,6 +77,7 @@ export default memo(
   (a, b) =>
     a.day.date === b.day.date &&
     a.day.isToday === b.day.isToday &&
+    a.day.stormPossible === b.day.stormPossible &&
     a.day.cycleDay === b.day.cycleDay &&
     a.day.weather.icon === b.day.weather.icon &&
     a.day.weather.label === b.day.weather.label &&

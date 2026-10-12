@@ -14,7 +14,8 @@ import StormSheet from '../components/home/StormSheet';
 import { IconButton, ScreenTitle, ScrollScreen, SectionHeader, SkyHeader } from '../components/ui';
 import { addDays, formatRelativeDay } from '../domain/dateMath';
 import { getCurrentCycleSummary, getDayStatus } from '../domain/forecast';
-import { getDayWeather, LIGHT_RAIN, STORM_INCOMING_DAYS } from '../domain/weather';
+import { getStormBanner } from '../domain/stormRange';
+import { getDayWeather, LIGHT_RAIN } from '../domain/weather';
 import { useReminderOffer } from '../hooks/useReminderOffer';
 import { usePassedCycles } from '../hooks/usePassedCycles';
 import { useTodayStatus } from '../hooks/useTodayStatus';
@@ -32,10 +33,6 @@ const FORECAST_DAYS = 3;
 // Once Home has settled, the Forecast tab is built out of sight (its long list takes a moment), so
 // it opens at once.
 const FORECAST_PRELOAD_DELAY = 1500;
-
-function pluralDays(count: number): string {
-  return count === 1 ? '1 day' : `${count} days`;
-}
 
 export default function HomeScreen() {
   const navigation = useNavigation<HomeNavigation>();
@@ -55,8 +52,10 @@ export default function HomeScreen() {
   const { status, todayISO, settings, currentCycle, history, daily } = today;
 
   let bannerMessage: string;
+  let bannerNote: string | undefined;
   // An ordinary day's banner takes the icon of today's painting, like the row below.
   let bannerIcon: IconName = getDayWeather(status, todayISO).icon;
+  const stormNews = getStormBanner(today.next, todayISO);
 
   if (status.kind === 'period') {
     bannerMessage = status.overdue ? 'This storm is lasting longer than usual.' : 'Storm under way — take it easy.';
@@ -64,15 +63,11 @@ export default function HomeScreen() {
   } else if (lightRainToday) {
     bannerMessage = 'Light rain today, not a storm.';
     bannerIcon = LIGHT_RAIN.icon;
-  } else if (status.kind === 'late') {
-    bannerMessage = `Still waiting — ${pluralDays(status.daysLate)} past the usual window.`;
-    bannerIcon = 'cloud';
-  } else if (status.daysUntilExpectedPeriod === 0) {
-    bannerMessage = 'A storm is expected today.';
-    bannerIcon = 'cloud-lightning';
-  } else if (status.daysUntilExpectedPeriod <= STORM_INCOMING_DAYS) {
-    bannerMessage = `Storm expected in ~${pluralDays(status.daysUntilExpectedPeriod)}.`;
-    bannerIcon = 'cloud-lightning';
+  } else if (stormNews) {
+    // The storm's day first, then how firm it is; late, it never counts the days.
+    bannerMessage = stormNews.message;
+    bannerNote = stormNews.note;
+    bannerIcon = today.next.late ? 'cloud' : 'cloud-lightning';
   } else {
     // Ordinary day: the banner just asks, like the landing page; storm news replaces it when needed.
     bannerMessage = 'How is the weather today?';
@@ -108,6 +103,7 @@ export default function HomeScreen() {
         <AlertBanner
           icon={bannerIcon}
           message={bannerMessage}
+          note={bannerNote}
           renderSheet={(close, fromSignal) => (
             <StormSheet currentCycle={currentCycle} todayISO={todayISO} onClose={close} startOnStorm={fromSignal} />
           )}
