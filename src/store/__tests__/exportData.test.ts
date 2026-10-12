@@ -25,10 +25,15 @@ jest.mock('expo-file-system', () => {
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(() => Promise.resolve()) }));
 
 import { removeExportFiles, shareExport } from '../exportData';
+import { DEFAULT_REMINDER_PREFS, NO_REMINDERS_OFFERED } from '../../domain/reminders';
 import { buildExport } from '../../domain/settings';
 
 const files: Map<string, string> = jest.requireMock('expo-file-system').__files;
-const data = buildExport(null, null, [], {}, '2026-10-11T08:00:00.000Z', []);
+const prefs = { reminders: DEFAULT_REMINDER_PREFS, remindersOffered: NO_REMINDERS_OFFERED, forecastView: 'list' as const };
+const data = buildExport(
+  { settings: null, currentCycle: null, history: [], logsByDate: {}, lightRainDays: [], prefs },
+  '2026-10-11T08:00:00.000Z'
+);
 
 describe('export files', () => {
   beforeEach(() => files.clear());

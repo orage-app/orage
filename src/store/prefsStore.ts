@@ -10,6 +10,7 @@ import {
   RemindersOffered,
   ReminderTime,
 } from '../domain/reminders';
+import { FORECAST_VIEWS, ForecastView } from '../domain/settings';
 import { checkOneOf, checkReminderPrefs, checkRemindersOffered } from '../domain/dataValidation';
 import { getCheckedJSON, removeKey, setJSON } from './storage';
 
@@ -17,8 +18,7 @@ const FORECAST_VIEW_KEY = 'forecastView';
 const REMINDERS_KEY = 'reminders';
 const REMINDERS_OFFERED_KEY = 'remindersOffered';
 
-export const FORECAST_VIEWS = ['list', 'calendar'] as const;
-export type ForecastView = (typeof FORECAST_VIEWS)[number];
+export type { ForecastView };
 
 interface PrefsStore {
   forecastView: ForecastView; // the Forecast opens on the view last picked, the list at first

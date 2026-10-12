@@ -1,3 +1,4 @@
+import type { ReminderPrefs, RemindersOffered } from './reminders';
 import { CurrentCycle, CycleRecord, CycleSettings, DayLog } from './types';
 
 export type LengthKind = 'storm' | 'cycle';
@@ -56,6 +57,17 @@ export function isExportFileName(name: string): boolean {
   return name.startsWith(EXPORT_FILE_PREFIX) && name.endsWith('.json');
 }
 
+// The Forecast's two views; it reopens on the one last picked.
+export const FORECAST_VIEWS = ['list', 'calendar'] as const;
+export type ForecastView = (typeof FORECAST_VIEWS)[number];
+
+// The choices kept beside the data: reminders and the Forecast's view (review N11).
+export interface ExportPrefs {
+  reminders: ReminderPrefs;
+  remindersOffered: RemindersOffered;
+  forecastView: ForecastView;
+}
+
 export interface OrageExport {
   app: 'orage';
   formatVersion: 1;
@@ -65,16 +77,20 @@ export interface OrageExport {
   history: CycleRecord[];
   journal: DayLog[];
   lightRainDays: string[]; // days marked "Light rain" (not a storm)
+  prefs?: ExportPrefs; // added within format 1: older files don't have it
 }
 
-export function buildExport(
-  settings: CycleSettings | null,
-  currentCycle: CurrentCycle | null,
-  history: CycleRecord[],
-  logsByDate: Record<string, DayLog>,
-  exportedAt: string,
-  lightRainDays: string[] = []
-): OrageExport {
+export interface ExportSource {
+  settings: CycleSettings | null;
+  currentCycle: CurrentCycle | null;
+  history: CycleRecord[];
+  logsByDate: Record<string, DayLog>;
+  lightRainDays: string[];
+  prefs: ExportPrefs;
+}
+
+export function buildExport(source: ExportSource, exportedAt: string): OrageExport {
+  const { settings, currentCycle, history, logsByDate, lightRainDays, prefs } = source;
   const journal = Object.values(logsByDate).sort((a, b) => a.date.localeCompare(b.date));
-  return { app: 'orage', formatVersion: 1, exportedAt, settings, currentCycle, history, journal, lightRainDays };
+  return { app: 'orage', formatVersion: 1, exportedAt, settings, currentCycle, history, journal, lightRainDays, prefs };
 }

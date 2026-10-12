@@ -18,7 +18,9 @@ export function clearAllData(): void {
 export function exportAllData(): Promise<void> {
   const { settings, currentCycle, history } = useCycleStore.getState();
   const { logsByDate, lightRainDays } = useLogStore.getState();
+  const { reminders, remindersOffered, forecastView } = usePrefsStore.getState();
+  const prefs = { reminders, remindersOffered, forecastView };
   const now = new Date();
-  const data = buildExport(settings, currentCycle, history, logsByDate, now.toISOString(), lightRainDays);
+  const data = buildExport({ settings, currentCycle, history, logsByDate, lightRainDays, prefs }, now.toISOString());
   return shareExport(data, getExportFileName(toLocalISODate(now)));
 }
