@@ -66,9 +66,9 @@ describe('planReminders — storm reminders', () => {
   });
 
   it('asks about a late storm on the first day past the forecast range', () => {
-    // Expected on day 29; with no cycle logged yet the range runs to day 34, so day 35 is the first late day.
+    // Expected on day 29; with no cycle logged yet the range runs to a 34-day cycle (storm on day 35), so day 36 is the first late day.
     const [late] = ofKind('stormLate', {});
-    expect(late).toMatchObject({ date: '2026-04-04', time: { hour: 19, minute: 0 } });
+    expect(late).toMatchObject({ date: '2026-04-05', time: { hour: 19, minute: 0 } });
   });
 
   it('asks in the morning whether a storm still logged has passed, 3 days past its usual length', () => {
@@ -93,8 +93,8 @@ describe('planReminders — storm reminders', () => {
   it('drops reminders whose day has gone by, keeps today’s', () => {
     expect(ofKind('stormComing', { todayISO: '2026-03-28' }).map((r) => r.date)).toEqual(['2026-03-28']);
     expect(ofKind('stormComing', { todayISO: '2026-03-29' })).toEqual([]);
-    expect(ofKind('stormLate', { todayISO: '2026-04-04' })).toHaveLength(1);
-    expect(ofKind('stormLate', { todayISO: '2026-04-05' })).toEqual([]);
+    expect(ofKind('stormLate', { todayISO: '2026-04-05' })).toHaveLength(1);
+    expect(ofKind('stormLate', { todayISO: '2026-04-06' })).toEqual([]);
     expect(ofKind('stormStillLogged', { currentCycle: stormUnderWay, todayISO: '2026-03-09' })).toEqual([]);
   });
 
@@ -108,8 +108,8 @@ describe('planReminders — storm reminders', () => {
     const currentCycle: CurrentCycle = { periodStartDate: '2026-01-31', periodEndDate: '2026-02-03' };
     const reminders = plan({ history, currentCycle, todayISO: '2026-02-10' });
     expect(reminders.filter((r) => r.kind === 'stormComing').map((r) => r.date)).toEqual(['2026-02-28', '2026-03-01']); // storm on Mar 2
-    // Their range runs to day 34: day 35 is the first late day.
-    expect(reminders.find((r) => r.kind === 'stormLate')?.date).toBe('2026-03-06');
+    // Their range runs to a 34-day cycle: day 36 is the first late day.
+    expect(reminders.find((r) => r.kind === 'stormLate')?.date).toBe('2026-03-07');
   });
 });
 
@@ -215,7 +215,7 @@ describe('planReminders — switches and order', () => {
       '2026-03-24 journal',
       '2026-03-27 stormComing',
       '2026-03-28 stormComing',
-      '2026-04-04 stormLate',
+      '2026-04-05 stormLate',
       '2026-04-07 journal',
     ]);
   });

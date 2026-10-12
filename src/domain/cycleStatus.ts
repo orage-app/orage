@@ -78,7 +78,9 @@ export function getStatusForCycleDay(averages: CycleAverages, currentCycle: Curr
   }
 
   const actualPeriodLength = daysBetween(currentCycle.periodStartDate, currentCycle.periodEndDate) + 1;
-  const lateThresholdDay = averages.cycleLength + averages.variationWindow;
+  // The storm is expected on day cycleLength + 1 and still on time up to variationWindow days
+  // later (a cycle of latestLength); late only from the day after.
+  const lateThresholdDay = averages.cycleLength + 1 + averages.variationWindow;
 
   if (cycleDayNumber > lateThresholdDay) {
     const daysLate = cycleDayNumber - lateThresholdDay;

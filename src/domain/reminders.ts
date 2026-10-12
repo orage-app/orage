@@ -207,8 +207,8 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
   }
 
   if (currentCycle.periodEndDate) {
-    // First day the Forecast calls late: past cycleLength + variationWindow days.
-    const lateDate = addDays(start, averages.cycleLength + averages.variationWindow);
+    // First day the Forecast calls late: the day after the range's last on-time start.
+    const lateDate = addDays(start, averages.cycleLength + averages.variationWindow + 1);
     add('stormLate', lateDate, STORM_REMINDER_TIMES.stormLate, REMINDER_COPY.stormLate);
   } else {
     const stormDays = averages.periodLength + STILL_LOGGED_EXTRA_DAYS;

@@ -1,12 +1,15 @@
 import { CurrentCycle, CycleRecord, CycleSettings } from '../types';
 import { getCycleStatus } from '../cycleStatus';
-import { addDays } from '../dateMath';
+import { getEffectiveAverages } from '../cycleStats';
+import { addDays, daysBetween } from '../dateMath';
 import {
   getCurrentCycleSummary,
   getDayStatus,
   getForecastDayInfo,
   getForecastRange,
   getMonthForecast,
+  getNextStorm,
+  getStormWindows,
   groupForecastDays,
   getPassedCycles,
   getStatusPhase,
@@ -68,11 +71,18 @@ describe('getDayStatus — future cycles', () => {
     expect(next).toMatchObject({ cycleStartDate: '2026-03-30', cycleDay: 1 });
   });
 
-  it('stops projecting once today is past the usual window', () => {
-    // Day 36, beyond 28 + 2.
-    const later = dayOn(currentCycle, '2026-04-20', '2026-04-05')!;
-    expect(later.status.kind).toBe('late');
-    expect(later.cycleStartDate).toBe('2026-03-01');
+  it('when late, moves the next storm forward and projects cycles from it', () => {
+    // Range up to a 34-day cycle: late from day 36. On day 41 (Apr 10), with no longer cycle
+    // logged, the storm is pushed a few days past today: Apr 13.
+    expect(dayOn(currentCycle, '2026-04-12', '2026-04-10')).toMatchObject({ cycleStartDate: '2026-03-01', status: { kind: 'late' } });
+    const next = dayOn(currentCycle, '2026-04-13', '2026-04-10')!;
+    expect(next).toMatchObject({ cycleStartDate: '2026-04-13', cycleDay: 1, status: { kind: 'period' } });
+    expect(dayOn(currentCycle, '2026-05-12', '2026-04-10')).toMatchObject({ cycleStartDate: '2026-05-11' });
+  });
+
+  it('moves the late storm forward as the days pass', () => {
+    expect(dayOn(currentCycle, '2026-04-13', '2026-04-12')?.status.kind).toBe('late');
+    expect(dayOn(currentCycle, '2026-04-15', '2026-04-12')).toMatchObject({ cycleStartDate: '2026-04-15', cycleDay: 1 });
   });
 });
 
@@ -299,5 +309,54 @@ describe('Home and the Forecast agree on today', () => {
       const today = addDays('2026-10-06', i);
       expect(dayOn(currentCycle, today, today).status).toEqual(getCycleStatus(fallback, currentCycle, [], today));
     }
+  });
+});
+
+describe('getNextStorm', () => {
+  const currentCycle: CurrentCycle = { periodStartDate: '2026-03-01', periodEndDate: '2026-03-05' };
+  const averages = getEffectiveAverages([], currentCycle.periodStartDate, fallback); // 28, range 23–34
+  const next = (todayISO: string) => getNextStorm(averages, currentCycle, [], todayISO);
+
+  it('gives the expected day and its range', () => {
+    expect(next('2026-03-10')).toEqual({
+      expected: '2026-03-29',
+      earliest: addDays('2026-03-01', averages.earliestLength),
+      latest: addDays('2026-03-01', averages.latestLength),
+      late: false,
+    });
+  });
+
+  it('inside its range, a day gone by moves it to tomorrow', () => {
+    expect(next('2026-03-31')).toMatchObject({ expected: '2026-04-01', earliest: '2026-04-01', late: false });
+  });
+
+  it('is late the day after its range, and keeps moving forward', () => {
+    const lastOnTime = addDays('2026-03-01', averages.latestLength);
+    expect(next(lastOnTime).late).toBe(false);
+    const first = next(addDays(lastOnTime, 1));
+    const later = next(addDays(lastOnTime, 5));
+    expect(first.late).toBe(true);
+    expect(first.earliest).toBe(addDays(lastOnTime, 1));
+    expect(later.expected > first.expected).toBe(true);
+    expect(later.expected > addDays(lastOnTime, 5)).toBe(true);
+  });
+
+  it('waits on a storm still under way: the next one is a cycle after its start', () => {
+    expect(getNextStorm(averages, { periodStartDate: '2026-03-01' }, [], '2026-03-03').expected).toBe('2026-03-29');
+  });
+});
+
+describe('getStormWindows', () => {
+  const currentCycle: CurrentCycle = { periodStartDate: '2026-03-01', periodEndDate: '2026-03-05' };
+  const averages = getEffectiveAverages([], currentCycle.periodStartDate, fallback);
+  const windows = getStormWindows(getNextStorm(averages, currentCycle, [], '2026-03-10'), averages, 4);
+
+  it('places one storm every cycle length', () => {
+    expect(windows.map((w) => w.expected)).toEqual(['2026-03-29', '2026-04-26', '2026-05-24', '2026-06-21']);
+  });
+
+  it('widens the range the further ahead the storm is', () => {
+    const widths = windows.map((w) => daysBetween(w.earliest, w.latest));
+    for (let k = 1; k < widths.length; k++) expect(widths[k]).toBeGreaterThan(widths[k - 1]);
   });
 });

@@ -172,3 +172,22 @@ export function estimateStormLength(lengths: number[], answer: number): number {
   const weights = [answerWeight, ...recency(recent.length, STORM_HALF_LIFE)];
   return Math.max(1, Math.round(weightedMedian([answer, ...recent], weights)));
 }
+
+export interface LateEstimate {
+  length: number; // expected length, days, never before minLength
+  high: number; // the range's end; its start is minLength (any day now)
+}
+
+// A storm past its range moves forward with the days (FORECAST_MODEL.md §3.3): from the person's
+// own cycles that ran at least minLength (recent ones counting more), plus a gentle push past
+// today worth one cycle, so a single old long one doesn't take over. With none, only the push.
+// Integer days in and out: usual and latest are the forecast's (getEffectiveAverages).
+export function estimateLateLength(lengths: number[], usual: number, latest: number, minLength: number): LateEstimate {
+  const push = Math.max(1, Math.round((latest - usual) / 2));
+  const weights = recency(lengths.length, HALF_LIFE);
+  const longer = lengths.map((l, i) => [l, weights[i]] as const).filter(([l]) => l >= minLength);
+  const values = [minLength + push, ...longer.map(([l]) => l)];
+  const valueWeights = [1, ...longer.map(([, w]) => w)];
+  const length = Math.max(minLength + 1, Math.round(weightedMedian(values, valueWeights)));
+  return { length, high: Math.max(length + push, minLength + 2 * push) };
+}

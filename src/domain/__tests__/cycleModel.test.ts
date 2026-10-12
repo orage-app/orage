@@ -1,4 +1,11 @@
-import { estimateCycleLength, estimateStormLength, LengthPrior, POPULATION_SPREAD, VARIES_PRIOR } from '../cycleModel';
+import {
+  estimateCycleLength,
+  estimateLateLength,
+  estimateStormLength,
+  LengthPrior,
+  POPULATION_SPREAD,
+  VARIES_PRIOR,
+} from '../cycleModel';
 
 const answer = (length: number): LengthPrior => ({ length, weight: 2, spread: POPULATION_SPREAD });
 const days = (n: number) => Math.round(n);
@@ -112,5 +119,33 @@ describe('estimateStormLength — the answer fades', () => {
   it('keeps the answer against a single logged storm, follows two', () => {
     expect(estimateStormLength([4], 5)).toBe(5);
     expect(estimateStormLength([4, 4], 5)).toBe(4);
+  });
+});
+
+describe('estimateLateLength', () => {
+  it('pushes a regular person gently past today when no cycle ever ran this long', () => {
+    const e = estimateLateLength(regular, 28, 32, 40);
+    expect(e.length).toBe(42);
+    expect(e.high).toBeGreaterThan(e.length);
+  });
+
+  it('follows the person\'s own longer cycles', () => {
+    const e = estimateLateLength([28, 45, 29, 44, 28, 46], 29, 35, 40);
+    expect(e.length).toBeGreaterThanOrEqual(44);
+    expect(e.length).toBeLessThanOrEqual(46);
+  });
+
+  it('is not taken over by a single old long cycle', () => {
+    expect(estimateLateLength([125, ...regular], 28, 32, 40).length).toBeLessThan(50);
+  });
+
+  it('pushes further for long, varying cycles', () => {
+    expect(estimateLateLength([110, 130, 120], 120, 145, 150).length).toBeGreaterThanOrEqual(160);
+  });
+
+  it('never expects the storm before tomorrow', () => {
+    for (const minLength of [33, 40, 60, 200]) {
+      expect(estimateLateLength(regular, 28, 32, minLength).length).toBeGreaterThan(minLength);
+    }
   });
 });

@@ -90,9 +90,9 @@ describe('getCycleStatus — cycle (period confirmed stopped)', () => {
 
 describe('getCycleStatus — late', () => {
   const currentCycle: CurrentCycle = { periodStartDate: '2026-01-01', periodEndDate: '2026-01-05' };
-  // Day 1 is Jan 1, so the cycle's last on-time day (latestLength) falls on Jan latestLength.
+  // A cycle of latestLength days is still on time: its storm comes latestLength days after the start.
   const { latestLength } = getEffectiveAverages([], currentCycle.periodStartDate, fallback);
-  const onTimeUntil = addDays(currentCycle.periodStartDate, latestLength - 1);
+  const onTimeUntil = addDays(currentCycle.periodStartDate, latestLength);
 
   it('waits until the end of the forecast range', () => {
     expect(latestLength).toBeGreaterThan(30); // a range, not the old ±2 days

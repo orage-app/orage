@@ -1,7 +1,9 @@
 import { CurrentCycle, CycleRecord, CycleSettings, Phase } from './types';
 import { addDays, daysBetween, getTodayISO, monthBounds } from './dateMath';
-import { getEffectiveAverages } from './cycleStats';
-import { CycleAverages, CycleStatus, getStatusForCycleDay } from './cycleStatus';
+import { EffectiveAverages, getCycleLengths, getEffectiveAverages } from './cycleStats';
+import { estimateLateLength } from './cycleModel';
+import { CycleStatus, getStatusForCycleDay } from './cycleStatus';
+import type { CycleAverages } from './cycleStatus';
 import type { CycleLog } from './stormLog';
 import { DayWeather, getDayWeather } from './weather';
 
@@ -57,19 +59,88 @@ function getPastCycles(history: CycleRecord[], currentCycle: CurrentCycle, perio
   });
 }
 
+export interface StormWindow {
+  expected: string; // the day the storm is forecast
+  earliest: string; // it may come from this day…
+  latest: string; // …to this one (~8 times out of 10); late after it
+}
+
+export interface NextStorm extends StormWindow {
+  late: boolean; // past its range: the expected day moves forward with the days
+}
+
+// The next storm, as of today. In its range, a day gone by moves it to tomorrow; past its range
+// (late), the expected day comes from the person's longer cycles (estimateLateLength) and moves
+// forward each day.
+export function getNextStorm(
+  averages: EffectiveAverages,
+  currentCycle: CurrentCycle,
+  history: CycleRecord[],
+  todayISO: string
+): NextStorm {
+  const start = currentCycle.periodStartDate;
+  const tomorrow = addDays(todayISO, 1);
+  if (getStatusForCycleDay(averages, currentCycle, todayISO).kind === 'late') {
+    const lengths = getCycleLengths(history, start);
+    const late = estimateLateLength(lengths, averages.cycleLength, averages.latestLength, daysBetween(start, todayISO));
+    return { expected: addDays(start, late.length), earliest: todayISO, latest: addDays(start, late.high), late: true };
+  }
+  const later = (a: string, b: string) => (a > b ? a : b);
+  const expected = later(addDays(start, averages.cycleLength), tomorrow);
+  return {
+    expected,
+    earliest: later(addDays(start, averages.earliestLength), tomorrow),
+    latest: later(addDays(start, averages.latestLength), expected),
+    late: false,
+  };
+}
+
+// The next `count` storms: the next one, then one every cycle length, their ranges widening the
+// further ahead they are (uncertainty adds up: by the square root of the cycles in between).
+export function getStormWindows(next: NextStorm, averages: EffectiveAverages, count: number): StormWindow[] {
+  const before = averages.cycleLength - averages.earliestLength;
+  const after = averages.latestLength - averages.cycleLength;
+  const windows: StormWindow[] = [next];
+  for (let k = 1; k < count; k++) {
+    const expected = addDays(next.expected, k * averages.cycleLength);
+    const spread = Math.sqrt(k + 1);
+    windows.push({
+      expected,
+      earliest: addDays(expected, -Math.round(before * spread)),
+      latest: addDays(expected, Math.round(after * spread)),
+    });
+  }
+  return windows;
+}
+
 // getDayStatus is called once per day of a range with the same log: its averages and past cycles
 // are kept for the last log seen (stores replace these objects on change, never mutate them).
 let cached: {
   history: CycleRecord[];
   currentCycle: CurrentCycle;
   settings: CycleSettings;
-  averages: CycleAverages;
+  todayISO: string;
+  averages: EffectiveAverages;
   pastCycles: PastCycle[];
+  next: NextStorm;
 } | null = null;
-function getLogFacts(settings: CycleSettings, currentCycle: CurrentCycle, history: CycleRecord[]) {
-  if (cached?.history !== history || cached.currentCycle !== currentCycle || cached.settings !== settings) {
+function getLogFacts(settings: CycleSettings, currentCycle: CurrentCycle, history: CycleRecord[], todayISO: string) {
+  if (
+    cached?.history !== history ||
+    cached.currentCycle !== currentCycle ||
+    cached.settings !== settings ||
+    cached.todayISO !== todayISO
+  ) {
     const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
-    cached = { history, currentCycle, settings, averages, pastCycles: getPastCycles(history, currentCycle, averages.periodLength) };
+    cached = {
+      history,
+      currentCycle,
+      settings,
+      todayISO,
+      averages,
+      pastCycles: getPastCycles(history, currentCycle, averages.periodLength),
+      next: getNextStorm(averages, currentCycle, history, todayISO),
+    };
   }
   return cached;
 }
@@ -93,7 +164,7 @@ export function getDayStatus(
   dateISO: string,
   todayISO: string = getTodayISO()
 ): DayStatus {
-  const { averages, pastCycles } = getLogFacts(settings, currentCycle, history);
+  const { averages, pastCycles, next } = getLogFacts(settings, currentCycle, history, todayISO);
   const currentStart = currentCycle.periodStartDate;
 
   const firstStart = history[0]?.periodStartDate ?? currentStart;
@@ -119,21 +190,11 @@ export function getDayStatus(
     return { status, cycleDay, cycleStartDate: currentStart, isEstimated: false };
   }
 
-  // Already past the usual window: the next storm can't be placed, so no cycles are projected.
-  if (getStatusForCycleDay(averages, currentCycle, todayISO).kind === 'late') {
-    return {
-      status: getStatusForCycleDay(averages, currentCycle, dateISO),
-      cycleDay,
-      cycleStartDate: currentStart,
-      isEstimated: false,
-    };
-  }
-
+  // Until the next storm the current cycle goes on (late days included, when it's late); from it,
+  // cycles are projected every cycle length.
   const expectedEnd = addDays(currentStart, averages.periodLength - 1);
   const currentEnd = currentCycle.periodEndDate ?? (expectedEnd > todayISO ? expectedEnd : todayISO);
-  const expectedNextStart = addDays(currentStart, averages.cycleLength);
-  const tomorrow = addDays(todayISO, 1);
-  const firstProjectedStart = expectedNextStart > tomorrow ? expectedNextStart : tomorrow;
+  const firstProjectedStart = next.expected;
 
   if (dateISO < firstProjectedStart) {
     return statusInCycle(averages, currentStart, currentEnd, dateISO);
