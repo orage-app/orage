@@ -1,7 +1,8 @@
 import { create } from 'zustand';
-import { addStorm, CycleLog, deleteStorm, editStorm, repairCycleLog, StormResult } from '../domain/stormLog';
+import { checkCycleLog, checkSettings, FALLBACK_SETTINGS } from '../domain/dataValidation';
+import { addStorm, CycleLog, deleteStorm, editStorm, StormResult } from '../domain/stormLog';
 import { CurrentCycle, CycleRecord, CycleSettings } from '../domain/types';
-import { getJSON, removeKey, setJSON } from './storage';
+import { getCheckedJSON, getJSON, removeKey, saveChecked, setAside, setJSON } from './storage';
 
 const SETTINGS_KEY = 'cycleSettings';
 const CURRENT_CYCLE_KEY = 'currentCycle';
@@ -21,20 +22,18 @@ interface CycleStore {
   clearAll: () => void;
 }
 
-// Reads the saved cycles, repairing logs saved before the storm rules existed (e.g. several
-// cycles starting on the same day), and writes the repair back so it runs once.
+// Reads the saved cycles through their check: anything unusable is set aside, and logs saved
+// before the storm rules existed (e.g. several cycles starting on the same day) are repaired.
+// What changed is written back, so it runs once.
 function loadCycleLog(): { currentCycle: CurrentCycle | null; history: CycleRecord[] } {
-  const currentCycle = getJSON<CurrentCycle>(CURRENT_CYCLE_KEY) ?? null;
-  const history = getJSON<CycleRecord[]>(HISTORY_KEY) ?? [];
-  if (!currentCycle) return { currentCycle, history };
-
-  const saved: CycleLog = { currentCycle, history };
-  const repaired = repairCycleLog(saved);
-  if (repaired !== saved) {
-    setJSON(HISTORY_KEY, repaired.history);
-    setJSON(CURRENT_CYCLE_KEY, repaired.currentCycle);
+  const { value, dropped } = checkCycleLog(getJSON(CURRENT_CYCLE_KEY), getJSON(HISTORY_KEY));
+  if (dropped) {
+    setAside(CURRENT_CYCLE_KEY);
+    setAside(HISTORY_KEY);
   }
-  return repaired;
+  saveChecked(CURRENT_CYCLE_KEY, value?.currentCycle);
+  saveChecked(HISTORY_KEY, value?.history);
+  return value ?? { currentCycle: null, history: [] };
 }
 
 export const useCycleStore = create<CycleStore>((set, get) => {
@@ -50,9 +49,13 @@ export const useCycleStore = create<CycleStore>((set, get) => {
     return true;
   };
 
+  const cycleLog = loadCycleLog();
+  const settings = getCheckedJSON(SETTINGS_KEY, checkSettings) ?? null;
+
   return {
-    settings: getJSON<CycleSettings>(SETTINGS_KEY) ?? null,
-    ...loadCycleLog(),
+    // A storm log never goes without settings: lost ones fall back to onboarding's.
+    settings: settings ?? (cycleLog.currentCycle ? FALLBACK_SETTINGS : null),
+    ...cycleLog,
 
     completeOnboarding: (settings, currentCycle) => {
       setJSON(SETTINGS_KEY, settings);

@@ -4,7 +4,7 @@ import { ForecastPhase, getStatusPhase } from './forecast';
 import { getPhaseContent } from './phaseContent';
 import { DayLog, JournalSky, Phase } from './types';
 import type { PaintingId } from '../content/skies';
-import { getPaintingWeather, LegacyJournalSky, repairJournalSky } from './skies';
+import { getPaintingWeather } from './skies';
 
 export const MAX_MOODS = 4;
 
@@ -131,16 +131,4 @@ export function buildSkippedLog(dateISO: string): DayLog {
 // A page with something written on it, not one left to rest ("I don't feel journaling today").
 export function isWrittenPage(log: DayLog | undefined): boolean {
   return !!log && !log.skipped;
-}
-
-// Saved pages whose sky predates the painting ids get it back from the old table. Returns the
-// same object when nothing needed repairing, so the caller knows whether to write it back.
-export function repairDayLogs(logsByDate: Record<string, DayLog>): Record<string, DayLog> {
-  let repaired: Record<string, DayLog> | null = null;
-  for (const [date, log] of Object.entries(logsByDate)) {
-    if (!log.sky || 'painting' in log.sky) continue;
-    repaired ??= { ...logsByDate };
-    repaired[date] = { ...log, sky: repairJournalSky(log.sky as JournalSky | LegacyJournalSky) };
-  }
-  return repaired ?? logsByDate;
 }

@@ -1,22 +1,17 @@
 import { create } from 'zustand';
-import { repairDayLogs } from '../domain/journal';
+import { checkDayLogs, checkLightRainDays, DayLogsByDate } from '../domain/dataValidation';
 import { DayLog } from '../domain/types';
-import { getJSON, setJSON } from './storage';
+import { getCheckedJSON, setJSON } from './storage';
 
 const DAY_LOGS_KEY = 'dayLogs';
 // Days marked "Light rain" on Home's Update sheet. Kept apart from day logs: a day log is a
 // journal page, and this mark must not open, lock or be overwritten by one.
 const LIGHT_RAIN_KEY = 'lightRainDays';
 
-type DayLogsByDate = Record<string, DayLog>;
-
-// Reads the saved pages, giving skies saved before the painting ids their painting back, and
-// writes the repair back so it runs once.
+// Reads the saved pages through their check: a page that can't be used is dropped (the saved
+// pages set aside first), and skies saved before the painting ids get their painting back.
 function loadDayLogs(): DayLogsByDate {
-  const saved = getJSON<DayLogsByDate>(DAY_LOGS_KEY) ?? {};
-  const repaired = repairDayLogs(saved);
-  if (repaired !== saved) setJSON(DAY_LOGS_KEY, repaired);
-  return repaired;
+  return getCheckedJSON(DAY_LOGS_KEY, checkDayLogs) ?? {};
 }
 
 interface LogStore {
@@ -55,7 +50,7 @@ export const useLogStore = create<LogStore>((set, get) => ({
     setJSON(LIGHT_RAIN_KEY, []);
     set({ logsByDate: {}, lightRainDays: [] });
   },
-  lightRainDays: getJSON<string[]>(LIGHT_RAIN_KEY) ?? [],
+  lightRainDays: getCheckedJSON(LIGHT_RAIN_KEY, checkLightRainDays) ?? [],
   setLightRain: (date, on) => {
     const others = get().lightRainDays.filter((d) => d !== date);
     const next = on ? [...others, date].sort() : others;

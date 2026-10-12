@@ -20,7 +20,6 @@ import {
   replaceMood,
   SKY_CHOICE_COUNT,
   toggleMood,
-  repairDayLogs,
 } from '../journal';
 
 describe('canOpenJournal', () => {
@@ -213,28 +212,6 @@ describe('replaceMood', () => {
     expect(replaceMood(full, 0, 'moon')).toBe(full);
     expect(replaceMood(full, 4, 'sofa')).toBe(full);
     expect(replaceMood(full, -1, 'sofa')).toBe(full);
-  });
-});
-
-describe('repairDayLogs', () => {
-  it('gives skies saved before the painting ids the painting they showed', () => {
-    // Day 2's second painting in the old table was day-02-a.
-    const legacy = { date: '2026-06-02', sky: { referenceDay: 2, variant: 1, phase: 'menstrual', weather: 'Peak storm' } };
-    const repaired = repairDayLogs({ '2026-06-02': legacy as unknown as DayLog });
-    expect(repaired['2026-06-02'].sky).toEqual({ painting: 'day-02-a', phase: 'menstrual', weather: 'Peak storm' });
-  });
-
-  it('falls back to the first painting when the saved index is gone', () => {
-    const legacy = { date: '2026-06-02', sky: { referenceDay: 9, variant: 4, phase: 'follicular', weather: 'Bright' } };
-    expect(repairDayLogs({ '2026-06-02': legacy as unknown as DayLog })['2026-06-02'].sky?.painting).toBe('day-09');
-  });
-
-  it('returns the same object when nothing needs repairing', () => {
-    const logs: Record<string, DayLog> = {
-      '2026-06-03': { date: '2026-06-03', sky: { painting: 'day-03-a', phase: 'menstrual', weather: 'Steady rain' } },
-      '2026-06-04': { date: '2026-06-04', skipped: true },
-    };
-    expect(repairDayLogs(logs)).toBe(logs);
   });
 });
 

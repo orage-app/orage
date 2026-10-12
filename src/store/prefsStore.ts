@@ -10,13 +10,15 @@ import {
   RemindersOffered,
   ReminderTime,
 } from '../domain/reminders';
-import { getJSON, removeKey, setJSON } from './storage';
+import { checkOneOf, checkReminderPrefs, checkRemindersOffered } from '../domain/dataValidation';
+import { getCheckedJSON, removeKey, setJSON } from './storage';
 
 const FORECAST_VIEW_KEY = 'forecastView';
 const REMINDERS_KEY = 'reminders';
 const REMINDERS_OFFERED_KEY = 'remindersOffered';
 
-export type ForecastView = 'list' | 'calendar';
+export const FORECAST_VIEWS = ['list', 'calendar'] as const;
+export type ForecastView = (typeof FORECAST_VIEWS)[number];
 
 interface PrefsStore {
   forecastView: ForecastView; // the Forecast opens on the view last picked, the list at first
@@ -32,14 +34,10 @@ interface PrefsStore {
   clearPrefs: () => void;
 }
 
-// Saved prefs over the defaults, so a reminder added later starts off.
+// Saved prefs over the defaults (checked: a field the app doesn't know falls back to its
+// default), so a reminder added later starts off.
 function loadReminders(): ReminderPrefs {
-  const saved = getJSON<Partial<ReminderPrefs>>(REMINDERS_KEY);
-  return {
-    ...DEFAULT_REMINDER_PREFS,
-    ...saved,
-    enabled: { ...DEFAULT_REMINDER_PREFS.enabled, ...saved?.enabled },
-  };
+  return getCheckedJSON(REMINDERS_KEY, checkReminderPrefs) ?? DEFAULT_REMINDER_PREFS;
 }
 
 export const usePrefsStore = create<PrefsStore>((set, get) => {
@@ -49,10 +47,10 @@ export const usePrefsStore = create<PrefsStore>((set, get) => {
   };
 
   return {
-    forecastView: getJSON<ForecastView>(FORECAST_VIEW_KEY) ?? 'list',
+    forecastView: getCheckedJSON(FORECAST_VIEW_KEY, (saved) => checkOneOf(saved, FORECAST_VIEWS)) ?? 'list',
     reminders: loadReminders(),
     journalOfferDue: false,
-    remindersOffered: { ...NO_REMINDERS_OFFERED, ...getJSON<Partial<RemindersOffered>>(REMINDERS_OFFERED_KEY) },
+    remindersOffered: getCheckedJSON(REMINDERS_OFFERED_KEY, checkRemindersOffered) ?? NO_REMINDERS_OFFERED,
 
     setForecastView: (forecastView) => {
       setJSON(FORECAST_VIEW_KEY, forecastView);
