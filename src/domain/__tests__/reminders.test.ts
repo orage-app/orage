@@ -108,8 +108,8 @@ describe('planReminders — storm reminders', () => {
     const currentCycle: CurrentCycle = { periodStartDate: '2026-01-31', periodEndDate: '2026-02-03' };
     const reminders = plan({ history, currentCycle, todayISO: '2026-02-10' });
     expect(reminders.filter((r) => r.kind === 'stormComing').map((r) => r.date)).toEqual(['2026-02-28', '2026-03-01']); // storm on Mar 2
-    // Their range runs to a 34-day cycle: day 36 is the first late day.
-    expect(reminders.find((r) => r.kind === 'stormLate')?.date).toBe('2026-03-07');
+    // Steady cycles, a narrower range: up to a 33-day cycle, so day 35 is the first late day.
+    expect(reminders.find((r) => r.kind === 'stormLate')?.date).toBe('2026-03-06');
   });
 });
 

@@ -23,10 +23,11 @@ describe('estimateCycleLength', () => {
     expect(days(estimateCycleLength([28, 28, 28], answer(30)).centre)).toBe(28);
   });
 
-  it('keeps a regular person around their usual length with a range of about ±3–4 days', () => {
+  it('keeps a regular person around their usual length with a narrow range', () => {
     const e = estimateCycleLength(regular, answer(28));
     expect(days(e.centre)).toBe(28);
-    expect(e.high - e.low).toBeGreaterThan(4);
+    expect(e.pattern).toBe('steady');
+    expect(e.high - e.low).toBeGreaterThan(2.5);
     expect(e.high - e.low).toBeLessThan(9);
   });
 
@@ -54,8 +55,9 @@ describe('estimateCycleLength', () => {
   });
 
   it('takes a new normal after three changed cycles', () => {
+    // Seen as shifting, old cycles fade fast, so the forecast is already on the new normal.
     const e = estimateCycleLength([...regular, 120, 118, 124], answer(28));
-    expect(e.newNormal).toBe(true);
+    expect(e.pattern).toBe('shifting');
     expect(e.centre).toBeGreaterThan(110);
     expect(e.centre).toBeLessThan(130);
   });

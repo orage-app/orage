@@ -9,6 +9,10 @@
 //   value while there are few cycles), widened when little is known.
 // - New normal: the last 3 cycles all far from the usual, on the same side and close to each
 //   other become the forecast. With 2 such cycles it only "watches": the range widens to them.
+// - The cycles' pattern (cyclePattern.ts) moves two settings: how fast old cycles fade and the
+//   spread the range starts from.
+
+import { CyclePattern, getCyclePattern, getPatternSettings } from './cyclePattern';
 
 export interface LengthPrior {
   length: number; // days
@@ -28,6 +32,7 @@ export interface CycleLengthEstimate {
   high: number;
   newNormal: boolean; // the forecast follows the last cycles, which changed
   watching: boolean; // the last 2 cycles changed: range widened, centre kept
+  pattern: CyclePattern;
 }
 
 const HALF_LIFE = 6; // cycles
@@ -76,10 +81,10 @@ interface Fit {
 }
 
 // The robust weighted middle of logs y (oldest first), the prior as the oldest observation.
-function fit(y: number[], prior: LengthPrior | null): Fit {
+function fit(y: number[], prior: LengthPrior | null, halfLife = HALF_LIFE): Fit {
   const n = y.length;
   const values = prior ? [Math.log(prior.length), ...y] : y;
-  const real = recency(n, HALF_LIFE);
+  const real = recency(n, halfLife);
   const base = prior ? [prior.weight * Math.pow(0.5, n / ANSWER_HALF_LIFE), ...real] : real;
 
   let middle = weightedMedian(values, base);
@@ -111,7 +116,7 @@ function fit(y: number[], prior: LengthPrior | null): Fit {
   return { middle, spread: Math.max(MIN_SPREAD, Math.sqrt(variance)), realWeight, priorWeight };
 }
 
-function toEstimate(f: Fit): CycleLengthEstimate {
+function toEstimate(f: Fit, pattern: CyclePattern): CycleLengthEstimate {
   const known = Math.max(f.realWeight + f.priorWeight, 1);
   const half = t90(Math.max(MIN_DEGREES, known - 1)) * f.spread * Math.sqrt(1 + 1 / known);
   return {
@@ -120,6 +125,7 @@ function toEstimate(f: Fit): CycleLengthEstimate {
     high: Math.exp(f.middle + half),
     newNormal: false,
     watching: false,
+    pattern,
   };
 }
 
@@ -139,16 +145,20 @@ function changedRun(y: number[], f: Fit): number[] {
 }
 
 // The next cycle's length from the logged lengths (oldest first) and the onboarding answer.
-export function estimateCycleLength(lengths: number[], prior: LengthPrior): CycleLengthEstimate {
-  const y = lengths.filter((l) => l > 0).map(Math.log);
-  const usual = fit(y, prior);
+export function estimateCycleLength(lengths: number[], answer: LengthPrior): CycleLengthEstimate {
+  const valid = lengths.filter((l) => l > 0);
+  const y = valid.map(Math.log);
+  const pattern = getCyclePattern(valid);
+  const settings = getPatternSettings(pattern);
+  const prior = settings ? { ...answer, spread: settings.spread } : answer;
+  const usual = fit(y, prior, settings?.halfLife);
   const run = changedRun(y, usual);
 
   if (run.length >= NEW_NORMAL_RUN && run.length < y.length) {
     // The new normal stands on its own: the older cycles and the onboarding answer are the past.
-    return { ...toEstimate(fit(run, null)), newNormal: true };
+    return { ...toEstimate(fit(run, null), pattern), newNormal: true };
   }
-  const estimate = toEstimate(usual);
+  const estimate = toEstimate(usual, pattern);
   if (run.length >= WATCH_RUN && run.length < y.length) {
     const runMiddle = Math.exp(sum(run) / run.length);
     return {

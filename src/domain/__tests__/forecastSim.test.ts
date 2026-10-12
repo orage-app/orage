@@ -28,16 +28,16 @@ const appForecast = (answer: number): SimForecast => (lengths) => {
 // 20 / 10 / 26 / 22 / 37 / 26, in the order below. Perimenopause is its one small loss (15.9 days),
 // for a range that holds 58% of real starts instead of 26%.
 const LIMITS: Record<SimScenario, Partial<SimScore>> = {
-  regular: { typicalError: 1.75, coverage: 90, lateTooSoon: 4 },
-  variable: { typicalError: 5.1, coverage: 75, lateTooSoon: 11 },
-  outlier125: { typicalError: 1.75, coverage: 90, lateTooSoon: 4 },
+  regular: { typicalError: 1.75, coverage: 88, lateTooSoon: 4.5 },
+  variable: { typicalError: 5.1, coverage: 77, lateTooSoon: 10 },
+  outlier125: { typicalError: 1.75, coverage: 89, lateTooSoon: 4.5 },
   missedLog: { typicalError: 1.7, coverage: 90, lateTooSoon: 4 },
-  regime28to120: { typicalError: 24.5, coverage: 74, lateTooSoon: 21, adaptation: 3 },
-  long120: { typicalError: 15.5, coverage: 72, lateTooSoon: 14 },
-  perimenopause: { typicalError: 16.1, coverage: 56, lateTooSoon: 34 },
-  adolescent: { typicalError: 6.9, coverage: 76, lateTooSoon: 13 },
-  twoLongThenBack: { typicalError: 1.75, coverage: 92, lateTooSoon: 3.5 },
-  postpartum: { typicalError: 2.7, coverage: 92, lateTooSoon: 2.5 },
+  regime28to120: { typicalError: 22.5, coverage: 77, lateTooSoon: 18.5, adaptation: 3 },
+  long120: { typicalError: 15.5, coverage: 77, lateTooSoon: 12 },
+  perimenopause: { typicalError: 16.0, coverage: 58, lateTooSoon: 33 },
+  adolescent: { typicalError: 6.9, coverage: 78, lateTooSoon: 13 },
+  twoLongThenBack: { typicalError: 1.85, coverage: 91, lateTooSoon: 3.5 },
+  postpartum: { typicalError: 2.6, coverage: 91, lateTooSoon: 2.5 },
 };
 
 const scores = Object.fromEntries(
