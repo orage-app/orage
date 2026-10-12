@@ -10,3 +10,6 @@ export async function shareExport(data: OrageExport, fileName: string): Promise<
   link.click();
   URL.revokeObjectURL(url);
 }
+
+// Web downloads the file straight away: nothing is left behind to remove.
+export function removeExportFiles(): void {}

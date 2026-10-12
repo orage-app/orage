@@ -5,6 +5,8 @@ export type NotificationPermission = 'granted' | 'denied' | 'blocked';
 
 export const notificationsSupported = false;
 
+export async function ensureChannel(): Promise<void> {}
+
 export async function getNotificationPermission(): Promise<NotificationPermission> {
   return 'blocked';
 }
