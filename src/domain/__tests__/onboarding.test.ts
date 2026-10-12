@@ -1,6 +1,7 @@
 import {
   deriveInitialPeriodEndDate,
   getOnboardingCycle,
+  getOnboardingSettings,
   getOnboardingStartBounds,
   previousOnboardingStep,
 } from '../onboarding';
@@ -25,7 +26,7 @@ describe('deriveInitialPeriodEndDate', () => {
 
 describe('getOnboardingStartBounds', () => {
   it('allows today back to the longest cycle, nothing in the future', () => {
-    expect(getOnboardingStartBounds('2026-03-01')).toEqual({ min: '2026-01-01', max: '2026-03-01' });
+    expect(getOnboardingStartBounds('2026-03-01')).toEqual({ min: '2025-09-03', max: '2026-03-01' }); // 180 days
   });
 });
 
@@ -70,5 +71,15 @@ describe('previousOnboardingStep', () => {
   it('returns from the storm length to the start screen that gave the date', () => {
     expect(previousOnboardingStep('duration', 'start')).toBe('start');
     expect(previousOnboardingStep('duration', 'start-approx')).toBe('start-approx');
+  });
+});
+
+describe('getOnboardingSettings', () => {
+  it('saves the answers', () => {
+    expect(getOnboardingSettings(32, 6, false)).toEqual({ averageCycleLength: 32, averagePeriodLength: 6 });
+  });
+
+  it('"It varies a lot" starts from ~29 days and says so', () => {
+    expect(getOnboardingSettings(45, 6, true)).toEqual({ averageCycleLength: 29, averagePeriodLength: 6, cycleVaries: true });
   });
 });

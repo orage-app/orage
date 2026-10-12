@@ -2,15 +2,37 @@ import { CurrentCycle, CycleRecord, CycleSettings, DayLog } from './types';
 
 export type LengthKind = 'storm' | 'cycle';
 
-// Limits for the Settings steppers, in days.
+// Limits for the onboarding and Settings steppers, in days. Cycles go up to 180 (about two storms
+// a year): logged cycles are never capped, so the answer shouldn't be either (FORECAST_MODEL.md §7.4).
 export const LENGTH_BOUNDS: Record<LengthKind, { min: number; max: number }> = {
   storm: { min: 1, max: 10 },
-  cycle: { min: 18, max: 60 },
+  cycle: { min: 18, max: 180 },
 };
 
 export function clampLength(kind: LengthKind, days: number): number {
   const { min, max } = LENGTH_BOUNDS[kind];
   return Math.min(max, Math.max(min, Math.round(days)));
+}
+
+// Settings with a new length from a stepper; a cycle length set by hand replaces "It varies a lot".
+export function withLength(settings: CycleSettings, kind: LengthKind, days: number): CycleSettings {
+  if (kind === 'storm') return { ...settings, averagePeriodLength: days };
+  const { cycleVaries: _varies, ...rest } = settings;
+  return { ...rest, averageCycleLength: days };
+}
+
+// A cycle's stepper moves a day at a time up to 45 days, then 5, then 10 from 90, so a long
+// cycle is a few taps away.
+function cycleStep(days: number): number {
+  return days >= 90 ? 10 : days >= 45 ? 5 : 1;
+}
+
+// One stepper tap from days, up (1) or down (-1), landing on a whole step and within bounds.
+export function stepLength(kind: LengthKind, days: number, direction: 1 | -1): number {
+  if (kind === 'storm') return clampLength(kind, days + direction);
+  const step = cycleStep(direction === 1 ? days : days - 1);
+  const next = direction === 1 ? Math.floor((days + step) / step) * step : Math.ceil((days - step) / step) * step;
+  return clampLength(kind, next);
 }
 
 export interface DateBounds {

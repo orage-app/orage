@@ -19,12 +19,13 @@ import { addDays, formatMonthDay } from '../../domain/dateMath';
 import {
   APPROX_START_OPTIONS,
   getOnboardingCycle,
+  getOnboardingSettings,
   getOnboardingStartBounds,
   ONBOARDING_DEFAULTS,
   OnboardingStep,
   previousOnboardingStep,
 } from '../../domain/onboarding';
-import { clampLength, LengthKind, LENGTH_BOUNDS } from '../../domain/settings';
+import { LengthKind, LENGTH_BOUNDS, stepLength } from '../../domain/settings';
 import { getPaintingForDate } from '../../domain/skies';
 import { useHardwareBack } from '../../hooks/useHardwareBack';
 import { useTodayISO } from '../../hooks/useTodayISO';
@@ -60,6 +61,11 @@ export default function OnboardingScreen() {
   const [field, setField] = useState<'start' | 'end'>('start');
   const [stormLength, setStormLength] = useState<number>(ONBOARDING_DEFAULTS.stormLength);
   const [cycleLength, setCycleLength] = useState<number>(ONBOARDING_DEFAULTS.cycleLength);
+  const [cycleVaries, setCycleVaries] = useState(false); // "It varies a lot"
+  const pickCycleLength = (days: number) => {
+    setCycleLength(days);
+    setCycleVaries(false);
+  };
 
   const goTo = (next: Step) => {
     setStep(next);
@@ -95,7 +101,7 @@ export default function OnboardingScreen() {
   const finish = () => {
     haptics.success();
     completeOnboarding(
-      { averageCycleLength: cycleLength, averagePeriodLength: stormLength },
+      getOnboardingSettings(cycleLength, stormLength, cycleVaries),
       getOnboardingCycle(lastStartScreen === 'start', startDate, endDate, stormLength, todayISO)
     );
   };
@@ -250,9 +256,15 @@ export default function OnboardingScreen() {
               <View style={styles.middle}>
                 <Question
                   title="How many days usually pass between storms?"
-                  hint={`Count from the start of one storm to the start of the next. Not sure? Keep ${ONBOARDING_DEFAULTS.cycleLength} days.`}
+                  hint={`Count from the start of one storm to the start of the next. Not sure? Keep ${ONBOARDING_DEFAULTS.cycleLength} days, or tell Orage it varies.`}
                 />
-                <LengthPicker kind="cycle" value={cycleLength} onChange={setCycleLength} />
+                <LengthPicker
+                  kind="cycle"
+                  value={cycleLength}
+                  onChange={pickCycleLength}
+                  varies={cycleVaries}
+                  onVaries={() => setCycleVaries(true)}
+                />
               </View>
             </>
           )}
@@ -274,30 +286,40 @@ function Question({ title, hint }: { title: string; hint: string }) {
   );
 }
 
+// A length's stepper (bigger steps on long cycles, stepLength). The cycle's also offers
+// "It varies a lot": the stepper then reads "It varies", and a tap on it picks a number again.
 function LengthPicker({
   kind,
   value,
   onChange,
+  varies = false,
+  onVaries,
 }: {
   kind: LengthKind;
   value: number;
   onChange: (days: number) => void;
+  varies?: boolean;
+  onVaries?: () => void;
 }) {
   const { min, max } = LENGTH_BOUNDS[kind];
-  const change = (delta: number) => {
-    onChange(clampLength(kind, value + delta));
-  };
   return (
     <Card style={styles.pickerCard}>
       <Stepper
-        value={`${value} days`}
-        onMinus={() => change(-1)}
-        onPlus={() => change(1)}
+        value={varies ? 'It varies' : `${value} days`}
+        onMinus={() => onChange(stepLength(kind, value, -1))}
+        onPlus={() => onChange(stepLength(kind, value, 1))}
         minusDisabled={value <= min}
         plusDisabled={value >= max}
-        minusLabel="One day less"
-        plusLabel="One day more"
+        minusLabel="Fewer days"
+        plusLabel="More days"
       />
+      {onVaries && (
+        <View style={styles.variesRow}>
+          <PressableScale onPress={onVaries} accessibilityRole="button" accessibilityState={{ selected: varies }}>
+            <Chip label="It varies a lot" selected={varies} />
+          </PressableScale>
+        </View>
+      )}
     </Card>
   );
 }
@@ -358,6 +380,8 @@ const styles = StyleSheet.create({
   noneRow: { flexDirection: 'row', minHeight: sizes.chipHeight },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   pickerCard: { paddingTop: spacing.lg },
+  // "It varies a lot", centred under the stepper.
+  variesRow: { flexDirection: 'row', justifyContent: 'center', paddingBottom: spacing.lg },
   // Question + its control, centered in the space above the footer (short steps float mid-screen).
   middle: { flexGrow: 1, justifyContent: 'center', gap: spacing.xxl },
   footer: { paddingHorizontal: sizes.screenGutter, paddingTop: spacing.sm },

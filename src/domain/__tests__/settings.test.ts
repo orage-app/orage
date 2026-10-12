@@ -1,4 +1,4 @@
-import { buildExport, clampDate, clampLength, getExportFileName, isExportFileName } from '../settings';
+import { buildExport, clampDate, clampLength, getExportFileName, isExportFileName, stepLength, withLength } from '../settings';
 
 describe('clampLength', () => {
   it('keeps values inside the storm limits', () => {
@@ -10,7 +10,8 @@ describe('clampLength', () => {
   it('keeps values inside the cycle limits', () => {
     expect(clampLength('cycle', 10)).toBe(18);
     expect(clampLength('cycle', 28)).toBe(28);
-    expect(clampLength('cycle', 90)).toBe(60);
+    expect(clampLength('cycle', 120)).toBe(120); // long cycles welcome
+    expect(clampLength('cycle', 400)).toBe(180);
   });
 });
 
@@ -53,5 +54,43 @@ describe('export file names', () => {
     expect(isExportFileName(getExportFileName('2026-10-11'))).toBe(true);
     expect(isExportFileName('orage-export-2026-10-11.json.tmp')).toBe(false);
     expect(isExportFileName('fonts-cache.json')).toBe(false);
+  });
+});
+
+describe('stepLength', () => {
+  it('moves a storm a day at a time', () => {
+    expect(stepLength('storm', 5, 1)).toBe(6);
+    expect(stepLength('storm', 1, -1)).toBe(1);
+  });
+
+  it('moves a cycle a day at a time up to 45, then by 5, then by 10 from 90', () => {
+    const up: number[] = [44];
+    while (up[up.length - 1] < 180) up.push(stepLength('cycle', up[up.length - 1], 1));
+    expect(up).toEqual([44, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180]);
+  });
+
+  it('comes back down the same steps', () => {
+    const down: number[] = [180];
+    while (down[down.length - 1] > 44) down.push(stepLength('cycle', down[down.length - 1], -1));
+    expect(down).toEqual([180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 85, 80, 75, 70, 65, 60, 55, 50, 45, 44]);
+  });
+
+  it('lands an odd value on a whole step', () => {
+    expect(stepLength('cycle', 47, 1)).toBe(50);
+    expect(stepLength('cycle', 47, -1)).toBe(45);
+    expect(stepLength('cycle', 93, -1)).toBe(90);
+  });
+
+  it('stays within bounds', () => {
+    expect(stepLength('cycle', 180, 1)).toBe(180);
+    expect(stepLength('cycle', 18, -1)).toBe(18);
+  });
+});
+
+describe('withLength', () => {
+  it('sets a length, and a cycle length replaces "It varies a lot"', () => {
+    const varies = { averageCycleLength: 29, averagePeriodLength: 5, cycleVaries: true };
+    expect(withLength(varies, 'cycle', 30)).toEqual({ averageCycleLength: 30, averagePeriodLength: 5 });
+    expect(withLength(varies, 'storm', 6)).toEqual({ ...varies, averagePeriodLength: 6 });
   });
 });

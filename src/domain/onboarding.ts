@@ -1,6 +1,7 @@
 import { addDays, daysBetween } from './dateMath';
 import { DateBounds, LENGTH_BOUNDS } from './settings';
-import { CurrentCycle } from './types';
+import { VARIES_PRIOR } from './cycleModel';
+import { CurrentCycle, CycleSettings } from './types';
 
 export type OnboardingStep = 'welcome' | 'start' | 'start-approx' | 'duration' | 'cycle';
 
@@ -70,4 +71,12 @@ export function getOnboardingCycle(
       : undefined
     : deriveInitialPeriodEndDate(periodStartDate, averagePeriodLength, todayISO);
   return periodEndDate ? { periodStartDate, periodEndDate } : { periodStartDate };
+}
+
+// The settings onboarding saves. "It varies a lot" starts the forecast from the population middle
+// with a wide range (cycleModel VARIES_PRIOR) instead of a number the person isn't sure of.
+export function getOnboardingSettings(cycleLength: number, stormLength: number, cycleVaries: boolean): CycleSettings {
+  return cycleVaries
+    ? { averageCycleLength: VARIES_PRIOR.length, averagePeriodLength: stormLength, cycleVaries: true }
+    : { averageCycleLength: cycleLength, averagePeriodLength: stormLength };
 }

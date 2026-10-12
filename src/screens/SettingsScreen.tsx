@@ -30,7 +30,7 @@ import {
   ReminderKind,
   shiftJournalTime,
 } from '../domain/reminders';
-import { clampLength, LengthKind, LENGTH_BOUNDS } from '../domain/settings';
+import { LengthKind, LENGTH_BOUNDS, stepLength, withLength } from '../domain/settings';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { useCycleStore } from '../store/cycleStore';
 import {
@@ -75,9 +75,9 @@ export default function SettingsScreen() {
     setEditing(editing === row ? null : row);
   };
 
-  const changeLength = (kind: LengthKind, delta: number) => {
-    const key = kind === 'storm' ? 'averagePeriodLength' : 'averageCycleLength';
-    setSettings({ ...settings, [key]: clampLength(kind, settings[key] + delta) });
+  const changeLength = (kind: LengthKind, direction: 1 | -1) => {
+    const days = kind === 'storm' ? settings.averagePeriodLength : settings.averageCycleLength;
+    setSettings(withLength(settings, kind, stepLength(kind, days, direction)));
   };
 
   const runExport = async () => {
@@ -145,20 +145,31 @@ export default function SettingsScreen() {
             <Divider />
             <Row
               label="Days between storms"
-              value={`${averages.cycleLength} days`}
+              value={settings.cycleVaries && !cycleLearned ? 'It varies' : `${averages.cycleLength} days`}
               note={cycleLearned ? learnedNote(cyclesLearnedFrom) : undefined}
               onPress={cycleLearned ? undefined : () => toggle('cycle')}
             />
             {editing === 'cycle' && !cycleLearned && (
               <Stepper
-                value={`${settings.averageCycleLength} days`}
+                value={settings.cycleVaries ? 'It varies' : `${settings.averageCycleLength} days`}
                 onMinus={() => changeLength('cycle', -1)}
                 onPlus={() => changeLength('cycle', 1)}
                 minusDisabled={settings.averageCycleLength <= LENGTH_BOUNDS.cycle.min}
                 plusDisabled={settings.averageCycleLength >= LENGTH_BOUNDS.cycle.max}
-                minusLabel="One day less"
-                plusLabel="One day more"
+                minusLabel="Fewer days"
+                plusLabel="More days"
               />
+            )}
+            {editing === 'cycle' && !cycleLearned && (
+              <View style={styles.varies}>
+                <PressableScale
+                  onPress={() => setSettings({ ...settings, cycleVaries: true })}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: !!settings.cycleVaries }}
+                >
+                  <Chip label="It varies a lot" selected={!!settings.cycleVaries} />
+                </PressableScale>
+              </View>
             )}
           </Card>
         </View>
@@ -335,5 +346,7 @@ const styles = StyleSheet.create({
   section: { gap: spacing.md },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   secondary: { color: colors.textSecondary },
+  // "It varies a lot", centred under the cycle's stepper.
+  varies: { flexDirection: 'row', justifyContent: 'center', paddingBottom: spacing.lg },
   version: { textAlign: 'center' },
 });
