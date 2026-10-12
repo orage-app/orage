@@ -47,7 +47,7 @@ describe('getCyclePattern on made-up people', () => {
   it.each([
     ['regular', 6, 'steady', 0.75],
     ['regular', 12, 'steady', 0.75],
-    ['long120', 6, 'long', 0.85], // the rest read shifting: a few long cycles swing by 30%
+    ['long120', 6, 'long', 0.85], // the rest read shifting or settling: their cycles swing widely
     ['regime28to120', 12, 'shifting', 0.6], // 4 cycles after the change
     ['postpartum', 6, 'settling', 0.5],
   ] as const)('%s after %i cycles: mostly %s', (scenario, n, pattern, atLeast) => {
