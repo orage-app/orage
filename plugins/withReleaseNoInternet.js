@@ -1,12 +1,13 @@
-// Orage never goes online: the release build drops the INTERNET permission (the release source
-// set's manifest outranks main and the libraries'). Dev builds keep it, since they load the
-// bundle from Metro.
+// Orage never goes online: the release build drops the INTERNET and ACCESS_NETWORK_STATE (from
+// expo-image) permissions (the release source set's manifest outranks main and the libraries').
+// Dev builds keep them, since they load the bundle from Metro.
 const fs = require('fs');
 const path = require('path');
 const { withDangerousMod } = require('expo/config-plugins');
 
 const RELEASE_MANIFEST = `<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
   <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove"/>
 </manifest>
 `;
 
