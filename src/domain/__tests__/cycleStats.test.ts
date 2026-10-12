@@ -1,12 +1,5 @@
 import { CycleRecord, CycleSettings } from '../types';
-import {
-  MIN_CYCLES_FOR_STATS,
-  getCycleLengths,
-  getEffectiveAverages,
-  getLengthStats,
-  getPeriodLengths,
-  getVariationWindow,
-} from '../cycleStats';
+import { getCycleLengths, getEffectiveAverages, getPeriodLengths } from '../cycleStats';
 
 describe('getCycleLengths', () => {
   it('returns the gaps between consecutive starts, ending at the current cycle', () => {
@@ -30,84 +23,58 @@ describe('getPeriodLengths', () => {
   });
 });
 
-describe('getLengthStats', () => {
-  it('returns null for an empty list', () => {
-    expect(getLengthStats([])).toBeNull();
-  });
-
-  it('returns a null stdDeviation for a single sample', () => {
-    expect(getLengthStats([28])).toEqual({ mean: 28, stdDeviation: null });
-  });
-
-  it('computes mean and sample stdDeviation for multiple samples', () => {
-    expect(getLengthStats([28, 28, 28])).toEqual({ mean: 28, stdDeviation: 0 });
-    expect(getLengthStats([26, 30, 28])).toEqual({ mean: 28, stdDeviation: 2 });
-  });
-});
-
-describe('getVariationWindow', () => {
-  it('tightens to 1 day for a consistent cycle', () => {
-    expect(getVariationWindow(0)).toBe(1);
-    expect(getVariationWindow(1.4)).toBe(1);
-  });
-
-  it('widens to 2 days for a variable or unknown cycle', () => {
-    expect(getVariationWindow(1.5)).toBe(2);
-    expect(getVariationWindow(2)).toBe(2);
-    expect(getVariationWindow(null)).toBe(2);
-  });
-});
-
 describe('getEffectiveAverages', () => {
   const fallback: CycleSettings = { averageCycleLength: 30, averagePeriodLength: 6 };
+  const starts = (...dates: string[]): CycleRecord[] => dates.map((periodStartDate) => ({ periodStartDate }));
 
-  it('falls back to the onboarding estimate below MIN_CYCLES_FOR_STATS', () => {
-    const history: CycleRecord[] = [{ periodStartDate: '2026-01-01' }, { periodStartDate: '2026-01-29' }];
-    expect(history.length).toBeLessThan(MIN_CYCLES_FOR_STATS);
-
-    expect(getEffectiveAverages(history, '2026-02-26', fallback)).toEqual({
-      cycleLength: 30,
-      periodLength: 6,
-      variationWindow: 2,
-      isFromHistory: false,
-    });
+  it('starts from the onboarding answer, with a range of a few days either side', () => {
+    const averages = getEffectiveAverages([], '2026-01-01', fallback);
+    expect(averages).toMatchObject({ cycleLength: 30, periodLength: 6, isFromHistory: false });
+    expect(averages.earliestLength).toBeLessThan(28);
+    expect(averages.latestLength).toBeGreaterThan(32);
+    expect(averages.variationWindow).toBe(averages.latestLength - averages.cycleLength);
   });
 
-  it('uses historical mean and a tightened window once enough consistent history exists', () => {
+  it('moves towards the logged cycles before there are three', () => {
+    const averages = getEffectiveAverages(starts('2026-01-01', '2026-01-29'), '2026-02-26', fallback);
+    expect(averages.cycleLength).toBe(29); // two 28s against an answer of 30
+    expect(averages.isFromHistory).toBe(false);
+  });
+
+  it('follows the logged cycles once there are three, and narrows the range', () => {
     const history: CycleRecord[] = [
       { periodStartDate: '2025-11-01', periodEndDate: '2025-11-05' },
       { periodStartDate: '2025-11-29', periodEndDate: '2025-12-03' },
       { periodStartDate: '2025-12-27', periodEndDate: '2025-12-31' },
     ];
-
-    expect(getEffectiveAverages(history, '2026-01-24', fallback)).toEqual({
-      cycleLength: 28,
-      periodLength: 5,
-      variationWindow: 1,
-      isFromHistory: true,
-    });
+    const averages = getEffectiveAverages(history, '2026-01-24', fallback);
+    expect(averages).toMatchObject({ cycleLength: 28, periodLength: 5, isFromHistory: true });
+    expect(averages.latestLength - averages.earliestLength).toBeLessThan(
+      getEffectiveAverages([], '2026-01-24', fallback).latestLength - getEffectiveAverages([], '2026-01-24', fallback).earliestLength
+    );
   });
 
-  it('falls back only for periodLength when cycle history exists without confirmed stops', () => {
-    const history: CycleRecord[] = [
-      { periodStartDate: '2025-11-01' },
-      { periodStartDate: '2025-11-29' },
-      { periodStartDate: '2025-12-27' },
-    ];
-
-    const result = getEffectiveAverages(history, '2026-01-24', fallback);
-    expect(result.isFromHistory).toBe(true);
-    expect(result.cycleLength).toBe(28);
-    expect(result.periodLength).toBe(fallback.averagePeriodLength);
+  it('keeps the onboarding storm length while no storm end is logged', () => {
+    const averages = getEffectiveAverages(starts('2025-11-01', '2025-11-29', '2025-12-27'), '2026-01-24', fallback);
+    expect(averages.cycleLength).toBe(28);
+    expect(averages.periodLength).toBe(fallback.averagePeriodLength);
   });
 
-  it('widens the variation window once cycle lengths become inconsistent', () => {
-    const history: CycleRecord[] = [
-      { periodStartDate: '2025-11-01' },
-      { periodStartDate: '2025-11-27' }, // 26
-      { periodStartDate: '2025-12-27' }, // 30
-    ];
-    // next gap (current - last history start) = 28, giving lengths [26, 30, 28]
-    expect(getEffectiveAverages(history, '2026-01-24', fallback).variationWindow).toBe(2);
+  it('gives varying cycles a wider range', () => {
+    const steady = getEffectiveAverages(starts('2025-11-01', '2025-11-29', '2025-12-27'), '2026-01-24', fallback);
+    const varying = getEffectiveAverages(starts('2025-11-01', '2025-11-23', '2025-12-27'), '2026-01-24', fallback); // 22, 34, 28
+    expect(varying.latestLength - varying.earliestLength).toBeGreaterThan(steady.latestLength - steady.earliestLength);
+  });
+
+  it('starts wide from ~29 days for "It varies a lot"', () => {
+    const answer = getEffectiveAverages([], '2026-01-01', fallback);
+    const varies = getEffectiveAverages([], '2026-01-01', { ...fallback, cycleVaries: true });
+    expect(varies.cycleLength).toBe(29);
+    expect(varies.latestLength - varies.earliestLength).toBeGreaterThan(answer.latestLength - answer.earliestLength);
+  });
+
+  it('never caps a long cycle', () => {
+    const averages = getEffectiveAverages(starts('2025-01-01', '2025-05-01', '2025-08-29'), '2025-12-27', fallback);
+    expect(averages.cycleLength).toBeGreaterThan(115);
   });
 });

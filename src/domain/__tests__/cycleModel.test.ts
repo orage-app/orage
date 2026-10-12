@@ -1,0 +1,116 @@
+import { estimateCycleLength, estimateStormLength, LengthPrior, POPULATION_SPREAD, VARIES_PRIOR } from '../cycleModel';
+
+const answer = (length: number): LengthPrior => ({ length, weight: 2, spread: POPULATION_SPREAD });
+const days = (n: number) => Math.round(n);
+const regular = [28, 27, 29, 28, 28, 30, 27, 28, 29, 28];
+
+describe('estimateCycleLength', () => {
+  it('starts from the onboarding answer, a few days either side', () => {
+    const e = estimateCycleLength([], answer(28));
+    expect(days(e.centre)).toBe(28);
+    expect(e.low).toBeLessThan(25);
+    expect(e.high).toBeGreaterThan(31);
+  });
+
+  it('lets the logged cycles take over from the answer within a few cycles', () => {
+    expect(days(estimateCycleLength([28, 28, 28], answer(30)).centre)).toBe(28);
+  });
+
+  it('keeps a regular person around their usual length with a range of about ±3–4 days', () => {
+    const e = estimateCycleLength(regular, answer(28));
+    expect(days(e.centre)).toBe(28);
+    expect(e.high - e.low).toBeGreaterThan(4);
+    expect(e.high - e.low).toBeLessThan(9);
+  });
+
+  it('never narrows below about a day either side', () => {
+    const e = estimateCycleLength(Array(12).fill(28), answer(28));
+    expect(e.high - e.centre).toBeGreaterThanOrEqual(1);
+    expect(e.centre - e.low).toBeGreaterThanOrEqual(1);
+  });
+
+  it('is not moved by one very long cycle', () => {
+    const e = estimateCycleLength([...regular, 125, 28, 27], answer(28));
+    expect(days(e.centre)).toBe(28);
+    expect(e.newNormal).toBe(false);
+  });
+
+  it('is not moved by a missed log (one gap of two cycles)', () => {
+    expect(days(estimateCycleLength([...regular, 56, 28], answer(28)).centre)).toBe(28);
+  });
+
+  it('watches after two changed cycles: same centre, range widened to them', () => {
+    const e = estimateCycleLength([...regular, 120, 118], answer(28));
+    expect(days(e.centre)).toBe(28);
+    expect(e.watching).toBe(true);
+    expect(e.high).toBeGreaterThanOrEqual(118);
+  });
+
+  it('takes a new normal after three changed cycles', () => {
+    const e = estimateCycleLength([...regular, 120, 118, 124], answer(28));
+    expect(e.newNormal).toBe(true);
+    expect(e.centre).toBeGreaterThan(110);
+    expect(e.centre).toBeLessThan(130);
+  });
+
+  it('calms down when two long cycles are followed by usual ones', () => {
+    const e = estimateCycleLength([...regular, 60, 61, 28, 29], answer(28));
+    expect(days(e.centre)).toBe(28);
+    expect(e.newNormal).toBe(false);
+    expect(e.watching).toBe(false);
+  });
+
+  it('learns a long cycle from the start, with no cap and a range in weeks', () => {
+    const e = estimateCycleLength([118, 125, 110, 130, 121], answer(120));
+    expect(e.centre).toBeGreaterThan(115);
+    expect(e.centre).toBeLessThan(125);
+    expect(e.high - e.low).toBeGreaterThan(14);
+  });
+
+  it('follows the return to usual after a birth', () => {
+    expect(days(estimateCycleLength([52, 40, 34, 28, 29, 28, 27], answer(28)).centre)).toBe(28);
+  });
+
+  it('gives a varying person a wider range than a regular one', () => {
+    const varying = estimateCycleLength([26, 38, 30, 24, 35, 29, 41, 27], answer(32));
+    const steady = estimateCycleLength(regular, answer(28));
+    expect(varying.high - varying.low).toBeGreaterThan(2 * (steady.high - steady.low));
+  });
+
+  it('measures change in proportions: 10% off weighs the same at 28 and at 120 days', () => {
+    const short = estimateCycleLength([28, 28, 28, 28, 28, 30.8], answer(28));
+    const long = estimateCycleLength([120, 120, 120, 120, 120, 132], answer(120));
+    expect(short.centre / 28).toBeCloseTo(long.centre / 120, 3);
+  });
+
+  it('"It varies a lot" starts from ~29 days with a wide range', () => {
+    const e = estimateCycleLength([], VARIES_PRIOR);
+    expect(days(e.centre)).toBe(29);
+    expect(e.high - e.low).toBeGreaterThan(15);
+  });
+});
+
+describe('estimateStormLength', () => {
+  it('is the onboarding answer before any storm end is logged', () => {
+    expect(estimateStormLength([], 6)).toBe(6);
+  });
+
+  it('follows the logged storms', () => {
+    expect(estimateStormLength([4, 4, 5, 4], 6)).toBe(4);
+  });
+
+  it('only reads the last six storms', () => {
+    expect(estimateStormLength([7, 7, 7, 7, 7, 7, 4, 4, 4, 4, 4, 4], 7)).toBe(4);
+  });
+
+  it('is not moved by one unusual storm', () => {
+    expect(estimateStormLength([5, 5, 5, 10, 5], 5)).toBe(5);
+  });
+});
+
+describe('estimateStormLength — the answer fades', () => {
+  it('keeps the answer against a single logged storm, follows two', () => {
+    expect(estimateStormLength([4], 5)).toBe(5);
+    expect(estimateStormLength([4, 4], 5)).toBe(4);
+  });
+});

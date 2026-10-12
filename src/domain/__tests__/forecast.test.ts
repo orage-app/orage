@@ -105,15 +105,16 @@ describe('getDayStatus — before the first recorded cycle', () => {
 
   it('estimates earlier cycles backwards from the first recorded start', () => {
     const lastDay = dayOn(currentCycle, '2025-12-31', '2026-02-02', history)!;
-    expect(lastDay).toMatchObject({ isEstimated: true, cycleStartDate: '2025-12-04', cycleDay: 28 });
+    // One 31-day cycle against an answer of 28: the forecast reads 29 days.
+    expect(lastDay).toMatchObject({ isEstimated: true, cycleStartDate: '2025-12-03', cycleDay: 29 });
     expect(getStatusPhase(lastDay.status)).toBe('luteal');
   });
 
   it('repeats every average cycle length, with an average-length storm', () => {
-    const start = dayOn(currentCycle, '2025-11-06', '2026-02-02', history)!;
-    expect(start).toMatchObject({ isEstimated: true, cycleStartDate: '2025-11-06', cycleDay: 1 });
-    expect(dayOn(currentCycle, '2025-11-10', '2026-02-02', history)?.status.kind).toBe('period');
-    expect(dayOn(currentCycle, '2025-11-11', '2026-02-02', history)?.status.kind).toBe('cycle');
+    const start = dayOn(currentCycle, '2025-11-04', '2026-02-02', history)!;
+    expect(start).toMatchObject({ isEstimated: true, cycleStartDate: '2025-11-04', cycleDay: 1 });
+    expect(dayOn(currentCycle, '2025-11-08', '2026-02-02', history)?.status.kind).toBe('period');
+    expect(dayOn(currentCycle, '2025-11-09', '2026-02-02', history)?.status.kind).toBe('cycle');
   });
 
   it('estimates back from the current cycle when there is no history', () => {

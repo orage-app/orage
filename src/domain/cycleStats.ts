@@ -1,5 +1,13 @@
 import { CycleRecord, CycleSettings } from './types';
 import { daysBetween } from './dateMath';
+import {
+  ANSWER_WEIGHT,
+  estimateCycleLength,
+  estimateStormLength,
+  LengthPrior,
+  POPULATION_SPREAD,
+  VARIES_PRIOR,
+} from './cycleModel';
 
 export const MIN_CYCLES_FOR_STATS = 3;
 
@@ -22,57 +30,40 @@ export function getPeriodLengths(history: CycleRecord[]): number[] {
     .filter((length) => length > 0);
 }
 
-export interface LengthStats {
-  mean: number;
-  stdDeviation: number | null;
-}
-
-export function getLengthStats(lengths: number[]): LengthStats | null {
-  if (lengths.length === 0) return null;
-  const mean = lengths.reduce((sum, n) => sum + n, 0) / lengths.length;
-  if (lengths.length < 2) return { mean, stdDeviation: null };
-
-  const sumOfSquares = lengths.reduce((sum, n) => sum + (n - mean) ** 2, 0);
-  const stdDeviation = Math.sqrt(sumOfSquares / (lengths.length - 1));
-  return { mean, stdDeviation };
-}
-
-// Tighter window for a more consistent cycle, wider for a more variable one.
-export function getVariationWindow(stdDeviation: number | null): number {
-  if (stdDeviation !== null && stdDeviation < 1.5) return 1;
-  return 2;
-}
-
 export interface EffectiveAverages {
-  cycleLength: number;
+  cycleLength: number; // expected length, days
   periodLength: number;
-  variationWindow: number;
-  isFromHistory: boolean;
+  variationWindow: number; // days after the expected start that are still on time ("late" after them)
+  earliestLength: number; // the range of lengths the forecast expects (~80% of real ones), days
+  latestLength: number; // = cycleLength + variationWindow
+  isFromHistory: boolean; // enough logged cycles that the onboarding answer no longer leads
 }
 
+// The onboarding answer as the model's starting point (cycleModel.ts).
+function getPrior(settings: CycleSettings): LengthPrior {
+  if (settings.cycleVaries) return VARIES_PRIOR;
+  return { length: settings.averageCycleLength, weight: ANSWER_WEIGHT, spread: POPULATION_SPREAD };
+}
+
+// The forecast's lengths, from the logged cycles and storms blended with the onboarding answer.
 export function getEffectiveAverages(
   history: CycleRecord[],
   currentPeriodStartDate: string,
-  fallback: CycleSettings
+  settings: CycleSettings
 ): EffectiveAverages {
   const cycleLengths = getCycleLengths(history, currentPeriodStartDate);
-
-  if (cycleLengths.length < MIN_CYCLES_FOR_STATS) {
-    return {
-      cycleLength: fallback.averageCycleLength,
-      periodLength: fallback.averagePeriodLength,
-      variationWindow: 2,
-      isFromHistory: false,
-    };
-  }
-
-  const cycleStats = getLengthStats(cycleLengths) as LengthStats;
-  const periodStats = getLengthStats(getPeriodLengths(history));
+  const estimate = estimateCycleLength(cycleLengths, getPrior(settings));
+  const cycleLength = Math.max(1, Math.round(estimate.centre));
+  // Whole days, never collapsing onto the expected day.
+  const earliestLength = Math.max(1, Math.min(cycleLength - 1, Math.floor(estimate.low + 1e-9)));
+  const latestLength = Math.max(cycleLength + 1, Math.ceil(estimate.high - 1e-9));
 
   return {
-    cycleLength: Math.round(cycleStats.mean),
-    periodLength: periodStats ? Math.round(periodStats.mean) : fallback.averagePeriodLength,
-    variationWindow: getVariationWindow(cycleStats.stdDeviation),
-    isFromHistory: true,
+    cycleLength,
+    periodLength: estimateStormLength(getPeriodLengths(history), settings.averagePeriodLength),
+    variationWindow: latestLength - cycleLength,
+    earliestLength,
+    latestLength,
+    isFromHistory: cycleLengths.length >= MIN_CYCLES_FOR_STATS,
   };
 }

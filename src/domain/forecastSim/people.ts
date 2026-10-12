@@ -9,6 +9,21 @@ export interface SimPerson {
   change?: number; // index of the first cycle of a new normal, for the adaptation score
 }
 
+// What each scenario's people would answer at onboarding ("How many days usually pass between
+// storms?"), before any cycle is logged.
+export const SIM_ANSWERS: Record<SimScenario, number> = {
+  regular: 28,
+  variable: 32,
+  outlier125: 28,
+  missedLog: 28,
+  regime28to120: 28,
+  long120: 120,
+  perimenopause: 26,
+  adolescent: 33,
+  twoLongThenBack: 28,
+  postpartum: 28, // what it was before
+};
+
 export const SIM_CYCLE_COUNT = 20;
 
 // mulberry32: a small, fast seeded generator.

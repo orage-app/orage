@@ -4,6 +4,7 @@ export type Phase = 'menstrual' | 'follicular' | 'ovulation' | 'luteal';
 export interface CycleSettings {
   averageCycleLength: number; // onboarding fallback estimate, days
   averagePeriodLength: number; // onboarding fallback estimate, days
+  cycleVaries?: boolean; // onboarding's "It varies a lot": the forecast starts wide, from ~29 days
 }
 
 export interface CurrentCycle {

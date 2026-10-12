@@ -1,5 +1,7 @@
 import { CurrentCycle, CycleSettings } from '../types';
+import { getEffectiveAverages } from '../cycleStats';
 import { formatCycleDay, getCycleDayNumber, getCycleStatus } from '../cycleStatus';
+import { addDays } from '../dateMath';
 
 const fallback: CycleSettings = { averageCycleLength: 28, averagePeriodLength: 5 };
 
@@ -88,15 +90,21 @@ describe('getCycleStatus — cycle (period confirmed stopped)', () => {
 
 describe('getCycleStatus — late', () => {
   const currentCycle: CurrentCycle = { periodStartDate: '2026-01-01', periodEndDate: '2026-01-05' };
+  // Day 1 is Jan 1, so the cycle's last on-time day (latestLength) falls on Jan latestLength.
+  const { latestLength } = getEffectiveAverages([], currentCycle.periodStartDate, fallback);
+  const onTimeUntil = addDays(currentCycle.periodStartDate, latestLength - 1);
 
-  it('starts climbing the day after the predicted window plus its variation buffer', () => {
-    const status = statusOn(currentCycle, '2026-01-31');
-    expect(status).toEqual({ kind: 'late', daysLate: 1, referenceDay: 29 });
+  it('waits until the end of the forecast range', () => {
+    expect(latestLength).toBeGreaterThan(30); // a range, not the old ±2 days
+    expect(statusOn(currentCycle, onTimeUntil).kind).toBe('cycle');
+  });
+
+  it('starts climbing the day after the range', () => {
+    expect(statusOn(currentCycle, addDays(onTimeUntil, 1))).toEqual({ kind: 'late', daysLate: 1, referenceDay: 29 });
   });
 
   it('clamps the reference day at 33 no matter how late it gets', () => {
-    const status = statusOn(currentCycle, '2026-02-09');
-    expect(status).toEqual({ kind: 'late', daysLate: 10, referenceDay: 33 });
+    expect(statusOn(currentCycle, addDays(onTimeUntil, 10))).toEqual({ kind: 'late', daysLate: 10, referenceDay: 33 });
   });
 });
 

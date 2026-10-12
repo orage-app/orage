@@ -1,6 +1,6 @@
 import { getEffectiveAverages } from '../cycleStats';
 import { addDays } from '../dateMath';
-import { generatePeople, SIM_SCENARIOS, SimScenario } from '../forecastSim/people';
+import { generatePeople, SIM_ANSWERS, SIM_SCENARIOS, SimScenario } from '../forecastSim/people';
 import { scoreForecast, SimForecast, SimScore } from '../forecastSim/score';
 import { CycleRecord } from '../types';
 
@@ -10,34 +10,38 @@ import { CycleRecord } from '../types';
 // SIM_REPORT=1 npx jest forecastSim prints the table.
 
 const PEOPLE = 200;
-const SETTINGS = { averageCycleLength: 28, averagePeriodLength: 5 };
 
 // The app's forecast as the simulation sees it: lengths in, expected length and on-time range out.
-const appForecast: SimForecast = (lengths) => {
+const appForecast = (answer: number): SimForecast => (lengths) => {
+  const settings = { averageCycleLength: answer, averagePeriodLength: 5 };
   const starts = ['2026-01-01'];
   for (const length of lengths) starts.push(addDays(starts[starts.length - 1], length));
   const history: CycleRecord[] = starts.slice(0, -1).map((periodStartDate) => ({ periodStartDate }));
-  const { cycleLength, variationWindow } = getEffectiveAverages(history, starts[starts.length - 1], SETTINGS);
-  return { centre: cycleLength, low: cycleLength - variationWindow, high: cycleLength + variationWindow };
+  const { cycleLength, earliestLength, latestLength } = getEffectiveAverages(history, starts[starts.length - 1], settings);
+  return { centre: cycleLength, low: earliestLength, high: latestLength };
 };
 
-// Today's model (plain mean, ±1–2 days), as measured in the research. Lower is better for
-// errors, lateTooSoon and adaptation; coverage should rise towards 80%.
+// The model's scores (FORECAST_MODEL.md §3), with a little room. Lower is better for errors,
+// lateTooSoon and adaptation; coverage aims at ~80% (more is a range wider than needed).
+// The plain mean of every cycle with ±1–2 days it replaced (2026-10-12), for comparison:
+// error 1.7 / 5.0 / 5.4 / 2.3 / 41.7 / 15.3 / 15.3 / 7.8 / 3.6 / 5.3, coverage 70 / 31 / 28 / 60 /
+// 20 / 10 / 26 / 22 / 37 / 26, in the order below. Perimenopause is its one small loss (15.9 days),
+// for a range that holds 58% of real starts instead of 26%.
 const LIMITS: Record<SimScenario, Partial<SimScore>> = {
-  regular: { typicalError: 1.8, coverage: 69, lateTooSoon: 14.2 },
-  variable: { typicalError: 5.1, coverage: 30, lateTooSoon: 33.4 },
-  outlier125: { typicalError: 5.5, coverage: 27, lateTooSoon: 6.5 },
-  missedLog: { typicalError: 2.4, coverage: 58, lateTooSoon: 6.8 },
-  regime28to120: { typicalError: 41.8, coverage: 19, adaptation: 99, lateTooSoon: 76.1 },
-  long120: { typicalError: 15.4, coverage: 9, lateTooSoon: 41.9 },
-  perimenopause: { typicalError: 15.4, coverage: 25, lateTooSoon: 45.4 },
-  adolescent: { typicalError: 7.9, coverage: 21, lateTooSoon: 22.1 },
-  twoLongThenBack: { typicalError: 3.7, coverage: 36, lateTooSoon: 6.3 },
-  postpartum: { typicalError: 5.4, coverage: 25, lateTooSoon: 0.9 },
+  regular: { typicalError: 1.75, coverage: 90, lateTooSoon: 4 },
+  variable: { typicalError: 5.1, coverage: 75, lateTooSoon: 11 },
+  outlier125: { typicalError: 1.75, coverage: 90, lateTooSoon: 4 },
+  missedLog: { typicalError: 1.7, coverage: 90, lateTooSoon: 4 },
+  regime28to120: { typicalError: 24.5, coverage: 74, lateTooSoon: 21, adaptation: 3 },
+  long120: { typicalError: 15.5, coverage: 72, lateTooSoon: 14 },
+  perimenopause: { typicalError: 16.1, coverage: 56, lateTooSoon: 34 },
+  adolescent: { typicalError: 6.9, coverage: 76, lateTooSoon: 13 },
+  twoLongThenBack: { typicalError: 1.75, coverage: 92, lateTooSoon: 3.5 },
+  postpartum: { typicalError: 2.7, coverage: 92, lateTooSoon: 2.5 },
 };
 
 const scores = Object.fromEntries(
-  SIM_SCENARIOS.map((scenario) => [scenario, scoreForecast(appForecast, generatePeople(scenario, PEOPLE))])
+  SIM_SCENARIOS.map((scenario) => [scenario, scoreForecast(appForecast(SIM_ANSWERS[scenario]), generatePeople(scenario, PEOPLE))])
 ) as Record<SimScenario, SimScore>;
 
 if (process.env.SIM_REPORT) {
