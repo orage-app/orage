@@ -10,7 +10,7 @@ import {
   RemindersOffered,
   ReminderTime,
 } from '../domain/reminders';
-import { FORECAST_VIEWS, ForecastView } from '../domain/settings';
+import { ExportPrefs, FORECAST_VIEWS, ForecastView } from '../domain/settings';
 import { checkOneOf, checkReminderPrefs, checkRemindersOffered } from '../domain/dataValidation';
 import { getCheckedJSON, removeKey, setJSON } from './storage';
 
@@ -32,6 +32,7 @@ interface PrefsStore {
   journalOfferDue: boolean; // a written page was just saved: offer the nudge once the journal closes (not saved)
   setJournalOfferDue: (due: boolean) => void;
   clearPrefs: () => void;
+  restore: (prefs: ExportPrefs | undefined) => void; // replaces everything (a backup); none: the defaults
 }
 
 // Saved prefs over the defaults (checked: a field the app doesn't know falls back to its
@@ -90,6 +91,15 @@ export const usePrefsStore = create<PrefsStore>((set, get) => {
     },
 
     setJournalOfferDue: (journalOfferDue) => set({ journalOfferDue }),
+
+    restore: (prefs) => {
+      get().clearPrefs();
+      if (!prefs) return;
+      setJSON(FORECAST_VIEW_KEY, prefs.forecastView);
+      setJSON(REMINDERS_KEY, prefs.reminders);
+      setJSON(REMINDERS_OFFERED_KEY, prefs.remindersOffered);
+      set(prefs);
+    },
 
     clearPrefs: () => {
       removeKey(FORECAST_VIEW_KEY);

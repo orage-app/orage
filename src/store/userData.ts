@@ -1,3 +1,4 @@
+import type { Backup } from '../domain/backup';
 import { buildExport, getExportFileName } from '../domain/settings';
 import { toLocalISODate } from '../domain/dateMath';
 import { useCycleStore } from './cycleStore';
@@ -13,6 +14,16 @@ export function clearAllData(): void {
   usePrefsStore.getState().clearPrefs();
   removeAllKeys(); // also any set-aside unreadable copies
   removeExportFiles();
+}
+
+// Replaces everything Orage keeps with a checked backup (readBackup). Reminders rebook themselves
+// (useReminderScheduling follows the stores).
+export function restoreAllData(backup: Backup): void {
+  removeAllKeys(); // also set-aside copies of the data being replaced
+  useLogStore.getState().restore(backup.logsByDate, backup.lightRainDays);
+  usePrefsStore.getState().restore(backup.prefs);
+  const { settings, currentCycle, history } = backup;
+  useCycleStore.getState().restore(settings, { currentCycle, history });
 }
 
 export function exportAllData(): Promise<void> {

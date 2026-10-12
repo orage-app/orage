@@ -21,6 +21,7 @@ interface LogStore {
   clearLog: (date: string) => void;
   addLogs: (logs: DayLog[]) => void;
   clearAllLogs: () => void;
+  restore: (logsByDate: DayLogsByDate, lightRainDays: string[]) => void; // replaces everything (a backup)
   lightRainDays: string[];
   setLightRain: (date: string, on: boolean) => void;
 }
@@ -49,6 +50,11 @@ export const useLogStore = create<LogStore>((set, get) => ({
     setJSON(DAY_LOGS_KEY, {});
     setJSON(LIGHT_RAIN_KEY, []);
     set({ logsByDate: {}, lightRainDays: [] });
+  },
+  restore: (logsByDate, lightRainDays) => {
+    setJSON(DAY_LOGS_KEY, logsByDate);
+    setJSON(LIGHT_RAIN_KEY, lightRainDays);
+    set({ logsByDate, lightRainDays });
   },
   lightRainDays: getCheckedJSON(LIGHT_RAIN_KEY, checkLightRainDays) ?? [],
   setLightRain: (date, on) => {

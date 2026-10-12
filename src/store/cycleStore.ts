@@ -20,6 +20,7 @@ interface CycleStore {
   editStorm: (index: number, storm: CycleRecord, todayISO: string) => boolean;
   deleteStorm: (index: number) => boolean;
   clearAll: () => void;
+  restore: (settings: CycleSettings, log: CycleLog) => void; // replaces everything (a backup)
 }
 
 // Reads the saved cycles through their check: anything unusable is set aside, and logs saved
@@ -71,6 +72,13 @@ export const useCycleStore = create<CycleStore>((set, get) => {
     addStorm: (storm, todayISO) => applyStormChange((log) => addStorm(log, storm, todayISO)),
     editStorm: (index, storm, todayISO) => applyStormChange((log) => editStorm(log, index, storm, todayISO)),
     deleteStorm: (index) => applyStormChange((log) => deleteStorm(log, index)),
+
+    restore: (settings, { currentCycle, history }) => {
+      setJSON(SETTINGS_KEY, settings);
+      setJSON(HISTORY_KEY, history);
+      setJSON(CURRENT_CYCLE_KEY, currentCycle);
+      set({ settings, currentCycle, history });
+    },
 
     clearAll: () => {
       removeKey(SETTINGS_KEY);
