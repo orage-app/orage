@@ -5,20 +5,36 @@ import { getIllustrationIndex } from './gradient';
 
 export type PhaseStage = 'early' | 'mid' | 'late';
 
-interface PhaseShare {
+interface SeasonArt {
   phase: Phase;
-  share: number; // fraction of the remaining (non-menstrual) days budget; must sum to 1
   artDayCount: number; // how many reference days this phase has in the curated illustration set
   artStartDay: number; // first reference day for this phase
 }
 
-// Shares match the curated art's actual split (5/8/3/12 out of 28) minus the menstrual share,
-// since menstrual length now comes from the real confirmed period, not a fixed proportion.
-const PHASE_SHARES: PhaseShare[] = [
-  { phase: 'follicular', share: 8 / 23, artDayCount: 8, artStartDay: 6 },
-  { phase: 'ovulation', share: 3 / 23, artDayCount: 3, artStartDay: 14 },
-  { phase: 'luteal', share: 12 / 23, artDayCount: 12, artStartDay: 17 },
+const SEASON_ART: SeasonArt[] = [
+  { phase: 'follicular', artDayCount: 8, artStartDay: 6 },
+  { phase: 'ovulation', artDayCount: 3, artStartDay: 14 },
+  { phase: 'luteal', artDayCount: 12, artStartDay: 17 },
 ];
+
+// The seasons after the storm follow the science (FORECAST_MODEL.md §7.8; Bull 2019, Fehring 2006):
+// the second half (autumn) stays ~12 days and summer ~3 in every cycle; the difference between
+// cycles is almost all in the first half, so spring takes the rest. A 28-day cycle with a 5-day
+// storm keeps 8 / 3 / 12. Below MIN_SPRING days of spring (very short cycles) all three shrink
+// together, in proportion.
+export const AUTUMN_DAYS = 12;
+export const SUMMER_DAYS = 3;
+const MIN_SPRING = 2;
+
+// Spring, summer and autumn lengths for the days after the storm (at least one day each).
+export function getSeasonLengths(daysAfterStorm: number): [number, number, number] {
+  const days = Math.max(daysAfterStorm, SEASON_ART.length);
+  if (days >= MIN_SPRING + SUMMER_DAYS + AUTUMN_DAYS) return [days - SUMMER_DAYS - AUTUMN_DAYS, SUMMER_DAYS, AUTUMN_DAYS];
+  const total = MIN_SPRING + SUMMER_DAYS + AUTUMN_DAYS;
+  const spring = Math.max(1, Math.round((days * MIN_SPRING) / total));
+  const summer = Math.max(1, Math.round((days * (MIN_SPRING + SUMMER_DAYS)) / total) - spring);
+  return [spring, summer, Math.max(1, days - spring - summer)];
+}
 
 const MENSTRUAL_ART_DAY_COUNT = 5;
 const LATE_ART_START_DAY = 29;
@@ -88,17 +104,14 @@ export function getStatusForCycleDay(averages: CycleAverages, currentCycle: Curr
     return { kind: 'late', daysLate, referenceDay };
   }
 
-  const remainingBudget = Math.max(averages.cycleLength - actualPeriodLength, PHASE_SHARES.length);
+  const seasonLengths = getSeasonLengths(averages.cycleLength - actualPeriodLength);
   const recoveryDayNumber = Math.max(cycleDayNumber - actualPeriodLength, 1); // 1-indexed, day after period end = 1
 
   let cursor = 0;
-  let cumulativeShare = 0;
-  for (let i = 0; i < PHASE_SHARES.length; i++) {
-    const { phase, share, artDayCount, artStartDay } = PHASE_SHARES[i];
-    const isLast = i === PHASE_SHARES.length - 1;
-    cumulativeShare += share;
-    const nextCursor = isLast ? remainingBudget : Math.round(cumulativeShare * remainingBudget);
-    const phaseLengthInDays = Math.max(1, nextCursor - cursor);
+  for (let i = 0; i < SEASON_ART.length; i++) {
+    const { phase, artDayCount, artStartDay } = SEASON_ART[i];
+    const isLast = i === SEASON_ART.length - 1;
+    const phaseLengthInDays = seasonLengths[i];
 
     if (recoveryDayNumber <= cursor + phaseLengthInDays || isLast) {
       const dayWithinPhase = recoveryDayNumber - cursor;
@@ -106,8 +119,9 @@ export function getStatusForCycleDay(averages: CycleAverages, currentCycle: Curr
       // The next storm is expected on day cycleLength + 1 (day 1 of the next cycle).
       const daysUntilExpectedPeriod = Math.max(averages.cycleLength + 1 - cycleDayNumber, 0);
 
+      // The phase's paintings spread over its days, however many there are.
       const progressWithinPhase = phaseLengthInDays <= 1 ? 0 : (dayWithinPhase - 1) / (phaseLengthInDays - 1);
-      const referenceDay = artStartDay + getIllustrationIndex(progressWithinPhase, artDayCount);
+      const referenceDay = artStartDay + getIllustrationIndex(Math.min(progressWithinPhase, 1), artDayCount);
 
       return {
         kind: 'cycle',

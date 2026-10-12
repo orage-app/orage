@@ -219,8 +219,8 @@ describe('getPassedCycles', () => {
   });
 
   it('puts the sunny peak on the middle day of the ovulation window', () => {
-    // Jan 1 cycle: ovulation window Jan 13–15.
-    expect(getPassedCycles(fallback, currentCycle, history)[1].sunnyPeak).toBe('2026-01-14');
+    // Jan 1 cycle (4-day storm, 28 days): spring Jan 5–13, summer Jan 14–16.
+    expect(getPassedCycles(fallback, currentCycle, history)[1].sunnyPeak).toBe('2026-01-15');
   });
 
   it('is empty with no history', () => {

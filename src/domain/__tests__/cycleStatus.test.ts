@@ -1,6 +1,6 @@
 import { CurrentCycle, CycleSettings } from '../types';
 import { getEffectiveAverages } from '../cycleStats';
-import { formatCycleDay, getCycleDayNumber, getCycleStatus } from '../cycleStatus';
+import { formatCycleDay, getCycleDayNumber, getCycleStatus, getSeasonLengths, getStatusForCycleDay } from '../cycleStatus';
 import { addDays } from '../dateMath';
 
 const fallback: CycleSettings = { averageCycleLength: 28, averagePeriodLength: 5 };
@@ -76,15 +76,16 @@ describe('getCycleStatus — cycle (period confirmed stopped)', () => {
     });
   });
 
-  it('shrinks the remaining phases proportionally after a long period, without skipping any', () => {
-    // Period ran 9 days instead of the fallback 5 — remaining budget drops from 23 to 19 days.
+  it('takes a longer storm out of spring, keeping summer and autumn', () => {
+    // The storm ran 9 days instead of 5: 19 days after it, so spring has 4 (19 - 3 - 12).
     const longPeriod: CurrentCycle = { periodStartDate: '2026-03-01', periodEndDate: '2026-03-09' };
 
-    const stillFollicular = statusOn(longPeriod, '2026-03-16'); // recovery day 7, last follicular day
-    expect(stillFollicular).toMatchObject({ phase: 'follicular', dayWithinPhase: 7, phaseLengthInDays: 7 });
+    const stillFollicular = statusOn(longPeriod, '2026-03-13'); // day 4 after the storm, last spring day
+    expect(stillFollicular).toMatchObject({ phase: 'follicular', dayWithinPhase: 4, phaseLengthInDays: 4 });
 
-    const nowOvulation = statusOn(longPeriod, '2026-03-17'); // recovery day 8, first ovulation day
-    expect(nowOvulation).toMatchObject({ phase: 'ovulation', dayWithinPhase: 1, phaseLengthInDays: 2 });
+    const nowOvulation = statusOn(longPeriod, '2026-03-14');
+    expect(nowOvulation).toMatchObject({ phase: 'ovulation', dayWithinPhase: 1, phaseLengthInDays: 3 });
+    expect(statusOn(longPeriod, '2026-03-17')).toMatchObject({ phase: 'luteal', dayWithinPhase: 1, phaseLengthInDays: 12 });
   });
 });
 
@@ -154,5 +155,50 @@ describe('getCycleDayNumber / formatCycleDay', () => {
     expect(formatCycleDay(12, 28)).toBe('Day 12 of 28');
     expect(formatCycleDay(28, 28)).toBe('Day 28 of 28');
     expect(formatCycleDay(40, 28)).toBe('Day 40');
+  });
+});
+
+describe('getSeasonLengths — spring takes the difference', () => {
+  // [spring, summer, autumn] for a 5-day storm in cycles of each length.
+  it.each([
+    [21, [2, 3, 11]], // under 2 days of spring, all three shrink together
+    [24, [4, 3, 12]],
+    [28, [8, 3, 12]],
+    [35, [15, 3, 12]],
+    [60, [40, 3, 12]],
+    [120, [100, 3, 12]],
+  ])('a %i-day cycle', (cycleLength, lengths) => {
+    expect(getSeasonLengths(cycleLength - 5)).toEqual(lengths);
+  });
+
+  it('keeps every season at least a day, even in a very short cycle', () => {
+    for (let days = 0; days <= 20; days++) {
+      const lengths = getSeasonLengths(days);
+      expect(lengths.every((l) => l >= 1)).toBe(true);
+      expect(lengths.reduce((a, b) => a + b)).toBe(Math.max(days, 3));
+    }
+  });
+
+  it('keeps a 28-day cycle exactly as before (5 / 8 / 3 / 12)', () => {
+    const averages = { cycleLength: 28, periodLength: 5, variationWindow: 2 };
+    const cycle: CurrentCycle = { periodStartDate: '2026-03-01', periodEndDate: '2026-03-05' };
+    const phaseOn = (day: number) => {
+      const status = getStatusForCycleDay(averages, cycle, addDays('2026-03-01', day - 1));
+      return status.kind === 'cycle' ? status.phase : status.kind;
+    };
+    expect([5, 6, 13, 14, 16, 17, 28].map(phaseOn)).toEqual([
+      'period', 'follicular', 'follicular', 'ovulation', 'ovulation', 'luteal', 'luteal',
+    ]);
+  });
+
+  it('spreads spring\'s paintings over a long spring', () => {
+    const averages = { cycleLength: 120, periodLength: 5, variationWindow: 10 };
+    const cycle: CurrentCycle = { periodStartDate: '2026-01-01', periodEndDate: '2026-01-05' };
+    const refs = new Set<number>();
+    for (let day = 6; day <= 105; day++) {
+      const status = getStatusForCycleDay(averages, cycle, addDays('2026-01-01', day - 1));
+      if (status.kind === 'cycle' && status.phase === 'follicular') refs.add(status.referenceDay);
+    }
+    expect([...refs].sort((a, b) => a - b)).toEqual([6, 7, 8, 9, 10, 11, 12, 13]);
   });
 });
