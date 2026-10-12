@@ -29,6 +29,7 @@ interface StormFormProps {
   onClose: () => void;
   onCancel?: () => void; // "Cancel" under Save (back where it came from); without it, "Not now" closes
   endOnly?: boolean; // Home's Update: an existing storm's start and delete are left to Your cycles
+  initialStart?: string; // a new storm: the day to start on (Your cycles' missed-log question), else today
 }
 
 type Field = 'start' | 'end';
@@ -48,7 +49,7 @@ function summaryText(summary: StormSummary): string {
 // the latest storm, a line about its cycle, then Save and "Cancel" (or "Not now"). Deleting is Your cycles' StormDetail; with
 // endOnly (Home's Update) the start is fixed too. The calendar only offers days the storm rules
 // allow (domain/stormLog), so a save is never refused.
-export default function StormForm({ index, todayISO, onClose, onCancel, endOnly = false }: StormFormProps) {
+export default function StormForm({ index, todayISO, onClose, onCancel, endOnly = false, initialStart }: StormFormProps) {
   const settings = useCycleStore((s) => s.settings);
   const currentCycle = useCycleStore((s) => s.currentCycle);
   const history = useCycleStore((s) => s.history);
@@ -66,8 +67,8 @@ export default function StormForm({ index, todayISO, onClose, onCancel, endOnly 
   const fittingEnd = (startISO: string, current: string | undefined): string | undefined =>
     log ? getFittingEnd(log, index, startISO, current, usualLength, todayISO) : current;
 
-  const [start, setStart] = useState(() => editing?.periodStartDate ?? todayISO);
-  const [end, setEnd] = useState(() => (editing ? editing.periodEndDate : fittingEnd(todayISO, undefined)));
+  const [start, setStart] = useState(() => editing?.periodStartDate ?? initialStart ?? todayISO);
+  const [end, setEnd] = useState(() => (editing ? editing.periodEndDate : fittingEnd(initialStart ?? todayISO, undefined)));
   const [field, setField] = useState<Field>(fixedStart ? 'end' : 'start');
   if (!log || !settings) return null;
 

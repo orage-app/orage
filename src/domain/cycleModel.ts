@@ -81,10 +81,10 @@ interface Fit {
 }
 
 // The robust weighted middle of logs y (oldest first), the prior as the oldest observation.
-function fit(y: number[], prior: LengthPrior | null, halfLife = HALF_LIFE): Fit {
+function fit(y: number[], prior: LengthPrior | null, halfLife = HALF_LIFE, counts?: number[]): Fit {
   const n = y.length;
   const values = prior ? [Math.log(prior.length), ...y] : y;
-  const real = recency(n, halfLife);
+  const real = recency(n, halfLife).map((w, i) => w * (counts?.[i] ?? 1));
   const base = prior ? [prior.weight * Math.pow(0.5, n / ANSWER_HALF_LIFE), ...real] : real;
 
   let middle = weightedMedian(values, base);
@@ -145,13 +145,16 @@ function changedRun(y: number[], f: Fit): number[] {
 }
 
 // The next cycle's length from the logged lengths (oldest first) and the onboarding answer.
-export function estimateCycleLength(lengths: number[], answer: LengthPrior): CycleLengthEstimate {
-  const valid = lengths.filter((l) => l > 0);
+// counts[i]: how much cycle i counts (1 by default; a possible missed log counts half until answered).
+export function estimateCycleLength(lengths: number[], answer: LengthPrior, counts?: number[]): CycleLengthEstimate {
+  const keep = lengths.map((l) => l > 0);
+  const valid = lengths.filter((_, i) => keep[i]);
+  const validCounts = counts?.filter((_, i) => keep[i]);
   const y = valid.map(Math.log);
   const pattern = getCyclePattern(valid);
   const settings = getPatternSettings(pattern);
   const prior = settings ? { ...answer, spread: settings.spread } : answer;
-  const usual = fit(y, prior, settings?.halfLife);
+  const usual = fit(y, prior, settings?.halfLife, validCounts);
   const run = changedRun(y, usual);
 
   if (run.length >= NEW_NORMAL_RUN && run.length < y.length) {

@@ -8,6 +8,7 @@ import {
   POPULATION_SPREAD,
   VARIES_PRIOR,
 } from './cycleModel';
+import { getMissedLogCandidates } from './missedLog';
 
 export const MIN_CYCLES_FOR_STATS = 3;
 
@@ -40,7 +41,7 @@ export interface EffectiveAverages {
 }
 
 // The onboarding answer as the model's starting point (cycleModel.ts).
-function getPrior(settings: CycleSettings): LengthPrior {
+export function getAnswerPrior(settings: CycleSettings): LengthPrior {
   if (settings.cycleVaries) return VARIES_PRIOR;
   return { length: settings.averageCycleLength, weight: ANSWER_WEIGHT, spread: POPULATION_SPREAD };
 }
@@ -52,7 +53,11 @@ export function getEffectiveAverages(
   settings: CycleSettings
 ): EffectiveAverages {
   const cycleLengths = getCycleLengths(history, currentPeriodStartDate);
-  const estimate = estimateCycleLength(cycleLengths, getPrior(settings));
+  const prior = getAnswerPrior(settings);
+  // A cycle that may hide a missed log counts half until the person answers (missedLog.ts).
+  const kept = history.map((c) => settings.keptLongCycles?.includes(c.periodStartDate) ?? false);
+  const unsure = new Set(cycleLengths.length === history.length ? getMissedLogCandidates(cycleLengths, prior, kept) : []);
+  const estimate = estimateCycleLength(cycleLengths, prior, cycleLengths.map((_, i) => (unsure.has(i) ? 0.5 : 1)));
   const cycleLength = Math.max(1, Math.round(estimate.centre));
   // Whole days, never collapsing onto the expected day.
   const earliestLength = Math.max(1, Math.min(cycleLength - 1, Math.floor(estimate.low + 1e-9)));

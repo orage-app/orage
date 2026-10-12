@@ -5,6 +5,7 @@ export interface CycleSettings {
   averageCycleLength: number; // onboarding fallback estimate, days
   averagePeriodLength: number; // onboarding fallback estimate, days
   cycleVaries?: boolean; // onboarding's "It varies a lot": the forecast starts wide, from ~29 days
+  keptLongCycles?: string[]; // starts of long cycles the person said had no missed storm (Your cycles)
 }
 
 export interface CurrentCycle {
