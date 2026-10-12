@@ -2,7 +2,7 @@ import { addDays, daysBetween } from './dateMath';
 import { estimateCycleLength, LengthPrior } from './cycleModel';
 import { getCyclePattern } from './cyclePattern';
 
-// A possible missed log (FORECAST_MODEL.md §3.5): a past cycle about 2× or 3× the usual, for
+// A possible missed log (docs/features/forecast.md §3.5): a past cycle about 2× or 3× the usual, for
 // someone whose other cycles are steady, may hide a storm that was never logged. Orage asks in
 // Your cycles rather than guessing; until it's answered, that cycle counts half. Varying or long
 // cycles are never asked about: a long one can't be told from a missed log there, and asking

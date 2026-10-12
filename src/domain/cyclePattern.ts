@@ -1,4 +1,4 @@
-// Cycle patterns (FORECAST_MODEL.md §6–7), read from the person's own lengths with no cause
+// Cycle patterns (docs/features/forecast.md §6–7), read from the person's own lengths with no cause
 // attached. Behaviour only, never shown: they move two of the model's settings and decide whether
 // Your cycles may ask about a missed log (steady cycles only). Ported from the research script
 // (design/research/forecast/patterns.js), which measured them on synthetic people.

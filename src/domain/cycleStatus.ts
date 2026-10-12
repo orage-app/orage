@@ -17,7 +17,7 @@ const SEASON_ART: SeasonArt[] = [
   { phase: 'luteal', artDayCount: 12, artStartDay: 17 },
 ];
 
-// The seasons after the storm follow the science (FORECAST_MODEL.md §7.8; Bull 2019, Fehring 2006):
+// The seasons after the storm follow the science (docs/features/forecast.md §7.8; Bull 2019, Fehring 2006):
 // the second half (autumn) stays ~12 days and summer ~3 in every cycle; the difference between
 // cycles is almost all in the first half, so spring takes the rest. A 28-day cycle with a 5-day
 // storm keeps 8 / 3 / 12. Below MIN_SPRING days of spring (very short cycles) all three shrink

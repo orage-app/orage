@@ -3,7 +3,7 @@ import { CurrentCycle, CycleRecord, CycleSettings, DayLog } from './types';
 export type LengthKind = 'storm' | 'cycle';
 
 // Limits for the onboarding and Settings steppers, in days. Cycles go up to 180 (about two storms
-// a year): logged cycles are never capped, so the answer shouldn't be either (FORECAST_MODEL.md §7.4).
+// a year): logged cycles are never capped, so the answer shouldn't be either (docs/features/forecast.md §7.4).
 export const LENGTH_BOUNDS: Record<LengthKind, { min: number; max: number }> = {
   storm: { min: 1, max: 10 },
   cycle: { min: 18, max: 180 },

@@ -1,4 +1,4 @@
-// The forecast model (FORECAST_MODEL.md §3, §7): the next cycle's length and its range, learned
+// The forecast model (docs/features/forecast.md §3, §7): the next cycle's length and its range, learned
 // from the logged lengths alone. Pure numbers, no fixed bounds.
 //
 // - A weighted middle in proportions (logs of the lengths), so 10% off weighs the same at 28 days
@@ -191,7 +191,7 @@ export interface LateEstimate {
   high: number; // the range's end; its start is minLength (any day now)
 }
 
-// A storm past its range moves forward with the days (FORECAST_MODEL.md §3.3): from the person's
+// A storm past its range moves forward with the days (docs/features/forecast.md §3.3): from the person's
 // own cycles that ran at least minLength (recent ones counting more), plus a gentle push past
 // today worth one cycle, so a single old long one doesn't take over. With none, only the push.
 // Integer days in and out: usual and latest are the forecast's (getEffectiveAverages).

@@ -2,7 +2,7 @@ import { daysBetween, formatRelativeDay } from './dateMath';
 import type { NextStorm } from './forecast';
 import { STORM_INCOMING_DAYS } from './weather';
 
-// How Home words the next storm (FORECAST_MODEL.md §9): the day first, then how firm it is in a
+// How Home words the next storm (docs/features/forecast.md §9): the day first, then how firm it is in a
 // quieter line, in words rather than a far-off span. Late, it never counts the days.
 
 export interface StormBanner {

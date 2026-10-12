@@ -4,7 +4,7 @@ import { generatePeople, SIM_ANSWERS, SIM_SCENARIOS, SimScenario } from '../fore
 import { scoreForecast, SimForecast, SimScore } from '../forecastSim/score';
 import { CycleRecord } from '../types';
 
-// The forecast on made-up people (design/research/forecast, FORECAST_MODEL.md §3): typical error,
+// The forecast on made-up people (design/research/forecast, docs/features/forecast.md §3): typical error,
 // how often the real storm falls in the range, how often "late" shows for a storm on its way.
 // Each scenario has limits the app's forecast must stay within, so it never silently gets worse.
 // SIM_REPORT=1 npx jest forecastSim prints the table.
@@ -21,7 +21,7 @@ const appForecast = (answer: number): SimForecast => (lengths) => {
   return { centre: cycleLength, low: earliestLength, high: latestLength };
 };
 
-// The model's scores (FORECAST_MODEL.md §3), with a little room. Lower is better for errors,
+// The model's scores (docs/features/forecast.md §3), with a little room. Lower is better for errors,
 // lateTooSoon and adaptation; coverage aims at ~80% (more is a range wider than needed).
 // The plain mean of every cycle with ±1–2 days it replaced (2026-10-12), for comparison:
 // error 1.7 / 5.0 / 5.4 / 2.3 / 41.7 / 15.3 / 15.3 / 7.8 / 3.6 / 5.3, coverage 70 / 31 / 28 / 60 /
