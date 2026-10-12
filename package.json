@@ -39,6 +39,7 @@
     "@types/react": "~19.2.2",
     "jest": "~29.7.0",
     "jest-expo": "~57.0.0",
+    "patch-package": "^8.0.1",
     "sharp": "^0.35.4",
     "typescript": "~6.0.3"
   },
@@ -50,11 +51,22 @@
     "web": "expo start --web",
     "test": "jest",
     "icons": "node scripts/build-icons.mjs",
-    "app-icon": "node scripts/build-app-icon.mjs"
+    "app-icon": "node scripts/build-app-icon.mjs",
+    "postinstall": "patch-package",
+    "check:google-free": "node scripts/check-google-free.js"
   },
   "private": true,
   "jest": {
     "preset": "jest-expo",
     "resolver": "react-native-worklets/jest/resolver"
+  },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          ".*"
+        ]
+      }
+    }
   }
 }
