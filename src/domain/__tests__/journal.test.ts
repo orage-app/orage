@@ -273,7 +273,7 @@ describe('getPagePrompts', () => {
 describe('JOURNAL_CONFIRM_COPY', () => {
   it('leaving keeps the writer on the page with "Keep writing", not a backwards "Not yet"', () => {
     expect(JOURNAL_CONFIRM_COPY.leave).toEqual({
-      message: "Close without saving today's page?",
+      message: 'Close without saving today’s page?',
       confirmLabel: 'Close',
       cancelLabel: 'Keep writing',
     });

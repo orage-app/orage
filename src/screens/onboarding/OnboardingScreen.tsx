@@ -172,7 +172,7 @@ export default function OnboardingScreen() {
                 </Text>
               </View>
               <View style={styles.actions}>
-                <Button label="Let's begin" onPress={() => goTo('start')} />
+                <Button label="Let’s begin" onPress={() => goTo('start')} />
                 <Button variant="link" label="Restore from a file" onPress={restore.choose} />
                 {__DEV__ && <Button variant="link" label="Skip with sample data (dev)" onPress={skipWithSampleData} />}
               </View>
@@ -215,7 +215,7 @@ export default function OnboardingScreen() {
                     onChange={pickDay}
                   />
                 </View>
-                <Button variant="link" label="I'm not sure of the exact day" onPress={() => goTo('start-approx')} />
+                <Button variant="link" label="I’m not sure of the exact day" onPress={() => goTo('start-approx')} />
               </View>
             </>
           )}

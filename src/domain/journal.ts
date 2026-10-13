@@ -144,6 +144,6 @@ export type JournalConfirm = 'skip' | 'leave';
 
 // The journal's confirm cards. Cancel stays on the page, so its label says so.
 export const JOURNAL_CONFIRM_COPY: Record<JournalConfirm, { message: string; confirmLabel: string; cancelLabel: string }> = {
-  skip: { message: "Let today's page rest?", confirmLabel: 'Let it rest', cancelLabel: 'Not yet' },
-  leave: { message: "Close without saving today's page?", confirmLabel: 'Close', cancelLabel: 'Keep writing' },
+  skip: { message: 'Let today’s page rest?', confirmLabel: 'Let it rest', cancelLabel: 'Not yet' },
+  leave: { message: 'Close without saving today’s page?', confirmLabel: 'Close', cancelLabel: 'Keep writing' },
 };

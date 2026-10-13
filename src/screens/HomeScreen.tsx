@@ -91,7 +91,7 @@ export default function HomeScreen() {
         <Wordmark />
         <IconButton
           icon="notebook"
-          label={todayPageBlank ? "Journal, today's page is still blank" : 'Journal'}
+          label={todayPageBlank ? 'Journal, today’s page is still blank' : 'Journal'}
           marker={todayPageBlank}
           onPress={() => navigation.navigate('Journal', { date: todayISO })}
         />
@@ -122,7 +122,7 @@ export default function HomeScreen() {
       />
 
       <View style={styles.group}>
-        <SectionHeader label="Today's forecast" />
+        <SectionHeader label="Today’s forecast" />
         <PhaseCard
           seasonName={today.seasonName}
           phaseLabel={today.phaseLabel}

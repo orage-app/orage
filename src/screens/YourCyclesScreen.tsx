@@ -117,7 +117,7 @@ export default function YourCyclesScreen() {
         {passed.length === 0 && <EmptyState text={NO_PASSED_CYCLES} />}
         {passed.length > 0 && (
           <Text style={[typography.label, styles.note]}>
-            Tap a storm to change its days. Sunny peak dates are estimated from each cycle's length.
+            Tap a storm to change its days. Sunny peak dates are estimated from each cycle’s length.
           </Text>
         )}
       </>

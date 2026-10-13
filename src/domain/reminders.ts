@@ -137,7 +137,7 @@ export const REMINDER_COPY = {
     ],
     luteal: [
       { title: 'A change in the wind?', body: 'Moods can shift fast this season. Writing helps you notice what’s moving.' },
-      { title: 'Grey patches inside?', body: 'Your feelings make sense. Your journal can help you untangle them.' },
+      { title: 'Gray patches inside?', body: 'Your feelings make sense. Your journal can help you untangle them.' },
       { title: 'Leaves falling in your mind?', body: 'Let go of what’s weighing on you, one line at a time.' },
     ],
     late: [

@@ -5,16 +5,16 @@
       "season": "winter",
       "displayName": "Winter",
       "clinicalName": "Menstrual Phase",
-      "skyMood": "Muted, low light, slow-moving clouds, a still grey-blue.",
+      "skyMood": "Muted, low light, slow-moving clouds, a still gray-blue.",
       "overview": {
         "summary": "Your inner tide is at its lowest point. The storm clears out what the last season built up, and it takes real energy to do it. This is the quietest stretch of the cycle, a time to slow down and let the weather pass.",
-        "early": "The storm is at its strongest in these first days, and the ache that comes with it usually is too. Feeling drained is normal right now. It's a seasonal low, not a personal failing.",
-        "mid": "The storm is easing and the aches usually soften from here. The sky is still heavy, but it's starting to move.",
+        "early": "The storm is at its strongest in these first days, and the ache that comes with it usually is too. Feeling drained is normal right now. It’s a seasonal low, not a personal failing.",
+        "mid": "The storm is easing and the aches usually soften from here. The sky is still heavy, but it’s starting to move.",
         "late": "Only the last drops are left. Underneath, the tide has already started to turn, which is often why energy begins to lift again near the end."
       },
       "intro": {
         "eat": "The storm takes more than it gives. Warm, simple meals and foods rich in iron and magnesium help you refill while it passes.",
-        "move": "Your energy is at its lowest, and that's the weather, not you. Gentle movement and real rest both count this week.",
+        "move": "Your energy is at its lowest, and that’s the weather, not you. Gentle movement and real rest both count this week.",
         "plan": "A quiet sky is a good time to pause. Keep the week light, look back on the last cycle and let big calls wait for spring."
       },
       "traits": [
@@ -31,7 +31,7 @@
       ],
       "move": [
         { "id": "menstrual-move-0", "text": "Take a slow walk outside.", "detail": "No pace pressure, just movement and daylight." },
-        { "id": "menstrual-move-1", "text": "Try restorative or yin yoga.", "detail": "Child's pose, reclined twists, legs up the wall." },
+        { "id": "menstrual-move-1", "text": "Try restorative or yin yoga.", "detail": "Child’s pose, reclined twists, legs up the wall." },
         { "id": "menstrual-move-2", "text": "Full rest is a valid choice today.", "detail": "Aches and tiredness are real signals, not excuses." },
         { "id": "menstrual-move-3", "text": "Stretch your lower back and hips.", "detail": "Gentle stretching here can ease the aches." },
         { "id": "menstrual-move-4", "text": "Light mobility work, if you feel like it.", "detail": "Cat-cow, hip circles, easy walking: nothing that asks for effort." }
@@ -40,7 +40,7 @@
         { "id": "menstrual-plan-0", "text": "This is a natural pause point.", "detail": "Good for looking back on the cycle behind you rather than starting something new." },
         { "id": "menstrual-plan-1", "text": "Journal or reflect.", "detail": "Less outward drive this week often comes with more room for introspection." },
         { "id": "menstrual-plan-2", "text": "Clear small, low-stakes admin.", "detail": "The kind of task that needs no social or creative energy." },
-        { "id": "menstrual-plan-3", "text": "Protect your schedule where you can.", "detail": "Saying no to extra asks this week isn't a lack of discipline." },
+        { "id": "menstrual-plan-3", "text": "Protect your schedule where you can.", "detail": "Saying no to extra asks this week isn’t a lack of discipline." },
         { "id": "menstrual-plan-4", "text": "Let big decisions wait if they can.", "detail": "The sky often clears later in the cycle." }
       ]
     },
@@ -52,14 +52,14 @@
       "skyMood": "Lightening blue, breaking clouds, fresh pale light.",
       "overview": {
         "summary": "After the storm, your inner tide starts a steady rise and your body begins to rebuild. Energy, mood and motivation usually climb back up day after day. This is your most outward-facing stretch: social, curious and ready for a challenge.",
-        "early": "The rise is just beginning. Energy is often clearly better than at the end of winter, but it's still building.",
+        "early": "The rise is just beginning. Energy is often clearly better than at the end of winter, but it’s still building.",
         "mid": "The tide is rising steadily. Focus, mood and stamina tend to feel more reliable now.",
         "late": "The tide is close to its high point. This is often the most energized, socially open stretch of the whole cycle."
       },
       "intro": {
         "eat": "As your energy climbs, your body is rebuilding. Fresh, light meals with protein and fermented foods give it what it needs.",
         "move": "The sky is clearing and your body is ready for more. A good time to pick up the pace, try something new or bring a friend.",
-        "plan": "Ideas come easily as the light returns. Start things, brainstorm, and book the meetings you've been putting off."
+        "plan": "Ideas come easily as the light returns. Start things, brainstorm, and book the meetings you’ve been putting off."
       },
       "traits": [
         { "id": "follicular-energy", "kind": "energy", "label": "Rising energy" },
@@ -74,7 +74,7 @@
         { "id": "follicular-eat-4", "text": "Fuel with complex carbs.", "detail": "Oats, quinoa and sweet potato give you steady energy as things ramp up." }
       ],
       "move": [
-        { "id": "follicular-move-0", "text": "Good week to increase intensity.", "detail": "Try a class or workout you've been putting off." },
+        { "id": "follicular-move-0", "text": "Good week to increase intensity.", "detail": "Try a class or workout you’ve been putting off." },
         { "id": "follicular-move-1", "text": "Strength training tends to feel productive now.", "detail": "Your energy is building to support it." },
         { "id": "follicular-move-2", "text": "Do cardio you actually enjoy.", "detail": "Running, cycling, dancing: anything that matches the rising energy." },
         { "id": "follicular-move-3", "text": "Try something new.", "detail": "Coordination and motivation are often at their best here." },
@@ -83,7 +83,7 @@
       "plan": [
         { "id": "follicular-plan-0", "text": "Good week to start new projects.", "detail": "Motivation and mental flexibility tend to be strong." },
         { "id": "follicular-plan-1", "text": "Make room for brainstorming.", "detail": "Big-picture thinking comes more easily now." },
-        { "id": "follicular-plan-2", "text": "Schedule the meetings you've been delaying.", "detail": "Social energy is building." },
+        { "id": "follicular-plan-2", "text": "Schedule the meetings you’ve been delaying.", "detail": "Social energy is building." },
         { "id": "follicular-plan-3", "text": "Tackle something that needs creative problem-solving.", "detail": "Rather than routine execution." },
         { "id": "follicular-plan-4", "text": "Set intentions for the weeks ahead.", "detail": "This season often supports forward planning well." }
       ]
@@ -95,9 +95,9 @@
       "clinicalName": "Ovulatory Phase",
       "skyMood": "Brightest, clearest sky of the set, warm high light.",
       "overview": {
-        "summary": "Your inner tide reaches its high point and the sky is at its brightest. This often brings a peak in energy, confidence and desire. It's usually the shortest of the four seasons, a few days of full sun.",
+        "summary": "Your inner tide reaches its high point and the sky is at its brightest. This often brings a peak in energy, confidence and desire. It’s usually the shortest of the four seasons, a few days of full sun.",
         "early": "The tide is at or near its peak. Energy, confidence and social drive are often at their highest here.",
-        "mid": "This is the height of summer. Some people feel a brief twinge on one side of the lower belly. It's common and usually mild.",
+        "mid": "This is the height of summer. Some people feel a brief twinge on one side of the lower belly. It’s common and usually mild.",
         "late": "The tide turns fairly quickly toward autumn, which can bring a sudden shift in mood or energy."
       },
       "intro": {
@@ -112,7 +112,7 @@
       ],
       "eat": [
         { "id": "ovulatory-eat-0", "text": "Add fiber-rich foods.", "detail": "Vegetables, flax and whole grains help your body stay balanced through the peak." },
-        { "id": "ovulatory-eat-1", "text": "Reach for antioxidant-rich berries.", "detail": "They support your body while it's this busy." },
+        { "id": "ovulatory-eat-1", "text": "Reach for antioxidant-rich berries.", "detail": "They support your body while it’s this busy." },
         { "id": "ovulatory-eat-2", "text": "Keep meals light.", "detail": "Grain bowls and fresh vegetables suit this high-energy window well." },
         { "id": "ovulatory-eat-3", "text": "Include healthy fats.", "detail": "Avocado, olive oil and nuts support the shifts happening these few days." },
         { "id": "ovulatory-eat-4", "text": "Hydrate a bit more than usual.", "detail": "Water-rich foods like cucumber or watermelon help." }
@@ -120,15 +120,15 @@
       "move": [
         { "id": "ovulatory-move-0", "text": "This is often the best time for high-intensity training.", "detail": "HIIT, sprints or a hard class." },
         { "id": "ovulatory-move-1", "text": "Try a group sport or partner workout.", "detail": "Sociability is often at its peak now." },
-        { "id": "ovulatory-move-2", "text": "Push for a personal best.", "detail": "If you've been building toward one, this is a good window." },
+        { "id": "ovulatory-move-2", "text": "Push for a personal best.", "detail": "If you’ve been building toward one, this is a good window." },
         { "id": "ovulatory-move-3", "text": "Try something with agility or coordination.", "detail": "Reaction time is often sharper now." },
         { "id": "ovulatory-move-4", "text": "Ease intensity slightly as summer ends.", "detail": "If you notice your energy starting to dip." }
       ],
       "plan": [
-        { "id": "ovulatory-plan-0", "text": "Good time for your highest-stakes conversation.", "detail": "A negotiation, a pitch or a hard conversation you've been avoiding." },
+        { "id": "ovulatory-plan-0", "text": "Good time for your highest-stakes conversation.", "detail": "A negotiation, a pitch or a hard conversation you’ve been avoiding." },
         { "id": "ovulatory-plan-1", "text": "Confidence tends to peak now.", "detail": "A good window for public speaking or visibility." },
         { "id": "ovulatory-plan-2", "text": "Lean into social or collaborative work.", "detail": "It often goes especially well now." },
-        { "id": "ovulatory-plan-3", "text": "Make the big decision you've been sitting on.", "detail": "If you can, now is a good time." },
+        { "id": "ovulatory-plan-3", "text": "Make the big decision you’ve been sitting on.", "detail": "If you can, now is a good time." },
         { "id": "ovulatory-plan-4", "text": "Start shifting toward lower-key plans.", "detail": "As summer winds down." }
       ]
     },
@@ -147,7 +147,7 @@
       "intro": {
         "eat": "As the light dims, your body asks for steadier meals. Warm, grounding food with complex carbs helps smooth the dips.",
         "move": "Energy settles into a slower rhythm. Moderate movement suits it best, and scaling back near the end is part of the season.",
-        "plan": "Focus turns inward and to the details. A good stretch for finishing what's open before the next storm rolls in."
+        "plan": "Focus turns inward and to the details. A good stretch for finishing what’s open before the next storm rolls in."
       },
       "traits": [
         { "id": "luteal-energy", "kind": "energy", "label": "Steadying energy" },
@@ -172,7 +172,7 @@
         { "id": "luteal-plan-0", "text": "Favor detail-oriented, administrative work.", "detail": "This season often favors getting things done over new ideas." },
         { "id": "luteal-plan-1", "text": "Good week to wrap up existing projects.", "detail": "Rather than start new ones." },
         { "id": "luteal-plan-2", "text": "Name irritability or low mood if it shows up.", "detail": "It helps to see it as part of the season rather than something to fix about yourself." },
-        { "id": "luteal-plan-3", "text": "Hold off on big new commitments.", "detail": "In the last days, it's reasonable to wait on high-stakes decisions until your energy lifts again." },
+        { "id": "luteal-plan-3", "text": "Hold off on big new commitments.", "detail": "In the last days, it’s reasonable to wait on high-stakes decisions until your energy lifts again." },
         { "id": "luteal-plan-4", "text": "Protect downtime deliberately.", "detail": "Setting boundaries tends to matter more this season than any other." }
       ]
     }

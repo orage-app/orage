@@ -47,7 +47,7 @@ export function journalLink(dateISO: string, todayISO: string, logsByDate: Recor
   return {
     canOpen: canOpenJournal(dateISO, todayISO, hasPage),
     hasPage,
-    label: hasPage ? 'Open the journal page' : "Write today's page",
+    label: hasPage ? 'Open the journal page' : 'Write today’s page',
   };
 }
 

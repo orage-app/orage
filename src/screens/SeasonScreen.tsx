@@ -90,7 +90,7 @@ export default function SeasonScreen() {
           // One card: what's happening, then today's tips, each row opening its tab.
           <Card>
             <CardHeading
-              lead="What's"
+              lead="What’s"
               rest="happening"
               label={getStageLabel(today.season.stage, content.displayName)}
             />

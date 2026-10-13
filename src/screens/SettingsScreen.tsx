@@ -188,7 +188,7 @@ export default function SettingsScreen() {
           <Card>
             <Row
               label="Export my data"
-              note={exportError ? "Couldn't export, please try again" : undefined}
+              note={exportError ? 'Couldn’t export, please try again' : undefined}
               onPress={runExport}
             />
             <Divider />
@@ -222,7 +222,7 @@ export default function SettingsScreen() {
       <SheetModal sheetRef={deleteSheet}>
         <Text style={typography.cardTitle}>Clear the whole sky?</Text>
         <Text style={[typography.body, styles.secondary]}>
-          This removes your storms, forecast and journal pages from this phone. It can't be undone.
+          This removes your storms, forecast and journal pages from this phone. It can’t be undone.
         </Text>
         <Button label="Delete my data" variant="secondary" color={colors.caution} onPress={deleteEverything} />
         <Button label="Keep my data" variant="link" onPress={() => deleteSheet.current?.dismiss()} />

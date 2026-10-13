@@ -284,7 +284,7 @@ function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onSkip 
         </Text>
         <View style={styles.introActions}>
           <HandButton label="Start journaling" onPress={onNext} />
-          <HandButton label="I don't feel like journaling today" tone="quiet" onPress={onSkip} />
+          <HandButton label="I don’t feel like journaling today" tone="quiet" onPress={onSkip} />
         </View>
       </View>
     );
@@ -380,7 +380,7 @@ function SkyStep({ todayISO, sky, onPick }: SkyStepProps) {
             <Pressable
               key={choice.painting}
               accessibilityRole="button"
-              accessibilityLabel={`${isToday ? "Today's sky, " : ''}${skyCaption(choice)}`}
+              accessibilityLabel={`${isToday ? 'Today’s sky, ' : ''}${skyCaption(choice)}`}
               accessibilityState={{ selected: picked }}
               onPress={() => onPick(picked ? undefined : choice)}
               style={picked && styles.pickedCard}

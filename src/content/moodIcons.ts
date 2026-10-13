@@ -23,11 +23,11 @@ export const MOOD_ICONS: MoodIconDef[] = [
   { id: 'thunder', label: 'Irritable' },
   { id: 'moon', label: 'Dreamy' },
   { id: 'anchor', label: 'Grounded' },
-  { id: 'sofa', label: 'Cosy' },
+  { id: 'sofa', label: 'Cozy' },
   { id: 'coffee', label: 'Sleepy' },
   { id: 'balloon', label: 'Carefree' },
   { id: 'heart', label: 'Loving' },
-  { id: 'zap', label: 'Energised' },
+  { id: 'zap', label: 'Energized' },
 ];
 
 export const SEASON_MOOD_COUNT = 12;

@@ -70,7 +70,7 @@ export default function StormSheet({ currentCycle, todayISO, onClose, startOnSto
 
   return (
     <>
-      <SheetHeading title="What's going on?" />
+      <SheetHeading title="What’s going on?" />
       <Card>
         <RowList
           items={choices}
