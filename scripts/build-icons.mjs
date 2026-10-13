@@ -3,7 +3,9 @@
 //
 // The Figma exports are tight crops of different sizes, all drawn at the same scale. Each one is
 // centered on a common square canvas (CANVAS units) so every icon keeps the same line weight
-// and they all size the same in <Icon>.
+// and they all size the same in <Icon>. A glyph's paths are joined into one `d`, so <Icon> draws
+// one native view per icon (the sun had 9). Same look: the paths are all black, no fill-rule, and
+// none cancels another (checked by rendering both ways; only anti-aliasing at touching edges moved).
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -29,7 +31,8 @@ function readGlyph(name, source, scale, rotate) {
 
   const size = CANVAS / scale;
   const viewBox = [-(size - width) / 2, -(size - height) / 2, size, size].map(round).join(' ');
-  return rotate ? { viewBox, paths, rotate } : { viewBox, paths };
+  const d = paths.join(' ');
+  return rotate ? { viewBox, d, rotate } : { viewBox, d };
 }
 
 const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
@@ -43,10 +46,9 @@ for (const [name, entry] of Object.entries(manifest)) {
 const names = Object.keys(glyphs);
 const body = names
   .map((name) => {
-    const { viewBox, paths, rotate } = glyphs[name];
-    const d = paths.map((p) => `      '${p}',`).join('\n');
+    const { viewBox, d, rotate } = glyphs[name];
     const turn = rotate ? `\n    rotate: ${rotate},` : '';
-    return `  '${name}': {\n    viewBox: '${viewBox}',${turn}\n    paths: [\n${d}\n    ],\n  },`;
+    return `  '${name}': {\n    viewBox: '${viewBox}',${turn}\n    d: '${d}',\n  },`;
   })
   .join('\n');
 
@@ -58,7 +60,7 @@ ${names.map((n) => `  | '${n}'`).join('\n')};
 export interface Glyph {
   viewBox: string;
   rotate?: number; // degrees, around the canvas centre
-  paths: string[];
+  d: string; // every path of the source SVG, joined
 }
 
 export const glyphs: Record<IconName, Glyph> = {
