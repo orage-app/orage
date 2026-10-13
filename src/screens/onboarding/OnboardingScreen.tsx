@@ -182,7 +182,7 @@ export default function OnboardingScreen() {
           {step === 'start' && (
             <>
               <View style={styles.middle}>
-                <Question title="When did your last storm start?" hint="Tap the day it began, then the day it ended." />
+                <Question title="When was your last storm?" hint="Tap the day it began, then the day it ended." />
                 <View style={styles.stormDates}>
                   <View style={styles.fields}>
                     <DateField
