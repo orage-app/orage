@@ -20,10 +20,15 @@ export function rangeWords(next: NextStorm): string {
   return 'a few weeks';
 }
 
-// "around Sunday", "around tomorrow", "around Sat 12".
+// "around Sunday", "around Sat 12"; today and tomorrow need no "around" (the note gives the range).
 function around(dateISO: string, todayISO: string): string {
   const day = formatRelativeDay(dateISO, todayISO);
-  return `around ${day === 'Today' || day === 'Tomorrow' ? day.toLowerCase() : day}`;
+  return day === 'Today' || day === 'Tomorrow' ? day.toLowerCase() : `around ${day}`;
+}
+
+// The banner while a storm is under way, or once it runs past its usual length.
+export function getStormDayBanner(overdue: boolean): string {
+  return overdue ? 'This storm is lasting longer than usual.' : 'Storm under way. Take it easy.';
 }
 
 // The banner's storm news, or null while the next storm is still far off.

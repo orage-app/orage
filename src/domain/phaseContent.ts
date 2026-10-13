@@ -35,6 +35,11 @@ export function getPhaseLabel(phase: Phase | 'late'): string {
   return phase === 'late' ? 'Between seasons' : getPhaseContent(phase).clinicalName.replace(/ Phase$/, '');
 }
 
+// The line under the season's title on Home and Season: "Menstrual · Day 2 of 28".
+export function formatSeasonSubtitle(phaseLabel: string, dayText: string): string {
+  return `${phaseLabel} · ${dayText}`;
+}
+
 // The season a day belongs to, with the stage and day count the Season screen needs.
 // A storm is Winter; an overdue storm stays at the end of Autumn ("Between seasons").
 export interface SeasonDay {

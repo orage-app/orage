@@ -1,7 +1,7 @@
 import { getEffectiveAverages } from '../domain/cycleStats';
 import { formatCycleDay, getCycleDayNumber, getCycleStatus } from '../domain/cycleStatus';
 import { getNextStorm } from '../domain/forecast';
-import { getDailyPhaseContent, getPhaseLabel, getSeasonDay } from '../domain/phaseContent';
+import { formatSeasonSubtitle, getDailyPhaseContent, getPhaseLabel, getSeasonDay } from '../domain/phaseContent';
 import { getDayPainting } from '../domain/skies';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
@@ -41,7 +41,7 @@ export function useTodayStatus() {
     daily,
     seasonName: season.betweenSeasons ? 'Between seasons' : daily.content.displayName,
     phaseLabel,
-    subtitle: `${phaseLabel}  -  ${dayText}`,
+    subtitle: formatSeasonSubtitle(phaseLabel, dayText),
     seasonKey,
     gradient: gradients.season[seasonKey],
   };

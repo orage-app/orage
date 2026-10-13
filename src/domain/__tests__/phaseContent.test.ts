@@ -1,7 +1,7 @@
 import source from '../../content/phaseContent.source.json';
 import { CLINICAL_WORDS } from '../clinicalWords';
 import { CycleStatus } from '../cycleStatus';
-import { getDailyPhaseContent, getPhaseContent, getPhaseLabel, getSeasonDay, getStageLabel } from '../phaseContent';
+import { formatSeasonSubtitle, getDailyPhaseContent, getPhaseContent, getPhaseLabel, getSeasonDay, getStageLabel } from '../phaseContent';
 import { Phase } from '../types';
 
 describe('getPhaseContent', () => {
@@ -123,5 +123,12 @@ describe('phase content copy', () => {
     const { phases } = source as { phases: { clinicalName: string }[] };
     const copy = JSON.stringify(phases.map(({ clinicalName, ...rest }) => rest));
     expect(copy).not.toMatch(CLINICAL_WORDS);
+  });
+});
+
+describe('formatSeasonSubtitle', () => {
+  it('joins the label and the day with a middle dot, like the rest of the app', () => {
+    expect(formatSeasonSubtitle('Menstrual', 'Day 2 of 28')).toBe('Menstrual · Day 2 of 28');
+    expect(formatSeasonSubtitle('Between seasons', 'Day 34')).toBe('Between seasons · Day 34');
   });
 });

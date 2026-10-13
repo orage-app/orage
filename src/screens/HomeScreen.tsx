@@ -14,7 +14,7 @@ import StormSheet from '../components/home/StormSheet';
 import { IconButton, ScreenTitle, ScrollScreen, SectionHeader, SkyHeader } from '../components/ui';
 import { addDays, formatRelativeDay } from '../domain/dateMath';
 import { getCurrentCycleSummary, getDayStatus } from '../domain/forecast';
-import { getStormBanner } from '../domain/stormRange';
+import { getStormBanner, getStormDayBanner } from '../domain/stormRange';
 import { getDayWeather, LIGHT_RAIN } from '../domain/weather';
 import { useReminderOffer } from '../hooks/useReminderOffer';
 import { usePassedCycles } from '../hooks/usePassedCycles';
@@ -58,7 +58,7 @@ export default function HomeScreen() {
   const stormNews = getStormBanner(today.next, todayISO);
 
   if (status.kind === 'period') {
-    bannerMessage = status.overdue ? 'This storm is lasting longer than usual.' : 'Storm under way — take it easy.';
+    bannerMessage = getStormDayBanner(status.overdue);
     bannerIcon = 'cloud-lightning';
   } else if (lightRainToday) {
     bannerMessage = 'Light rain today, not a storm.';
