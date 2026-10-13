@@ -1,6 +1,7 @@
 {
-  "name": "orage-scaffold",
+  "name": "orage",
   "version": "1.0.0",
+  "license": "MIT",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/fraunces": "^0.4.1",
@@ -68,5 +69,8 @@
         ]
       }
     }
+  },
+  "engines": {
+    "node": ">=24 <25"
   }
 }
