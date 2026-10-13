@@ -1,4 +1,4 @@
-// Renders mockups/orage-icon.svg into the app icon, Android adaptive layers, splash image and
+// Renders assets/brand/orage-icon.svg into the app icon, Android adaptive layers, splash image and
 // Android notification icon.
 // Usage: npm run app-icon (then `npx expo prebuild --clean` to push them into the native projects)
 import fs from 'node:fs';
@@ -6,7 +6,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const SOURCE = path.join(ROOT, 'mockups/orage-icon.svg');
+const SOURCE = path.join(ROOT, 'assets/brand/orage-icon.svg');
 const ASSETS = path.join(ROOT, 'assets');
 const SIZE = 1024;
 const INK = '#0f172a'; // colors.textPrimary
