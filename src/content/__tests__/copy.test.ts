@@ -3,6 +3,7 @@ import path from 'path';
 import ts from 'typescript';
 import app from '../../../app.json';
 import source from '../phaseContent.source.json';
+import { CLINICAL_WORDS } from '../../domain/clinicalWords';
 
 // The voice and typography rules (docs/COPY_REVIEW.md), checked over every string the app can
 // show: string literals, template text and JSX text in src/, outside tests and dev tools.
@@ -79,6 +80,10 @@ describe('app copy', () => {
     expect(ALL_COPY.some((c) => c.where.startsWith('phaseContent.source.json.phases[0]'))).toBe(true);
   });
 
+  it('keeps to weather and season words (the clinical season names aside)', () => {
+    expect(offenders(CLINICAL_WORDS)).toEqual([]);
+  });
+
   it('uses the curly apostrophe (’), never the straight one', () => {
     expect(offenders(/[A-Za-z]'[A-Za-z]|s' /)).toEqual([]);
   });
@@ -93,6 +98,20 @@ describe('app copy', () => {
 
   it('is in US English', () => {
     expect(offenders(/\b(cosy|energis\w*|colour\w*|favour\w*|flavour\w*|fibre|organis\w*|prioritis\w*|realis\w*|recognis\w*|centre|grey)\b/i)).toEqual([]);
+  });
+});
+
+describe('CLINICAL_WORDS', () => {
+  it('catches the clinical words, the season names among them', () => {
+    for (const word of ['Menstrual', 'menses', 'ovulation', 'Luteal', 'follicular', 'fertile', 'tampons', 'gynecologist']) {
+      expect(word).toMatch(CLINICAL_WORDS);
+    }
+  });
+
+  it('lets the weather and food words through', () => {
+    for (const text of ['Your storm', 'Eggs, leafy greens', 'Light rain', 'Steady flowing energy']) {
+      expect(text).not.toMatch(CLINICAL_WORDS);
+    }
   });
 });
 

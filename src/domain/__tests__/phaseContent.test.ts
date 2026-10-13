@@ -119,9 +119,11 @@ describe('phase content copy', () => {
     }
   });
 
-  it('keeps to weather and season words (clinical names aside)', () => {
+  it('keeps to weather and season words (clinical names and ids aside)', () => {
     const { phases } = source as { phases: { clinicalName: string }[] };
-    const copy = JSON.stringify(phases.map(({ clinicalName, ...rest }) => rest));
+    const copy = JSON.stringify(phases.map(({ clinicalName, ...rest }) => rest), (key, value) =>
+      key === 'id' ? undefined : value
+    );
     expect(copy).not.toMatch(CLINICAL_WORDS);
   });
 
