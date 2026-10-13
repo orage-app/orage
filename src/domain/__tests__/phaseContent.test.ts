@@ -124,6 +124,14 @@ describe('phase content copy', () => {
     const copy = JSON.stringify(phases.map(({ clinicalName, ...rest }) => rest));
     expect(copy).not.toMatch(CLINICAL_WORDS);
   });
+
+  it('never counts a cycle in months, and summer (a few days) never in weeks', () => {
+    const { phases } = source as { phases: { id: string; clinicalName: string }[] };
+    const copyOf = (phase: object) => JSON.stringify(phase);
+    for (const phase of phases) expect(copyOf(phase)).not.toMatch(/\bmonth/i);
+    const summer = phases.find((p) => p.id === 'ovulatory')!;
+    expect(copyOf(summer)).not.toMatch(/\bweek/i);
+  });
 });
 
 describe('formatSeasonSubtitle', () => {

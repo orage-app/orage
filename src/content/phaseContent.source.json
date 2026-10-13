@@ -7,7 +7,7 @@
       "clinicalName": "Menstrual Phase",
       "skyMood": "Muted, low light, slow-moving clouds, a still grey-blue.",
       "overview": {
-        "summary": "Your inner tide is at its lowest point of the month. The storm clears out what the last season built up, and it takes real energy to do it. This is the quietest stretch of the cycle, a time to slow down and let the weather pass.",
+        "summary": "Your inner tide is at its lowest point. The storm clears out what the last season built up, and it takes real energy to do it. This is the quietest stretch of the cycle, a time to slow down and let the weather pass.",
         "early": "The storm is at its strongest in these first days, and the ache that comes with it usually is too. Feeling drained is normal right now. It's a seasonal low, not a personal failing.",
         "mid": "The storm is easing and the aches usually soften from here. The sky is still heavy, but it's starting to move.",
         "late": "Only the last drops are left. Underneath, the tide has already started to turn, which is often why energy begins to lift again near the end."
@@ -37,7 +37,7 @@
         { "id": "menstrual-move-4", "text": "Light mobility work, if you feel like it.", "detail": "Cat-cow, hip circles, easy walking: nothing that asks for effort." }
       ],
       "plan": [
-        { "id": "menstrual-plan-0", "text": "This is a natural pause point.", "detail": "Good for looking back on the month behind you rather than starting something new." },
+        { "id": "menstrual-plan-0", "text": "This is a natural pause point.", "detail": "Good for looking back on the cycle behind you rather than starting something new." },
         { "id": "menstrual-plan-1", "text": "Journal or reflect.", "detail": "Less outward drive this week often comes with more room for introspection." },
         { "id": "menstrual-plan-2", "text": "Clear small, low-stakes admin.", "detail": "The kind of task that needs no social or creative energy." },
         { "id": "menstrual-plan-3", "text": "Protect your schedule where you can.", "detail": "Saying no to extra asks this week isn't a lack of discipline." },
@@ -114,20 +114,20 @@
         { "id": "ovulatory-eat-0", "text": "Add fiber-rich foods.", "detail": "Vegetables, flax and whole grains help your body stay balanced through the peak." },
         { "id": "ovulatory-eat-1", "text": "Reach for antioxidant-rich berries.", "detail": "They support your body while it's this busy." },
         { "id": "ovulatory-eat-2", "text": "Keep meals light.", "detail": "Grain bowls and fresh vegetables suit this high-energy window well." },
-        { "id": "ovulatory-eat-3", "text": "Include healthy fats.", "detail": "Avocado, olive oil and nuts support the shifts happening this week." },
+        { "id": "ovulatory-eat-3", "text": "Include healthy fats.", "detail": "Avocado, olive oil and nuts support the shifts happening these few days." },
         { "id": "ovulatory-eat-4", "text": "Hydrate a bit more than usual.", "detail": "Water-rich foods like cucumber or watermelon help." }
       ],
       "move": [
-        { "id": "ovulatory-move-0", "text": "This is often the best week for high-intensity training.", "detail": "HIIT, sprints or a hard class." },
+        { "id": "ovulatory-move-0", "text": "This is often the best time for high-intensity training.", "detail": "HIIT, sprints or a hard class." },
         { "id": "ovulatory-move-1", "text": "Try a group sport or partner workout.", "detail": "Sociability is often at its peak now." },
         { "id": "ovulatory-move-2", "text": "Push for a personal best.", "detail": "If you've been building toward one, this is a good window." },
-        { "id": "ovulatory-move-3", "text": "Try something with agility or coordination.", "detail": "Reaction time is often sharper this week." },
+        { "id": "ovulatory-move-3", "text": "Try something with agility or coordination.", "detail": "Reaction time is often sharper now." },
         { "id": "ovulatory-move-4", "text": "Ease intensity slightly as summer ends.", "detail": "If you notice your energy starting to dip." }
       ],
       "plan": [
-        { "id": "ovulatory-plan-0", "text": "Good week for your highest-stakes conversation.", "detail": "A negotiation, a pitch or a hard conversation you've been avoiding." },
+        { "id": "ovulatory-plan-0", "text": "Good time for your highest-stakes conversation.", "detail": "A negotiation, a pitch or a hard conversation you've been avoiding." },
         { "id": "ovulatory-plan-1", "text": "Confidence tends to peak now.", "detail": "A good window for public speaking or visibility." },
-        { "id": "ovulatory-plan-2", "text": "Lean into social or collaborative work.", "detail": "It often goes especially well this week." },
+        { "id": "ovulatory-plan-2", "text": "Lean into social or collaborative work.", "detail": "It often goes especially well now." },
         { "id": "ovulatory-plan-3", "text": "Make the big decision you've been sitting on.", "detail": "If you can, now is a good time." },
         { "id": "ovulatory-plan-4", "text": "Start shifting toward lower-key plans.", "detail": "As summer winds down." }
       ]
