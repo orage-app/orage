@@ -57,7 +57,7 @@ describe('getMissedLogQuestion', () => {
     });
   });
 
-  it('is gone once answered "No, it was long"', () => {
+  it('is gone once answered "No, it was just long"', () => {
     expect(getMissedLogQuestion(starts.slice(0, -1), starts[starts.length - 1], answer, [starts[3]])).toBeNull();
   });
 });

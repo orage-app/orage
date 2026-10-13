@@ -41,7 +41,13 @@ function Layout({ title, detail, badge, onPress }: LayoutProps) {
     );
   }
   return (
-    <PressableScale style={styles.row} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}. Change`}>
+    <PressableScale
+      style={styles.row}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint="Opens this storm"
+    >
       {content}
     </PressableScale>
   );

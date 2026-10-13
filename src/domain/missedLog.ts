@@ -73,8 +73,8 @@ export function getMissedLogQuestion(
 
 // Your cycles' question, in Orage's voice.
 export const MISSED_LOG_COPY = {
-  title: 'This one was long',
-  body: (from: string, to: string, days: number) => `${from} – ${to}, a ${days}-day cycle. Was there a storm you didn't log?`,
-  add: 'Add it',
-  keep: 'No, it was long',
+  title: 'A long stretch between storms',
+  body: (from: string, to: string, days: number) => `${from} – ${to}, ${days} days. Did a storm pass without being logged?`,
+  add: 'Add a storm',
+  keep: 'No, it was just long',
 };

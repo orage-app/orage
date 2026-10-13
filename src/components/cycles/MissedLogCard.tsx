@@ -8,7 +8,7 @@ import { Button, Card } from '../ui';
 interface MissedLogCardProps {
   question: MissedLogQuestion;
   onAdd: () => void; // opens the storm calendar on the likely day
-  onKeep: () => void; // "No, it was long": never asked about this cycle again
+  onKeep: () => void; // "No, it was just long": never asked about this cycle again
 }
 
 // Your cycles' question about a cycle about 2× or 3× the usual (domain/missedLog.ts): a storm
