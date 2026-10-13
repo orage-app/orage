@@ -30,10 +30,12 @@ import {
   JOURNAL_FREQUENCIES,
   journalFrequencyLabel,
   JournalFrequency,
+  NOTIFICATIONS_OFF,
   ReminderKind,
+  STORM_REMINDER_ROWS,
   shiftJournalTime,
 } from '../domain/reminders';
-import { LengthKind, LENGTH_BOUNDS, stepLength, withLength } from '../domain/settings';
+import { learnedNote, LengthKind, LENGTH_BOUNDS, stepLength, withLength } from '../domain/settings';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { useCycleStore } from '../store/cycleStore';
 import {
@@ -107,8 +109,6 @@ export default function SettingsScreen() {
     clearAllData();
   };
 
-  const learnedNote = (count: number) => `Learned from your last ${count} storms`;
-
   return (
     <>
       <ScrollScreen gradient={gradients.settings} reveal>
@@ -124,7 +124,7 @@ export default function SettingsScreen() {
         </Card>
 
         <View style={styles.section}>
-          <SectionHeader label="My rhythm" inset />
+          <SectionHeader label="Your rhythm" inset />
           <Card>
             <Row
               label="Last storm"
@@ -242,12 +242,6 @@ function formatStartDate(dateISO: string, todayISO: string): string {
     : `${label}, ${parseISODate(dateISO).getUTCFullYear()}`;
 }
 
-const STORM_REMINDER_ROWS: { kind: ReminderKind; label: string; note: string }[] = [
-  { kind: 'stormComing', label: 'Storm coming', note: '2 days and 1 day before, in the evening' },
-  { kind: 'stormLate', label: 'Storm running late', note: 'If your storm hasn’t come by the end of its window' },
-  { kind: 'stormStillLogged', label: 'Has your storm stopped?', note: 'A morning check if your storm runs longer than usual' },
-];
-
 type JournalEditing = 'frequency' | 'time' | null;
 
 // Each reminder has its own switch. The first one switched on asks the phone for permission; if
@@ -340,8 +334,8 @@ function RemindersSection({ todayISO }: { todayISO: string }) {
           <>
             <Divider />
             <Row
-              label="Notifications are off for Orage"
-              note="Allow them in your phone’s settings"
+              label={NOTIFICATIONS_OFF.label}
+              note={NOTIFICATIONS_OFF.note}
               labelColor={colors.caution}
               onPress={() => openNotificationSettings()}
             />

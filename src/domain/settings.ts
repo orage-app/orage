@@ -36,6 +36,11 @@ export function stepLength(kind: LengthKind, days: number, direction: 1 | -1): n
   return clampLength(kind, next);
 }
 
+// The note under a length learned from the log: "Learned from your last 3 storms".
+export function learnedNote(count: number): string {
+  return count === 1 ? 'Learned from your last storm' : `Learned from your last ${count} storms`;
+}
+
 export interface DateBounds {
   min?: string; // undefined: no earlier limit
   max: string;

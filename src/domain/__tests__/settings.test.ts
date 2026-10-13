@@ -1,5 +1,5 @@
 import { DEFAULT_REMINDER_PREFS } from '../reminders';
-import { buildExport, clampDate, clampLength, getExportFileName, isExportFileName, stepLength, withLength } from '../settings';
+import { buildExport, clampDate, clampLength, getExportFileName, isExportFileName, stepLength, withLength, learnedNote } from '../settings';
 
 describe('clampLength', () => {
   it('keeps values inside the storm limits', () => {
@@ -106,5 +106,12 @@ describe('withLength', () => {
     const varies = { averageCycleLength: 29, averagePeriodLength: 5, cycleVaries: true };
     expect(withLength(varies, 'cycle', 30)).toEqual({ averageCycleLength: 30, averagePeriodLength: 5 });
     expect(withLength(varies, 'storm', 6)).toEqual({ ...varies, averagePeriodLength: 6 });
+  });
+});
+
+describe('learnedNote', () => {
+  it('counts the storms a length was learned from, with one storm in the singular', () => {
+    expect(learnedNote(1)).toBe('Learned from your last storm');
+    expect(learnedNote(3)).toBe('Learned from your last 3 storms');
   });
 });

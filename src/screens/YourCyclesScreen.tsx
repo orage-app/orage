@@ -98,7 +98,7 @@ export default function YourCyclesScreen() {
           <Row
             icon="plus"
             label="Add a storm"
-            note="One you forgot to log."
+            note="One you forgot to log"
             onPress={() => setView({ kind: 'dates', index: null })}
           />
         </Card>

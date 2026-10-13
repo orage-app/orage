@@ -53,7 +53,7 @@ export default function StormSheet({ currentCycle, todayISO, onClose, startOnSto
       key: 'storm',
       icon: 'cloud-lightning',
       label: 'Storm',
-      note: target === null ? 'When it started, and when it ended.' : 'When your storm ended.',
+      note: target === null ? 'When it started, and when it ended' : 'When your storm ended',
       onPress: () => setStep('storm'),
     },
     {

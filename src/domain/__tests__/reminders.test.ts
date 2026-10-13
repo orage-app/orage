@@ -13,6 +13,8 @@ import {
   REMINDER_COPY,
   REMINDER_OFFER_COPY,
   NO_REMINDERS_OFFERED,
+  NOTIFICATIONS_OFF,
+  STORM_REMINDER_ROWS,
   shouldOfferReminders,
   ReminderInput,
   ReminderKind,
@@ -292,5 +294,25 @@ describe('reminder copy', () => {
   it('says "your storm", never "the storm" or "a storm"', () => {
     const copy = allTexts.map((t) => `${t.title} ${t.body}`).join(' ');
     expect(copy).not.toMatch(/\b(the|a) storm\b/i);
+  });
+});
+
+describe('Settings reminder rows', () => {
+  it('has one row per storm reminder, each about "your storm"', () => {
+    expect(STORM_REMINDER_ROWS.map((r) => r.kind)).toEqual(['stormComing', 'stormLate', 'stormStillLogged']);
+    for (const row of STORM_REMINDER_ROWS) expect(row.label).toMatch(/your storm/);
+  });
+
+  it('keeps to weather words, with notes as phrases (no full stop)', () => {
+    const texts = STORM_REMINDER_ROWS.flatMap((r) => [r.label, r.note]).concat(NOTIFICATIONS_OFF.label, NOTIFICATIONS_OFF.note);
+    expect(texts.join(' ')).not.toMatch(CLINICAL_WORDS);
+    for (const note of [...STORM_REMINDER_ROWS.map((r) => r.note), NOTIFICATIONS_OFF.note]) expect(note).not.toMatch(/\.$/);
+  });
+
+  it('says notifications are off the same way in Settings and in the offers', () => {
+    expect(REMINDER_OFFER_COPY.refused).toEqual({
+      title: NOTIFICATIONS_OFF.label,
+      body: 'Allow them in your phone’s settings.',
+    });
   });
 });

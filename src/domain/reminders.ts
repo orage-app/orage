@@ -161,6 +161,19 @@ export type RemindersOffered = Record<ReminderOffer, boolean>;
 
 export const NO_REMINDERS_OFFERED: RemindersOffered = { storm: false, journal: false };
 
+// Notifications refused: Settings' row, and the offers (as a sentence) say the same.
+export const NOTIFICATIONS_OFF = {
+  label: 'Notifications are off for Orage',
+  note: 'Allow them in your phone’s settings',
+};
+
+// Settings' storm reminder rows, one per switch, worded alike ("your storm").
+export const STORM_REMINDER_ROWS: { kind: Exclude<ReminderKind, 'journal'>; label: string; note: string }[] = [
+  { kind: 'stormComing', label: 'Before your storm', note: '2 days and 1 day before, in the evening' },
+  { kind: 'stormLate', label: 'If your storm is late', note: 'When it hasn’t come by the last day it was expected' },
+  { kind: 'stormStillLogged', label: 'If your storm runs long', note: 'A morning check if it lasts longer than usual' },
+];
+
 export const REMINDER_OFFER_COPY = {
   storm: {
     title: 'A heads-up before your storm?',
@@ -170,7 +183,7 @@ export const REMINDER_OFFER_COPY = {
     title: 'A nudge to write again?',
     body: 'Each evening you haven’t written, a quiet note to check in with your inner weather.',
   },
-  refused: { title: 'Notifications are off for Orage', body: 'You can allow them in your phone’s settings.' },
+  refused: { title: NOTIFICATIONS_OFF.label, body: `${NOTIFICATIONS_OFF.note}.` },
 } satisfies Record<ReminderOffer | 'refused', ReminderText>;
 
 // Not answered yet, and none of its reminders already on (switched on in Settings).
