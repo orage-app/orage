@@ -27,6 +27,9 @@ import {
   getSkyChoices,
   JournalDraft,
   MAX_MOODS,
+  getPagePrompts,
+  JOURNAL_CONFIRM_COPY,
+  JournalConfirm,
 } from '../domain/journal';
 import { getDayPainting } from '../domain/skies';
 import { DayLog, JournalSky } from '../domain/types';
@@ -45,14 +48,9 @@ const NoteInput = Platform.OS === 'web' ? TextInput : BottomSheetTextInput;
 // One step at a time; the last one shows the whole page as it will be saved.
 const STEPS = ['intro', 'sky', 'mood', 'note', 'review'] as const;
 type Step = (typeof STEPS)[number];
-type Confirming = 'skip' | 'leave' | null;
+type Confirming = JournalConfirm | null;
 
 const EMPTY_DRAFT: JournalDraft = { mood: [], notes: '' };
-
-const CONFIRM_COPY: Record<Exclude<Confirming, null>, { message: string; confirmLabel: string }> = {
-  skip: { message: "Let today's page rest?", confirmLabel: 'Let it rest' },
-  leave: { message: "Close without saving today's page?", confirmLabel: 'Close' },
-};
 
 export default function JournalScreen() {
   const route = useRoute<JournalRouteProp>();
@@ -189,13 +187,14 @@ export default function JournalScreen() {
               />
             </Reveal>
           )}
-          {log && <ReadPage log={log} />}
+          {log && <ReadPage log={log} todayISO={todayISO} />}
         </BottomSheetScrollView>
 
         <ConfirmCard
           visible={confirming !== null}
-          message={confirming ? CONFIRM_COPY[confirming].message : ''}
-          confirmLabel={confirming ? CONFIRM_COPY[confirming].confirmLabel : ''}
+          message={confirming ? JOURNAL_CONFIRM_COPY[confirming].message : ''}
+          confirmLabel={confirming ? JOURNAL_CONFIRM_COPY[confirming].confirmLabel : ''}
+          cancelLabel={confirming ? JOURNAL_CONFIRM_COPY[confirming].cancelLabel : ''}
           onConfirm={confirm}
           onCancel={() => setConfirming(null)}
         />
@@ -281,11 +280,11 @@ function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onSkip 
       <View style={styles.intro}>
         <Text style={[typography.prompt, styles.centered]}>How do you feel today?</Text>
         <Text style={[typography.body, styles.hint, styles.centered]}>
-          Pick a sky, a few moods and some words for today - or let the page rest.
+          Pick a sky, a few moods and some words for today, or let the page rest.
         </Text>
         <View style={styles.introActions}>
           <HandButton label="Start journaling" onPress={onNext} />
-          <HandButton label="I don't feel journaling today" tone="quiet" onPress={onSkip} />
+          <HandButton label="I don't feel like journaling today" tone="quiet" onPress={onSkip} />
         </View>
       </View>
     );
@@ -314,12 +313,12 @@ function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onSkip 
     return (
       <>
         <Text style={[typography.prompt, styles.stepPrompt]}>Write something about today:</Text>
-        <Text style={[typography.body, styles.hint]}>Optional - write as much or as little as you want.</Text>
+        <Text style={[typography.body, styles.hint]}>Optional: write as much or as little as you like.</Text>
         <NoteInput
           style={[typography.hand, styles.noteInput]}
           value={draft.notes}
           onChangeText={(notes) => onDraftChange({ ...draft, notes })}
-          placeholder="Woke up feeling light and ready to go..."
+          placeholder="Woke up feeling light and ready to go…"
           placeholderTextColor={colors.handInkFaint}
           multiline
           textAlignVertical="top"
@@ -332,7 +331,7 @@ function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onSkip 
   return (
     <>
       <Text style={[typography.body, styles.hint, styles.centered]}>Here is your page. Once saved, it stays as it is.</Text>
-      <ReadPage log={buildDayLog(date, draft)} />
+      <ReadPage log={buildDayLog(date, draft)} todayISO={todayISO} />
     </>
   );
 }
@@ -371,7 +370,7 @@ function SkyStep({ todayISO, sky, onPick }: SkyStepProps) {
       </View>
 
       <Text style={[typography.body, styles.hint]}>
-        Each sky represents a phase of your cycle. Choose the one that feels right today - or pick freely.
+        Each sky belongs to a season of your cycle. Choose the one that feels right today, or pick freely.
       </Text>
 
       <View style={styles.skyGrid}>
@@ -395,7 +394,8 @@ function SkyStep({ todayISO, sky, onPick }: SkyStepProps) {
   );
 }
 
-function ReadPage({ log }: { log: DayLog }) {
+function ReadPage({ log, todayISO }: { log: DayLog; todayISO: string }) {
+  const prompts = getPagePrompts(log.date, todayISO);
   if (log.skipped) {
     return <Text style={[typography.hand, styles.pageNote]}>You let this page rest.</Text>;
   }
@@ -404,13 +404,13 @@ function ReadPage({ log }: { log: DayLog }) {
       {log.sky && <SkyPolaroid sky={log.sky} tilted />}
       {log.mood && log.mood.length > 0 && (
         <>
-          <Text style={[typography.prompt, styles.prompt]}>How do you feel today?</Text>
+          <Text style={[typography.prompt, styles.prompt]}>{prompts.mood}</Text>
           <MoodRow moods={log.mood} />
         </>
       )}
       {!!log.notes && (
         <>
-          <Text style={[typography.prompt, styles.prompt]}>Write something about today:</Text>
+          <Text style={[typography.prompt, styles.prompt]}>{prompts.note}</Text>
           <Text style={typography.hand}>{log.notes}</Text>
         </>
       )}

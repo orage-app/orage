@@ -6,19 +6,20 @@ interface ConfirmCardProps {
   visible: boolean;
   message: string;
   confirmLabel: string;
+  cancelLabel: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
 // In-app confirm (Alert has no buttons on web).
-export default function ConfirmCard({ visible, message, confirmLabel, onConfirm, onCancel }: ConfirmCardProps) {
+export default function ConfirmCard({ visible, message, confirmLabel, cancelLabel, onConfirm, onCancel }: ConfirmCardProps) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.scrim}>
         <View style={styles.card}>
           <Text style={[typography.prompt, styles.message]}>{message}</Text>
           <View style={styles.actions}>
-            <HandButton label="Not yet" tone="quiet" onPress={onCancel} />
+            <HandButton label={cancelLabel} tone="quiet" onPress={onCancel} />
             <HandButton label={confirmLabel} onPress={onConfirm} />
           </View>
         </View>

@@ -13,9 +13,11 @@ import {
   canOpenJournal,
   getJournalDays,
   getMoodChoices,
+  getPagePrompts,
   getNeighbourJournalDays,
   getSkyChoices,
   isWrittenPage,
+  JOURNAL_CONFIRM_COPY,
   MAX_MOODS,
   replaceMood,
   SKY_CHOICE_COUNT,
@@ -250,5 +252,34 @@ describe('hasUnsavedDraft', () => {
   it('has nothing unsaved before anything was written', () => {
     expect(hasUnsavedDraft(empty, undefined, {})).toBe(false);
     expect(hasUnsavedDraft(empty, today, {})).toBe(false);
+  });
+});
+
+describe('getPagePrompts', () => {
+  it("asks about today on today's page", () => {
+    expect(getPagePrompts('2026-06-10', '2026-06-10')).toEqual({
+      mood: 'How do you feel today?',
+      note: 'Write something about today:',
+    });
+  });
+
+  it('looks back on a past page, without "today"', () => {
+    const prompts = getPagePrompts('2026-05-20', '2026-06-10');
+    expect(prompts).toEqual({ mood: 'How you felt', note: 'What you wrote' });
+    expect(Object.values(prompts).join(' ')).not.toMatch(/today/i);
+  });
+});
+
+describe('JOURNAL_CONFIRM_COPY', () => {
+  it('leaving keeps the writer on the page with "Keep writing", not a backwards "Not yet"', () => {
+    expect(JOURNAL_CONFIRM_COPY.leave).toEqual({
+      message: "Close without saving today's page?",
+      confirmLabel: 'Close',
+      cancelLabel: 'Keep writing',
+    });
+  });
+
+  it('letting the page rest can still be put off', () => {
+    expect(JOURNAL_CONFIRM_COPY.skip.cancelLabel).toBe('Not yet');
   });
 });

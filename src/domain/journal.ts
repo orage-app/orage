@@ -128,7 +128,22 @@ export function buildSkippedLog(dateISO: string): DayLog {
   return { date: dateISO, skipped: true };
 }
 
-// A page with something written on it, not one left to rest ("I don't feel journaling today").
+// A page with something written on it, not one left to rest ("I don't feel like journaling today").
 export function isWrittenPage(log: DayLog | undefined): boolean {
   return !!log && !log.skipped;
 }
+
+// The headings over a page's moods and note: today's page asks, a past page looks back.
+export function getPagePrompts(dateISO: string, todayISO: string): { mood: string; note: string } {
+  return dateISO === todayISO
+    ? { mood: 'How do you feel today?', note: 'Write something about today:' }
+    : { mood: 'How you felt', note: 'What you wrote' };
+}
+
+export type JournalConfirm = 'skip' | 'leave';
+
+// The journal's confirm cards. Cancel stays on the page, so its label says so.
+export const JOURNAL_CONFIRM_COPY: Record<JournalConfirm, { message: string; confirmLabel: string; cancelLabel: string }> = {
+  skip: { message: "Let today's page rest?", confirmLabel: 'Let it rest', cancelLabel: 'Not yet' },
+  leave: { message: "Close without saving today's page?", confirmLabel: 'Close', cancelLabel: 'Keep writing' },
+};

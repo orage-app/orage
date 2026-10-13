@@ -32,7 +32,7 @@ export interface DayLog {
   sky?: JournalSky;
   mood?: string[]; // mood icon ids (src/content/moodIcons.ts), at most 4
   notes?: string;
-  skipped?: boolean; // "I don't feel journaling today"
+  skipped?: boolean; // "I don't feel like journaling today"
   flow?: FlowIntensity; // not collected by the journal yet
   symptoms?: string[]; // not collected by the journal yet
 }
