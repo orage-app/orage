@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import ts from 'typescript';
+import app from '../../../app.json';
 import source from '../phaseContent.source.json';
 
 // The voice and typography rules (docs/COPY_REVIEW.md), checked over every string the app can
@@ -92,5 +93,14 @@ describe('app copy', () => {
 
   it('is in US English', () => {
     expect(offenders(/\b(cosy|energis\w*|colour\w*|favour\w*|flavour\w*|fibre|organis\w*|prioritis\w*|realis\w*|recognis\w*|centre|grey)\b/i)).toEqual([]);
+  });
+});
+
+describe('app name', () => {
+  it('shows as "Orage" on the phone and in the stores, with its ids unchanged', () => {
+    expect(app.expo.name).toBe('Orage');
+    expect(app.expo.slug).toBe('orage');
+    expect(app.expo.android.package).toBe('app.orage');
+    expect(app.expo.ios.bundleIdentifier).toBe('app.orage');
   });
 });

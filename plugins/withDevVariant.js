@@ -1,5 +1,5 @@
 // Gives the debug (dev) build its own Android id and name, so it installs next to the release
-// build instead of replacing it: "orage dev" (app.orage.dev) beside "orage" (app.orage).
+// build instead of replacing it: "Orage dev" (app.orage.dev) beside "Orage" (app.orage).
 // Each one keeps its own data, permissions and notifications.
 const fs = require('fs');
 const path = require('path');
