@@ -10,8 +10,8 @@ const SOURCE = path.join(ROOT, 'assets/brand/orage-icon.svg');
 const ASSETS = path.join(ROOT, 'assets');
 const SIZE = 1024;
 const INK = '#0f172a'; // colors.textPrimary
-// Plain autumn peach (colors.phaseTint.luteal), also the splash and adaptive icon background in app.json.
-const BACKGROUND = '#f4dfd1';
+// Brand blue (not an app theme colour), also the splash, adaptive icon and notification colour in app.json.
+const BACKGROUND = '#C2D1E5';
 // Extra width (viewBox units, out of 90) given to the logo's strokes where it's drawn as one flat
 // shape (notification, themed icon): the thin hand-drawn lines get lost at status bar size.
 const BOLD = 2;
@@ -40,7 +40,7 @@ async function onCanvas(glyphRatio, background, bold = 0) {
   return base.composite([{ input: await glyph(size, INK, bold), left: offset, top: offset }]).png();
 }
 
-// iOS / generic icon: glyph on the peach.
+// iOS / generic icon: glyph on the brand blue.
 await (await onCanvas(0.62, BACKGROUND)).toFile(path.join(ASSETS, 'icon.png'));
 // Android adaptive: the launcher crops to a circle/squircle, keep the glyph inside the safe zone.
 // The background is app.json's backgroundColor; the themed (monochrome) icon gets the bold glyph.
