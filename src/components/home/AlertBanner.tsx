@@ -15,6 +15,14 @@ interface AlertBannerProps {
   openSignal?: number; // each new value opens the sheet (a storm reminder was tapped)
 }
 
+// What TalkBack / VoiceOver reads: the message, the note, then the action, each closed by one full
+// stop (the copy may already end with one: "…longer than usual." read as "usual.. Update").
+export function getBannerLabel(message: string, note?: string): string {
+  const sentence = (text: string) => (/[.?!…]$/.test(text) ? text : `${text}.`);
+  const parts = note ? [message, note] : [message];
+  return [...parts.map(sentence), 'Update'].join(' ');
+}
+
 // Rounded pill under the season title: today's sky news, with "Update" opening a small sheet
 // asking what's going on: a storm or light rain (a tap on the banner alone never changes anything).
 export default function AlertBanner({ icon, message, note, renderSheet, openSignal }: AlertBannerProps) {
@@ -39,7 +47,7 @@ export default function AlertBanner({ icon, message, note, renderSheet, openSign
         style={styles.banner}
         onPress={() => open(false)}
         accessibilityRole="button"
-        accessibilityLabel={`${message}${note ? ` ${note}` : ''}. Update`}
+        accessibilityLabel={getBannerLabel(message, note)}
       >
         <Icon name={icon} />
         <View style={styles.text}>

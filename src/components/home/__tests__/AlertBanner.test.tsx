@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import AlertBanner from '../AlertBanner';
+import AlertBanner, { getBannerLabel } from '../AlertBanner';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -65,5 +65,19 @@ describe('AlertBanner', () => {
     });
     const texts = renderer.root.findAllByType(Text).map((t) => t.props.children);
     expect(texts).toEqual(['Your storm may roll in around Sunday.', 'Give or take a few days.', 'Update']);
+  });
+});
+
+describe('getBannerLabel', () => {
+  it('closes each part with one full stop, never two', () => {
+    expect(getBannerLabel('This storm is lasting longer than usual.')).toBe('This storm is lasting longer than usual. Update');
+    expect(getBannerLabel('How is the weather today?')).toBe('How is the weather today? Update');
+    expect(getBannerLabel('Storm around Sunday')).toBe('Storm around Sunday. Update');
+    expect(getBannerLabel('Your storm may roll in around Sunday.', 'Give or take a few days.')).toBe(
+      'Your storm may roll in around Sunday. Give or take a few days. Update'
+    );
+    expect(getBannerLabel('Storm around Sunday', 'Give or take a few days')).toBe(
+      'Storm around Sunday. Give or take a few days. Update'
+    );
   });
 });
