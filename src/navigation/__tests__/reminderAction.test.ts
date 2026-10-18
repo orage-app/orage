@@ -1,5 +1,5 @@
 import { StackRouter } from '@react-navigation/routers';
-import { getReminderAction } from '../reminderAction';
+import { getReminderAction, openReminder } from '../reminderAction';
 
 const routeNames = ['MainTabs', 'Journal', 'YourCycles'];
 const router = StackRouter({});
@@ -43,4 +43,21 @@ describe('getReminderAction', () => {
     expect(fromCycles.routes.map((r) => r.name)).toEqual(['MainTabs', 'Journal']);
     expect(fromCycles.routes[1].params).toEqual({ date: '2026-10-11' });
   });
+});
+
+describe('openReminder', () => {
+  it.each(['journal', 'stormComing'] as const)(
+    'a %s reminder closes the small sheets before navigating (none stays on top of the page it opens)',
+    (kind) => {
+      const steps: string[] = [];
+      openReminder(
+        kind,
+        '2026-10-11',
+        42,
+        () => steps.push('dismiss sheets'),
+        (action) => steps.push(`navigate ${(action.payload as { name: string }).name}`)
+      );
+      expect(steps).toEqual(['dismiss sheets', `navigate ${kind === 'journal' ? 'Journal' : 'MainTabs'}`]);
+    }
+  );
 });

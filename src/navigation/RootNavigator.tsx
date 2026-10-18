@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useBottomSheetModal } from '@gorhom/bottom-sheet';
 import { createNavigationContainerRef, NavigationContainer, NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useCycleStore } from '../store/cycleStore';
@@ -9,7 +10,7 @@ import YourCyclesScreen from '../screens/YourCyclesScreen';
 import TabNavigator, { MainTabsParamList } from './TabNavigator';
 import { getTodayISO } from '../domain/dateMath';
 import { ReminderKind } from '../domain/reminders';
-import { getReminderAction } from './reminderAction';
+import { openReminder } from './reminderAction';
 import { useReminderScheduling } from '../hooks/useReminderScheduling';
 import { useReminderTap } from '../store/reminderScheduler';
 import { NativeStackNavigationOptions } from '@react-navigation/native-stack';
@@ -24,10 +25,6 @@ export type RootStackParamList = {
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
-function openReminder(kind: ReminderKind) {
-  navigationRef.dispatch(getReminderAction(kind, getTodayISO(), Date.now()));
-}
-
 // Routes drawn as a bottom sheet (SheetScreen) over the current screen: the route itself is
 // transparent and doesn't animate; the sheet slides up and down on its own.
 const SHEET_ROUTE: NativeStackNavigationOptions = {
@@ -40,7 +37,11 @@ export default function RootNavigator() {
   const hasOnboarded = useCycleStore((state) => state.currentCycle !== null);
   const [navigationReady, setNavigationReady] = useState(false);
   useReminderScheduling();
-  useReminderTap(openReminder, navigationReady && hasOnboarded);
+  const { dismissAll } = useBottomSheetModal();
+  useReminderTap(
+    (kind: ReminderKind) => openReminder(kind, getTodayISO(), Date.now(), dismissAll, navigationRef.dispatch),
+    navigationReady && hasOnboarded
+  );
 
   return (
     <NavigationContainer ref={navigationRef} onReady={() => setNavigationReady(true)}>
