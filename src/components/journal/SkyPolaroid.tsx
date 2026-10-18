@@ -5,6 +5,7 @@ import { getPhaseLabel } from '../../domain/phaseContent';
 import { JournalSky } from '../../domain/types';
 import { getPaintingSource } from '../../illustrations';
 import { colors, radii, shadows, sizes, spacing, springs, typography } from '../../theme';
+import { useFinishOnResume } from '../ui/Reveal';
 
 interface SkyPolaroidProps {
   sky: JournalSky;
@@ -33,6 +34,7 @@ export default function SkyPolaroid({ sky, width = sizes.polaroid, tilted = fals
   useEffect(() => {
     if (dropping) progress.value = withSpring(1, springs.soft);
   }, [dropping, progress]);
+  useFinishOnResume(progress);
 
   const restTilt = tilted ? TILT : 0;
   const motionStyle = useAnimatedStyle(() => ({

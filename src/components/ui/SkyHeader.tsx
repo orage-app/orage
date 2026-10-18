@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PaintingId } from '../../content/skies';
 import { getPaintingSource } from '../../illustrations';
 import { durations, palette, Season, sizes, skyVeil } from '../../theme';
+import { useFinishOnResume } from './Reveal';
 
 interface SkyHeaderProps {
   painting: PaintingId;
@@ -68,6 +69,7 @@ function SkyLayer({ painting, veil, width, height, onShown }: SkyLayerProps) {
     // Runs once per layer: a layer's painting never changes (layers are keyed by it).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useFinishOnResume(opacity, onShown);
   const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
   const fadeTop = Math.max(0, height - sizes.skyFadeHeight);
   // Unique per layer: on web SVG ids are global, and Home and Season show the same painting at
