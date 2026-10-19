@@ -11,7 +11,7 @@ const ASSETS = path.join(ROOT, 'assets');
 const SIZE = 1024;
 const INK = '#0f172a'; // colors.textPrimary
 // Brand blue (not an app theme colour), also the splash, adaptive icon and notification colour in app.json.
-const BACKGROUND = '#C2D1E5';
+const BACKGROUND = '#D9E3F0';
 // Extra width (viewBox units, out of 90) given to the logo's strokes where it's drawn as one flat
 // shape (notification, themed icon): the thin hand-drawn lines get lost at status bar size.
 const BOLD = 2;
