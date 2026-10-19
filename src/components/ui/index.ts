@@ -18,4 +18,4 @@ export { default as Toggle } from './Toggle';
 export { default as SheetModal, sheetStyles } from './SheetModal';
 export { default as SheetScreen, SheetFooter } from './SheetScreen';
 export type { SheetHandle } from './SheetScreen';
-export { activateProps } from './a11y';
+export { activateProps, hiddenProps } from './a11y';

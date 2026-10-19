@@ -12,3 +12,11 @@ export function activateProps(onActivate: () => void) {
     },
   };
 }
+
+// Hides a view and everything in it from screen readers while `hidden` (TalkBack and VoiceOver).
+export function hiddenProps(hidden: boolean) {
+  return {
+    accessibilityElementsHidden: hidden,
+    importantForAccessibility: hidden ? ('no-hide-descendants' as const) : ('auto' as const),
+  };
+}

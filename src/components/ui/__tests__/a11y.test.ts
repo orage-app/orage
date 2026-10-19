@@ -1,5 +1,5 @@
 import { AccessibilityActionEvent } from 'react-native';
-import { activateProps } from '../a11y';
+import { activateProps, hiddenProps } from '../a11y';
 
 const action = (actionName: string) => ({ nativeEvent: { actionName } }) as AccessibilityActionEvent;
 
@@ -16,5 +16,12 @@ describe('activateProps', () => {
     const onActivate = jest.fn();
     activateProps(onActivate).onAccessibilityAction(action('longpress'));
     expect(onActivate).not.toHaveBeenCalled();
+  });
+});
+
+describe('hiddenProps', () => {
+  it('hides a view and its children from TalkBack and VoiceOver', () => {
+    expect(hiddenProps(true)).toEqual({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' });
+    expect(hiddenProps(false)).toEqual({ accessibilityElementsHidden: false, importantForAccessibility: 'auto' });
   });
 });
