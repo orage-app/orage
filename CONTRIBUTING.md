@@ -6,6 +6,7 @@ Thank you for wanting to help. Orage is small and run by one person, so please o
 
 - `npm test` passes. A fix or a new rule comes with its test; pure logic lives in `src/domain/` and is tested there.
 - `npx tsc --noEmit` passes.
+- `npm run lint` passes (Expo's ESLint rules: hooks and imports, no style rules).
 - For anything that touches Android dependencies: `npm run check:google-free` after a release build.
 
 ## House rules

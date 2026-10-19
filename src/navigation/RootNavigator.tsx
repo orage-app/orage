@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useBottomSheetModal } from '@gorhom/bottom-sheet';
 import { createNavigationContainerRef, NavigationContainer, NavigatorScreenParams } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createNativeStackNavigator, NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { useCycleStore } from '../store/cycleStore';
 import OnboardingScreen from '../screens/onboarding/OnboardingScreen';
 import JournalOfferSheet from '../components/journal/JournalOfferSheet';
@@ -13,7 +13,6 @@ import { ReminderKind } from '../domain/reminders';
 import { openReminder } from './reminderAction';
 import { useReminderScheduling } from '../hooks/useReminderScheduling';
 import { useReminderTap } from '../store/reminderScheduler';
-import { NativeStackNavigationOptions } from '@react-navigation/native-stack';
 
 export type RootStackParamList = {
   Onboarding: undefined;

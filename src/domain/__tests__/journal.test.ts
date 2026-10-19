@@ -3,7 +3,6 @@ import { getPaintingForDate } from '../skies';
 import { glyphs } from '../../components/icons/glyphs.generated';
 import { MOOD_ICONS, SEASON_MOOD_COUNT, SEASON_MOODS } from '../../content/moodIcons';
 import { CycleStatus } from '../cycleStatus';
-import { DayLog } from '../types';
 import {
   getJournalOpenDate,
   hasDraft,

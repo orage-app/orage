@@ -54,6 +54,7 @@ type EditingRow = LengthKind | null;
 
 // Dev builds only, and required only there: release builds drop the branch, so none of the dev
 // tools ship in the release bundle.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- a static import would ship them
 const SettingsDevTools: ComponentType | null = __DEV__ ? require('../dev/SettingsDevTools').default : null;
 
 export default function SettingsScreen() {

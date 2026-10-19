@@ -1,7 +1,7 @@
 import { CurrentCycle, CycleRecord, CycleSettings } from '../types';
 import { getCycleStatus } from '../cycleStatus';
 import { getEffectiveAverages } from '../cycleStats';
-import { addDays, daysBetween } from '../dateMath';
+import { addDays } from '../dateMath';
 import {
   getCurrentCycleSummary,
   getDayStatus,

@@ -34,6 +34,7 @@ export function useForecastRange(
 ): PhaseGroup[] {
   const known = useMemo(
     () => new Map<string, ForecastDayInfo>(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a fresh cache whenever any of these change
     [settings, currentCycle, history, todayISO, lightRainDays]
   );
   return useMemo(() => {

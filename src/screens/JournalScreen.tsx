@@ -66,6 +66,7 @@ export default function JournalScreen() {
     if (route.params === firstParams.current) return;
     setDate(getJournalOpenDate(route.params?.date, todayISO, logsByDate));
     // Only a new request turns the page, not a new day or a saved page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.params]);
   const log = logsByDate[date];
 
@@ -137,6 +138,7 @@ export default function JournalScreen() {
       </SheetFooter>
     ),
     // goToStep and forward are rebuilt each render; they only change with these.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [stepping, step, draft, date]
   );
 

@@ -28,6 +28,7 @@ Orage is an [Expo](https://docs.expo.dev/) (SDK 57) app in React Native and Type
 ```sh
 npm ci                 # also applies patches/ (see "No Google libraries" below)
 npm test               # Jest
+npm run lint           # ESLint
 ```
 
 **Dev build** ("Orage dev", `app.orage.dev`, beside the release app with its own data):
