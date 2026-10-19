@@ -174,7 +174,7 @@ const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selec
         </View>
         <Icon name={day.weather.icon} size={sizes.iconSm} color={colors.textSecondary} />
       </View>
-      {/* Today's dot, and the journal's teal one beside it when the day has a written page. */}
+      {/* Today's dot, and the journal's navy one beside it when the day has a written page. */}
       <View style={styles.marks}>
         {day.isToday && <AccentDot size={sizes.todayDot} />}
         {written && <View style={styles.journalDot} />}
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs / 2,
   },
-  // A written journal page, in the journal's colour.
+  // A written journal page, in the app's action colour.
   journalDot: { width: sizes.todayDot, height: sizes.todayDot, borderRadius: radii.pill, backgroundColor: colors.handAccent },
   legend: {
     flexDirection: 'row',

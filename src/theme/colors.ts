@@ -44,12 +44,13 @@ export const colors = {
   sketch: '#e5e1da', // hand-drawn outlines: sky frame, empty mood circles, skip button
   handInk: '#a69797', // handwriting, mood icons, day arrows
   handInkFaint: 'rgba(166, 151, 151, 0.5)', // handwriting placeholder
-  handAccent: '#5f958d', // journal: "Next" / "Save this page" links, filled buttons ("Start journaling")
+  // The app's one action colour, navy like the primary buttons (TEST_FINDINGS P3: teal left the theme).
+  handAccent: palette.ink, // journal: "Next" / "Save this page" links, filled buttons ("Start journaling")
   scrim: 'rgba(15, 23, 42, 0.25)', // behind the confirm card
 
   // Bottom sheets, toggles, destructive rows.
   sheetTint: 'rgba(232, 237, 245, 0.96)', // "Your cycles" and banner sheets
-  toggleOn: '#5f958d', // = handAccent, as in the settings mockup
+  toggleOn: palette.ink, // = handAccent
   toggleOff: '#e5e7eb',
   caution: '#a8674e', // muted clay: "Delete my data", form errors (no red, see tone rules)
   pressedOverlay: 'rgba(15, 23, 42, 0.04)',

@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { colors } from '../colors';
 
 // AGENTS rules checked over the source: tokens from src/theme, haptics on a few moments only.
 const SRC = path.join(__dirname, '../..');
@@ -18,6 +19,20 @@ describe('theme tokens', () => {
   it('no raw opacity values in styles (use opacities)', () => {
     const offenders = sourceFiles().filter((file) => /opacity: 0?\.\d/.test(fs.readFileSync(file, 'utf8')));
     expect(offenders.map(relative)).toEqual([]);
+  });
+});
+
+// One action colour for the whole app, the navy of the primary buttons (TEST_FINDINGS P3): switches,
+// the journal's buttons and links, the Calendar's journal dot. Teal left the theme.
+describe('action colour', () => {
+  it('switches and the journal accent are the navy of the primary buttons', () => {
+    expect(colors.toggleOn).toBe(colors.textPrimary);
+    expect(colors.handAccent).toBe(colors.textPrimary);
+  });
+
+  it('no teal anywhere in the source or the theme', () => {
+    const files = [...sourceFiles(), path.join(SRC, 'theme/colors.ts')];
+    expect(files.filter((file) => /#5f958d/i.test(fs.readFileSync(file, 'utf8'))).map(relative)).toEqual([]);
   });
 });
 
