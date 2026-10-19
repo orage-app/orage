@@ -51,33 +51,20 @@ describe('AlertBanner', () => {
     expect(renderer.toJSON()).toContain('storm');
   });
 
-  it('shows the note as a quieter second line', () => {
+  it('shows only the message, then Update (no second line, TEST_FINDINGS P4)', () => {
     let renderer!: ReactTestRenderer;
     act(() => {
-      renderer = create(
-        <AlertBanner
-          icon="cloud-lightning"
-          message="Your storm may roll in around Sunday."
-          note="Give or take a few days."
-          renderSheet={() => null}
-        />
-      );
+      renderer = create(<AlertBanner icon="cloud-lightning" message="Storm around Sunday." renderSheet={() => null} />);
     });
     const texts = renderer.root.findAllByType(Text).map((t) => t.props.children);
-    expect(texts).toEqual(['Your storm may roll in around Sunday.', 'Give or take a few days.', 'Update']);
+    expect(texts).toEqual(['Storm around Sunday.', 'Update']);
   });
 });
 
 describe('getBannerLabel', () => {
-  it('closes each part with one full stop, never two', () => {
-    expect(getBannerLabel('This storm is lasting longer than usual.')).toBe('This storm is lasting longer than usual. Update');
+  it('closes the message with one full stop, never two', () => {
+    expect(getBannerLabel('A longer storm than usual.')).toBe('A longer storm than usual. Update');
     expect(getBannerLabel('How is the weather today?')).toBe('How is the weather today? Update');
     expect(getBannerLabel('Storm around Sunday')).toBe('Storm around Sunday. Update');
-    expect(getBannerLabel('Your storm may roll in around Sunday.', 'Give or take a few days.')).toBe(
-      'Your storm may roll in around Sunday. Give or take a few days. Update'
-    );
-    expect(getBannerLabel('Storm around Sunday', 'Give or take a few days')).toBe(
-      'Storm around Sunday. Give or take a few days. Update'
-    );
   });
 });

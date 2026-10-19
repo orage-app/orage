@@ -52,7 +52,6 @@ export default function HomeScreen() {
   const { status, todayISO, settings, currentCycle, history, daily } = today;
 
   let bannerMessage: string;
-  let bannerNote: string | undefined;
   // An ordinary day's banner takes the icon of today's painting, like the row below.
   let bannerIcon: IconName = getDayWeather(status, todayISO).icon;
   const stormNews = getStormBanner(today.next, todayISO);
@@ -64,9 +63,8 @@ export default function HomeScreen() {
     bannerMessage = 'Light rain today, not a storm.';
     bannerIcon = LIGHT_RAIN.icon;
   } else if (stormNews) {
-    // The storm's day first, then how firm it is; late, it never counts the days.
-    bannerMessage = stormNews.message;
-    bannerNote = stormNews.note;
+    // The storm's day only; late, it never counts the days.
+    bannerMessage = stormNews;
     bannerIcon = today.next.late ? 'cloud' : 'cloud-lightning';
   } else {
     // Ordinary day: the banner just asks, like the landing page; storm news replaces it when needed.
@@ -103,7 +101,6 @@ export default function HomeScreen() {
         <AlertBanner
           icon={bannerIcon}
           message={bannerMessage}
-          note={bannerNote}
           renderSheet={(close, fromSignal) => (
             <StormSheet currentCycle={currentCycle} todayISO={todayISO} onClose={close} startOnStorm={fromSignal} />
           )}
