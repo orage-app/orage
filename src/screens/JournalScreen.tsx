@@ -154,7 +154,8 @@ export default function JournalScreen() {
       onBlockedClose={() => setConfirming('leave')}
     >
       <PaperPage>
-        {/* The top row stays put while the page scrolls under it. */}
+        {/* The top row and the date stay put while the page scrolls under them: scrolled with the
+            page, the date was sliced under the Close row (TEST_FINDINGS E3). */}
         <View style={styles.topBar}>
           {stepping ? (
             <View style={styles.navRow}>
@@ -163,6 +164,7 @@ export default function JournalScreen() {
           ) : (
             <DayNav {...neighbours} onChange={setDate} />
           )}
+          <Text style={[typography.cardTitle, styles.date]}>{formatLongDate(date)}</Text>
         </View>
         <BottomSheetScrollView
           ref={scroll}
@@ -173,8 +175,6 @@ export default function JournalScreen() {
           ]}
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={[typography.cardTitle, styles.date]}>{formatLongDate(date)}</Text>
-
           {mode === 'write' && (
             // Keyed by step: each step fades in on its own page.
             <Reveal key={step} index={0} style={styles.step}>
