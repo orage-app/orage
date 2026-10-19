@@ -168,7 +168,7 @@ export type RemindersOffered = Record<ReminderOffer, boolean>;
 
 export const NO_REMINDERS_OFFERED: RemindersOffered = { storm: false, journal: false };
 
-// Notifications refused: Settings' row, and the offers (as a sentence) say the same.
+// Notifications refused: Settings' card and the offers say the same (REMINDER_OFFER_COPY.refused).
 export const NOTIFICATIONS_OFF = {
   label: 'Notifications are off for Orage',
   note: 'Allow them in your phone’s settings',

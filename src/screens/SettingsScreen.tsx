@@ -1,5 +1,5 @@
-import { ComponentType, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { ComponentType, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
@@ -31,21 +31,16 @@ import {
   JOURNAL_FREQUENCIES,
   journalFrequencyLabel,
   JournalFrequency,
-  NOTIFICATIONS_OFF,
+  REMINDER_OFFER_COPY,
   ReminderKind,
   STORM_REMINDER_ROWS,
   shiftJournalTime,
 } from '../domain/reminders';
 import { learnedNote, LengthKind, LENGTH_BOUNDS, stepLength, withLength } from '../domain/settings';
+import { useReminderSwitches } from '../hooks/useReminderSwitches';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { useCycleStore } from '../store/cycleStore';
-import {
-  getNotificationPermission,
-  NotificationPermission,
-  notificationsSupported,
-  openNotificationSettings,
-  requestNotificationPermission,
-} from '../store/notifications';
+import { notificationsSupported } from '../store/notifications';
 import type { MainTabsParamList } from '../navigation/TabNavigator';
 import { usePrefsStore } from '../store/prefsStore';
 import { clearAllData, exportAllData } from '../store/userData';
@@ -240,43 +235,17 @@ function formatStartDate(dateISO: string, todayISO: string): string {
 
 type JournalEditing = 'frequency' | 'time' | null;
 
-// Each reminder has its own switch. The first one switched on asks the phone for permission; if
-// it's refused, the switch stays off and a row leads to the phone's settings. While the phone
-// blocks notifications every switch shows off, but the choices are kept: allowed again, the
-// switches that were on come back on.
+// Each reminder has its own switch (useReminderSwitches: the phone's permission, kept choices).
+// While notifications are off for Orage, a card above the switches says so and opens the phone's
+// settings.
 function RemindersSection({ todayISO }: { todayISO: string }) {
   const reminders = usePrefsStore((s) => s.reminders);
-  const setReminderEnabled = usePrefsStore((s) => s.setReminderEnabled);
   const setJournalTime = usePrefsStore((s) => s.setJournalTime);
   const setJournalFrequency = usePrefsStore((s) => s.setJournalFrequency);
-  const [permission, setPermission] = useState<NotificationPermission | null>(null);
-  const [refused, setRefused] = useState(false);
+  const { isOn, switchReminder, showBlocked, openSettings } = useReminderSwitches(todayISO);
   const [journalEditing, setJournalEditing] = useState<JournalEditing>(null);
   const editJournal = (row: Exclude<JournalEditing, null>) => setJournalEditing(journalEditing === row ? null : row);
 
-  // Checked again on coming back to the app: notifications may have been allowed in the phone's settings.
-  useEffect(() => {
-    const refresh = () => getNotificationPermission().then(setPermission);
-    refresh();
-    const subscription = AppState.addEventListener('change', (state) => state === 'active' && refresh());
-    return () => subscription.remove();
-  }, []);
-
-  const switchReminder = async (kind: ReminderKind, on: boolean) => {
-    if (!on) {
-      setReminderEnabled(kind, false, todayISO);
-      return;
-    }
-    const result = await requestNotificationPermission();
-    setPermission(result);
-    setRefused(result !== 'granted');
-    if (result === 'granted') setReminderEnabled(kind, true, todayISO);
-  };
-
-  const blocked = permission !== null && permission !== 'granted';
-  const isOn = (kind: ReminderKind) => reminders.enabled[kind] && !blocked;
-  const anyOn = Object.values(reminders.enabled).some(Boolean);
-  const showBlocked = blocked && (anyOn || refused);
   const { journalTime, journalEvery } = reminders;
   const reminderToggle = (kind: ReminderKind, label: string) => (
     <Toggle label={label} value={isOn(kind)} onChange={(on) => switchReminder(kind, on)} />
@@ -285,6 +254,7 @@ function RemindersSection({ todayISO }: { todayISO: string }) {
   return (
     <View style={styles.section}>
       <SectionHeader label="Reminders" inset />
+      {showBlocked && <NotificationsOffCard onOpenSettings={openSettings} />}
       <Card>
         {STORM_REMINDER_ROWS.map(({ kind, label, note }) => (
           <View key={kind}>
@@ -326,25 +296,31 @@ function RemindersSection({ todayISO }: { todayISO: string }) {
             )}
           </>
         )}
-        {showBlocked && (
-          <>
-            <Divider />
-            <Row
-              label={NOTIFICATIONS_OFF.label}
-              note={NOTIFICATIONS_OFF.note}
-              labelColor={colors.caution}
-              onPress={() => openNotificationSettings()}
-            />
-          </>
-        )}
       </Card>
     </View>
+  );
+}
+
+// Above the switches, so it's seen first (TEST_FINDINGS P8: a caution row under the card was easy
+// to miss). Same look as Home's reminder offer once refused.
+function NotificationsOffCard({ onOpenSettings }: { onOpenSettings: () => void }) {
+  const { title, body } = REMINDER_OFFER_COPY.refused;
+  return (
+    <Card style={styles.offCard}>
+      <Text style={typography.bodyStrong}>{title}</Text>
+      <Text style={[typography.body, styles.secondary]}>{body}</Text>
+      <View style={styles.offAction}>
+        <Button label="Open settings" onPress={onOpenSettings} compact />
+      </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.lg },
   section: { gap: spacing.md },
+  offCard: { padding: spacing.lg, gap: spacing.sm },
+  offAction: { flexDirection: 'row', marginTop: spacing.sm },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   secondary: { color: colors.textSecondary },
   // "It varies a lot", a plain link centred under the cycle's stepper (TEST_FINDINGS P2).
