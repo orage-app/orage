@@ -38,9 +38,6 @@ export const colors = {
     luteal: '#f4dfd1', // autumn: amber rose
     late: '#e7e5e8', // between seasons: overcast
   },
-  // Days the storm may come on (a forecast storm's range): winter, paler.
-  stormPossible: '#f2f4f8',
-
   // Journal: a lined notebook page with pencil-like strokes.
   paper: '#f8fbfe', // page background
   paperLine: '#eceff2', // ruled lines

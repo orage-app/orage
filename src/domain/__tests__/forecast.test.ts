@@ -9,7 +9,6 @@ import {
   getForecastRange,
   getMonthForecast,
   getNextStorm,
-  getStormWindows,
   groupForecastDays,
   getPassedCycles,
   getStatusPhase,
@@ -346,47 +345,14 @@ describe('getNextStorm', () => {
   });
 });
 
-describe('getStormWindows', () => {
+describe('getForecastDayInfo — no storm range shown', () => {
+  // The forecast range greyed out most of a month (TEST_FINDINGS P6): a day carries no mark for it.
   const currentCycle: CurrentCycle = { periodStartDate: '2026-03-01', periodEndDate: '2026-03-05' };
   const averages = getEffectiveAverages([], currentCycle.periodStartDate, fallback);
-  const windows = getStormWindows(getNextStorm(averages, currentCycle, [], '2026-03-10'), averages, 4);
 
-  it('places one storm every cycle length', () => {
-    expect(windows.map((w) => w.expected)).toEqual(['2026-03-29', '2026-04-26', '2026-05-24', '2026-06-21']);
-  });
-
-  it('widens the range the further ahead the storm is', () => {
-    const widths = windows.map((w) => daysBetween(w.earliest, w.latest));
-    for (let k = 1; k < widths.length; k++) expect(widths[k]).toBeGreaterThan(widths[k - 1]);
-  });
-});
-
-describe('getForecastDayInfo — storm possible', () => {
-  const currentCycle: CurrentCycle = { periodStartDate: '2026-03-01', periodEndDate: '2026-03-05' };
-  const averages = getEffectiveAverages([], currentCycle.periodStartDate, fallback);
-  const possible = (date: string, todayISO = '2026-03-10') =>
-    getForecastDayInfo(fallback, currentCycle, [], date, todayISO).day.stormPossible;
-
-  it('marks the coming days around the expected storm, not the storm days themselves', () => {
-    expect(possible(addDays('2026-03-01', averages.earliestLength))).toBe(true); // first day of the range
-    expect(possible('2026-03-28')).toBe(true); // the day before the expected storm
-    expect(possible('2026-03-29')).toBe(false); // the expected storm (a storm day)
-    expect(possible(addDays('2026-03-01', averages.latestLength))).toBe(true); // last day of the range
-    expect(possible(addDays('2026-03-01', averages.latestLength + 1))).toBe(false);
-    expect(possible('2026-03-15')).toBe(false); // mid-cycle
-  });
-
-  it('never marks today or the past', () => {
-    expect(possible('2026-03-27', '2026-03-27')).toBe(false);
-    expect(possible('2026-03-05')).toBe(false);
-  });
-
-  it('marks a wider range for a storm further ahead', () => {
-    const count = (from: string, to: string) => {
-      let n = 0;
-      for (let d = from; d <= to; d = addDays(d, 1)) if (possible(d)) n++;
-      return n;
-    };
-    expect(count('2026-05-01', '2026-06-15')).toBeGreaterThan(count('2026-03-11', '2026-04-15'));
+  it('gives a coming day inside the range only its date, season, cycle day and weather', () => {
+    const date = addDays(currentCycle.periodStartDate, averages.earliestLength);
+    const { day } = getForecastDayInfo(fallback, currentCycle, [], date, '2026-03-10');
+    expect(Object.keys(day).sort()).toEqual(['cycleDay', 'date', 'isToday', 'phase', 'weather']);
   });
 });

@@ -14,19 +14,15 @@ import { isHighlightSeason } from './seasonTint';
 
 const WEEKDAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-// The band a day sits on: its season's (winter, summer), the paler one of a day the storm may
-// come on, or none.
-type Band = ForecastPhase | 'possible' | null;
-function bandOf(day: ForecastDay | undefined): Band {
-  if (!day) return null;
-  if (isHighlightSeason(day.phase)) return day.phase;
-  return day.stormPossible ? 'possible' : null;
+// The band a day sits on: its season's (winter, summer), or none.
+function bandOf(day: ForecastDay | undefined): ForecastPhase | null {
+  return day && isHighlightSeason(day.phase) ? day.phase : null;
 }
 const LEGEND: ForecastPhase[] = ['menstrual', 'follicular', 'ovulation', 'luteal'];
 
 // The Forecast as a month: each day's weather in a grid. Winter and summer days sit on a band in
-// their season's colour; the other seasons only tint the day number (seasonTint.ts). Days the
-// storm may come on (its forecast range) sit on a paler winter band.
+// their season's colour; the other seasons only tint the day number (seasonTint.ts). The storm's
+// forecast range isn't drawn (TEST_FINDINGS P6): it greyed out most of a month.
 // Tapping a day shows it in the card below; today is picked when the month holds it.
 export default function ForecastCalendar(props: ForecastViewProps) {
   const { currentCycle, history, logsByDate, todayISO, earliest, latest, onOpenDay, onOpenStorm, onTodayVisibleChange, ref } =
@@ -96,8 +92,7 @@ export default function ForecastCalendar(props: ForecastViewProps) {
           </View>
         ))}
 
-        {/* On the card's white, like the days: a band for winter and summer, a dot for the others,
-            and the paler band of the days the storm may come on. */}
+        {/* On the card's white, like the days: a band for winter and summer, a dot for the others. */}
         <View style={styles.legend}>
           {LEGEND.map((phase) => (
             <View key={phase} style={styles.legendItem}>
@@ -112,12 +107,6 @@ export default function ForecastCalendar(props: ForecastViewProps) {
               </Text>
             </View>
           ))}
-          <View style={styles.legendItem}>
-            <View style={[styles.legendBand, { backgroundColor: colors.stormPossible }]} />
-            <Text style={[typography.label, styles.legendText]} maxFontSizeMultiplier={maxFontScale.pill}>
-              Storm possible
-            </Text>
-          </View>
         </View>
       </Card>
 
@@ -150,7 +139,6 @@ interface CalendarDayProps {
 const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selected, written, onPress }: CalendarDayProps) {
   const tint = colors.phaseTint[day.phase];
   const highlight = isHighlightSeason(day.phase);
-  const band = bandOf(day);
   return (
     <Pressable
       style={styles.cell}
@@ -162,12 +150,12 @@ const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selec
       {/* Coloured shapes are mounted as they appear, keyed by their look, never recoloured:
           Android drops the rounding when a view goes from no background to a colour
           (react-native#52415), and some days came out square. */}
-      {band && (
+      {highlight && (
         <View
-          key={`band-${band}-${startsBand}-${endsBand}`}
+          key={`band-${day.phase}-${startsBand}-${endsBand}`}
           style={[
             styles.band,
-            { backgroundColor: highlight ? tint : colors.stormPossible },
+            { backgroundColor: tint },
             startsBand && styles.bandStart,
             endsBand && styles.bandEnd,
           ]}
@@ -220,7 +208,6 @@ function DayCard({ day, link, onOpen, storm, onOpenStorm }: DayCardProps) {
         <Text style={[typography.label, styles.dayPhase]}>
           {phaseName(day.phase)} · {cycleDayLabel(day)}
         </Text>
-        {day.stormPossible && <Text style={[typography.label, styles.dayPhase]}>Your storm may come on this day.</Text>}
       </View>
       {link.canOpen && <Divider />}
       {link.canOpen && <Row icon="notebook" label={link.label} onPress={onOpen} />}

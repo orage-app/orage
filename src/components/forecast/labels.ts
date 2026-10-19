@@ -31,7 +31,7 @@ export function cycleDayLabel(day: ForecastDay): string {
 // "Tuesday, June 10, day 12, Storm incoming, today": what a screen reader says for a day (the
 // Calendar adds ", journal page" for a day with a written page, which it marks with a dot).
 export function dayA11yLabel(day: ForecastDay, written = false): string {
-  const marks = `${day.isToday ? ', today' : ''}${day.stormPossible ? ', storm possible' : ''}${written ? ', journal page' : ''}`;
+  const marks = `${day.isToday ? ', today' : ''}${written ? ', journal page' : ''}`;
   return `${formatLongDate(day.date)}, day ${day.cycleDay}, ${day.weather.label}${marks}`;
 }
 

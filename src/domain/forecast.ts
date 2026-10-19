@@ -95,34 +95,6 @@ export function getNextStorm(
   };
 }
 
-// The k-th storm from the next one (0: the next), one every cycle length, its range widening
-// the further ahead it is (uncertainty adds up: by the square root of the cycles in between).
-export function getStormWindow(next: NextStorm, averages: EffectiveAverages, k: number): StormWindow {
-  if (k === 0) return next;
-  const expected = addDays(next.expected, k * averages.cycleLength);
-  const spread = Math.sqrt(k + 1);
-  return {
-    expected,
-    earliest: addDays(expected, -Math.round((averages.cycleLength - averages.earliestLength) * spread)),
-    latest: addDays(expected, Math.round((averages.latestLength - averages.cycleLength) * spread)),
-  };
-}
-
-export function getStormWindows(next: NextStorm, averages: EffectiveAverages, count: number): StormWindow[] {
-  return Array.from({ length: count }, (_, k) => getStormWindow(next, averages, k));
-}
-
-// Whether a coming day falls inside a forecast storm's range (the storm may come on it).
-function isInStormRange(next: NextStorm, averages: EffectiveAverages, dateISO: string, todayISO: string): boolean {
-  if (dateISO <= todayISO || dateISO < next.earliest) return false;
-  const k = Math.round(daysBetween(next.expected, dateISO) / averages.cycleLength);
-  return [k - 1, k, k + 1].some((i) => {
-    if (i < 0) return false;
-    const window = getStormWindow(next, averages, i);
-    return window.earliest <= dateISO && dateISO <= window.latest;
-  });
-}
-
 // getDayStatus is called once per day of a range with the same log: its averages and past cycles
 // are kept for the last log seen (stores replace these objects on change, never mutate them).
 let cached: {
@@ -221,7 +193,6 @@ export interface ForecastDay {
   cycleDay: number;
   weather: DayWeather;
   isToday: boolean;
-  stormPossible: boolean; // a coming day in a forecast storm's range, not one of its expected days
 }
 
 export interface PhaseGroup {
@@ -248,7 +219,6 @@ export function getForecastDayInfo(
   lightRainDays: string[] = []
 ): ForecastDayInfo {
   const dayStatus = getDayStatus(settings, currentCycle, history, date, todayISO);
-  const { averages, next } = getLogFacts(settings, currentCycle, history, todayISO);
   return {
     day: {
       date,
@@ -256,7 +226,6 @@ export function getForecastDayInfo(
       cycleDay: dayStatus.cycleDay,
       weather: getDayWeather(dayStatus.status, date, lightRainDays.includes(date)),
       isToday: date === todayISO,
-      stormPossible: dayStatus.status.kind !== 'period' && isInStormRange(next, averages, date, todayISO),
     },
     cycleStartDate: dayStatus.cycleStartDate,
     isEstimated: dayStatus.isEstimated,
