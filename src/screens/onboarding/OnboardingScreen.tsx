@@ -7,14 +7,12 @@ import StormCalendar from '../../components/home/StormCalendar';
 import { DateField } from '../../components/home/StormForm';
 import {
   Button,
-  Card,
   Chip,
   FadeInView,
   haptics,
   PressableScale,
   ScreenBackground,
   SkyHeader,
-  Stepper,
 } from '../../components/ui';
 import { addDays, formatMonthDay } from '../../domain/dateMath';
 import {
@@ -26,11 +24,11 @@ import {
   OnboardingStep,
   previousOnboardingStep,
 } from '../../domain/onboarding';
-import { LengthKind, LENGTH_BOUNDS, stepLength } from '../../domain/settings';
 import { getPaintingForDate } from '../../domain/skies';
 import { useHardwareBack } from '../../hooks/useHardwareBack';
 import { useTodayISO } from '../../hooks/useTodayISO';
 import { useCycleStore } from '../../store/cycleStore';
+import LengthPicker from './LengthPicker';
 import { colors, gradients, radii, sizes, spacing, typography } from '../../theme';
 
 type Step = OnboardingStep;
@@ -291,44 +289,6 @@ function Question({ title, hint }: { title: string; hint: string }) {
   );
 }
 
-// A length's stepper (bigger steps on long cycles, stepLength). The cycle's also offers
-// "It varies a lot": the stepper then reads "It varies", and a tap on it picks a number again.
-function LengthPicker({
-  kind,
-  value,
-  onChange,
-  varies = false,
-  onVaries,
-}: {
-  kind: LengthKind;
-  value: number;
-  onChange: (days: number) => void;
-  varies?: boolean;
-  onVaries?: () => void;
-}) {
-  const { min, max } = LENGTH_BOUNDS[kind];
-  return (
-    <Card style={styles.pickerCard}>
-      <Stepper
-        value={varies ? 'It varies' : `${value} days`}
-        onMinus={() => onChange(stepLength(kind, value, -1))}
-        onPlus={() => onChange(stepLength(kind, value, 1))}
-        minusDisabled={value <= min}
-        plusDisabled={value >= max}
-        minusLabel="Fewer days"
-        plusLabel="More days"
-      />
-      {onVaries && (
-        <View style={styles.variesRow}>
-          <PressableScale onPress={onVaries} accessibilityRole="button" accessibilityState={{ selected: varies }}>
-            <Chip label="It varies a lot" selected={varies} />
-          </PressableScale>
-        </View>
-      )}
-    </Card>
-  );
-}
-
 function Footer({
   onBack,
   onNext,
@@ -384,9 +344,6 @@ const styles = StyleSheet.create({
   fields: { flexDirection: 'row', gap: spacing.md },
   noneRow: { flexDirection: 'row', minHeight: sizes.chipHeight },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  pickerCard: { paddingTop: spacing.lg },
-  // "It varies a lot", centred under the stepper.
-  variesRow: { flexDirection: 'row', justifyContent: 'center', paddingBottom: spacing.lg },
   // Question + its control, centered in the space above the footer (short steps float mid-screen).
   middle: { flexGrow: 1, justifyContent: 'center', gap: spacing.xxl },
   footer: { paddingHorizontal: sizes.screenGutter, paddingTop: spacing.sm },

@@ -170,13 +170,7 @@ export default function SettingsScreen() {
             )}
             {editing === 'cycle' && !cycleLearned && (
               <View style={styles.varies}>
-                <PressableScale
-                  onPress={() => setSettings({ ...settings, cycleVaries: true })}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: !!settings.cycleVaries }}
-                >
-                  <Chip label="It varies a lot" selected={!!settings.cycleVaries} />
-                </PressableScale>
+                <Button variant="link" label="It varies a lot" onPress={() => setSettings({ ...settings, cycleVaries: true })} />
               </View>
             )}
           </Card>
@@ -352,7 +346,7 @@ const styles = StyleSheet.create({
   section: { gap: spacing.md },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   secondary: { color: colors.textSecondary },
-  // "It varies a lot", centred under the cycle's stepper.
-  varies: { flexDirection: 'row', justifyContent: 'center', paddingBottom: spacing.lg },
+  // "It varies a lot", a plain link centred under the cycle's stepper (TEST_FINDINGS P2).
+  varies: { paddingBottom: spacing.lg },
   version: { textAlign: 'center' },
 });
