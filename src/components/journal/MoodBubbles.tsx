@@ -18,18 +18,17 @@ import { Phase } from '../../domain/types';
 import { colors, durations, opacities, radii, shadows, sizes, spacing, springs, typography } from '../../theme';
 import Icon from '../Icon';
 import MoodIcon from '../MoodIcon';
-import { activateProps, haptics } from '../ui';
+import { activateProps, haptics, hiddenProps } from '../ui';
 
 interface MoodBubbleProps {
   id: string;
-  onPress?: () => void;
-  dimmed?: boolean;
+  onPress?: () => void; // only in a slot: the mood is picked, and a tap takes it back out
 }
 
-export function MoodBubble({ id, onPress, dimmed = false }: MoodBubbleProps) {
+export function MoodBubble({ id, onPress }: MoodBubbleProps) {
   const label = getMoodIcon(id)?.label ?? id;
   const bubble = (
-    <View style={[styles.bubble, dimmed && styles.dimmed]}>
+    <View style={styles.bubble}>
       <MoodIcon id={id} />
     </View>
   );
@@ -41,7 +40,7 @@ export function MoodBubble({ id, onPress, dimmed = false }: MoodBubbleProps) {
     );
   }
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: dimmed }} onPress={onPress}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: true }} onPress={onPress}>
       {bubble}
     </Pressable>
   );
@@ -306,13 +305,15 @@ function PileBubble({ spot, index, picked, nextSlot, dropZone, target, onTap, on
     opacity: withTiming(held.value || dragging.value ? 1 : 0, { duration: durations.fast }),
   }));
 
+  // A picked mood is read in its slot: its faded copy here is hidden from screen readers, or
+  // TalkBack read it twice (TEST_FINDINGS E10).
   return (
     <GestureDetector gesture={Gesture.Race(pan, tap)}>
       <Animated.View
         accessible
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityState={{ selected: picked }}
+        {...hiddenProps(picked)}
         {...activateProps(() => onTap(spot.id))}
         style={[styles.pileSpot, { left: spot.x, top: spot.y }, animatedStyle]}
       >
