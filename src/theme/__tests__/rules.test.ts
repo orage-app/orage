@@ -36,6 +36,13 @@ describe('action colour', () => {
   });
 });
 
+describe('sheets', () => {
+  // TEST_FINDINGS E2: a see-through sheet let the screen's links show through its bottom.
+  it('are opaque', () => {
+    expect(colors.sheetTint).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+});
+
 describe('haptics', () => {
   // The tab bar, a storm change confirmed, onboarding finished, a mood dropped, a journal page saved.
   const ALLOWED = [

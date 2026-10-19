@@ -49,7 +49,8 @@ export const colors = {
   scrim: 'rgba(15, 23, 42, 0.25)', // behind the confirm card
 
   // Bottom sheets, toggles, destructive rows.
-  sheetTint: 'rgba(232, 237, 245, 0.96)', // "Your cycles" and banner sheets
+  // Opaque: at 96% the Welcome's "Restore from a file" link showed through the restore sheets (TEST_FINDINGS E2).
+  sheetTint: '#e8edf5', // "Your cycles" and banner sheets
   toggleOn: palette.ink, // = handAccent
   toggleOff: '#e5e7eb',
   caution: '#a8674e', // muted clay: "Delete my data", form errors (no red, see tone rules)
