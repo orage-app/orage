@@ -90,6 +90,18 @@ describe('planReminders — storm reminders', () => {
     expect(reminders.some((r) => r.kind === 'stormLate')).toBe(false);
   });
 
+  // TEST_FINDINGS E14: "Clouds are gathering" came while Home still showed the unended storm.
+  it('gives no heads-up before the next storm while the current one has no end logged', () => {
+    expect(ofKind('stormComing', { currentCycle: stormUnderWay, todayISO: '2026-03-03' })).toEqual([]);
+    expect(ofKind('stormComing', { currentCycle: stormUnderWay, todayISO: '2026-03-26' })).toEqual([]);
+    // Logged as ended (on any day), they're booked again.
+    const ended = { ...stormUnderWay, periodEndDate: '2026-03-24' };
+    expect(ofKind('stormComing', { currentCycle: ended, todayISO: '2026-03-26' }).map((r) => r.date)).toEqual([
+      '2026-03-27',
+      '2026-03-28',
+    ]);
+  });
+
   it('never asks whether a storm has passed once it is logged as stopped', () => {
     expect(ofKind('stormStillLogged', {})).toEqual([]);
   });

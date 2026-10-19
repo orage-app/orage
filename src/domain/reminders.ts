@@ -216,8 +216,11 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
     if (prefs.enabled[kind] && date >= todayISO) reminders.push({ kind, date, time, ...text });
   };
 
+  // Not while a storm has no end logged: a forgotten end let "Clouds are gathering" come while
+  // Home still showed that storm (TEST_FINDINGS E14). Logging the end books them, and the
+  // morning check below asks for it.
   const expectedNextStart = addDays(start, averages.cycleLength);
-  for (const daysBefore of STORM_COMING_DAYS_BEFORE) {
+  for (const daysBefore of currentCycle.periodEndDate ? STORM_COMING_DAYS_BEFORE : []) {
     const date = addDays(expectedNextStart, -daysBefore);
     const text =
       daysBefore === 1
