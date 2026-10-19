@@ -17,13 +17,15 @@ const BACKGROUND = '#D9E3F0';
 const BOLD = 2;
 
 // The logo is filled shapes, not strokes: an outline in the same colour widens every line by `bold`.
-// The viewBox grows a little so the outline isn't clipped.
+// The viewBox grows by just the outline's half width (and a hair for anti-aliasing) so it isn't
+// clipped; a wider margin (3 units) shrank the notification logo from 80 to 76px (TEST_FINDINGS).
 function glyphSvg(color, bold = 0) {
   const svg = fs.readFileSync(SOURCE, 'utf8').replaceAll('#0A0A0A', color);
   if (!bold) return svg;
+  const pad = bold / 2 + 0.25;
   return svg
     .replace(/<path /g, `<path stroke="${color}" stroke-width="${bold}" stroke-linejoin="round" stroke-linecap="round" `)
-    .replace('viewBox="0 0 90 90"', 'viewBox="-3 -3 96 96"');
+    .replace('viewBox="0 0 90 90"', `viewBox="${-pad} ${-pad} ${90 + 2 * pad} ${90 + 2 * pad}"`);
 }
 
 async function glyph(size, color = INK, bold = 0) {
