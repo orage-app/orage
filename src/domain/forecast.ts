@@ -69,9 +69,18 @@ export interface NextStorm extends StormWindow {
   late: boolean; // past its range: the expected day moves forward with the days
 }
 
+// Days a storm with no end logged has gone past its usual length, as of today (0 otherwise). It's
+// taken to end today, and what follows it moves on by as many days, so a new storm never comes
+// straight after it (TEST_FINDINGS E5: Home's strip ran "Storm passing → Downpour → Heavy rain").
+function getStormOvertime(periodLength: number, currentCycle: CurrentCycle, todayISO: string): number {
+  if (currentCycle.periodEndDate) return 0;
+  const usualEnd = addDays(currentCycle.periodStartDate, periodLength - 1);
+  return Math.max(daysBetween(usualEnd, todayISO), 0);
+}
+
 // The next storm, as of today. In its range, a day gone by moves it to tomorrow; past its range
 // (late), the expected day comes from the person's longer cycles (estimateLateLength) and moves
-// forward each day.
+// forward each day. After a storm still going past its usual length, a whole dry stretch first.
 export function getNextStorm(
   averages: EffectiveAverages,
   currentCycle: CurrentCycle,
@@ -86,11 +95,12 @@ export function getNextStorm(
     return { expected: addDays(start, late.length), earliest: todayISO, latest: addDays(start, late.high), late: true };
   }
   const later = (a: string, b: string) => (a > b ? a : b);
-  const expected = later(addDays(start, averages.cycleLength), tomorrow);
+  const from = addDays(start, getStormOvertime(averages.periodLength, currentCycle, todayISO));
+  const expected = later(addDays(from, averages.cycleLength), tomorrow);
   return {
     expected,
-    earliest: later(addDays(start, averages.earliestLength), tomorrow),
-    latest: later(addDays(start, averages.latestLength), expected),
+    earliest: later(addDays(from, averages.earliestLength), tomorrow),
+    latest: later(addDays(from, averages.latestLength), expected),
     late: false,
   };
 }
@@ -173,13 +183,15 @@ export function getDayStatus(
   }
 
   // Until the next storm the current cycle goes on (late days included, when it's late); from it,
-  // cycles are projected every cycle length.
+  // cycles are projected every cycle length. A storm still going past its usual length lengthens
+  // its cycle by as many days, so its usual dry stretch follows it.
   const expectedEnd = addDays(currentStart, averages.periodLength - 1);
   const currentEnd = currentCycle.periodEndDate ?? (expectedEnd > todayISO ? expectedEnd : todayISO);
   const firstProjectedStart = next.expected;
 
   if (dateISO < firstProjectedStart) {
-    return statusInCycle(averages, currentStart, currentEnd, dateISO);
+    const overtime = getStormOvertime(averages.periodLength, currentCycle, todayISO);
+    return statusInCycle({ ...averages, cycleLength: averages.cycleLength + overtime }, currentStart, currentEnd, dateISO);
   }
 
   const cyclesAhead = Math.floor(daysBetween(firstProjectedStart, dateISO) / averages.cycleLength);

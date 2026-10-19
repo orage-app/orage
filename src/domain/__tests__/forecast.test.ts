@@ -44,6 +44,17 @@ describe('getDayStatus — current cycle', () => {
     const tomorrow = dayOn(stormUnderWay, '2026-03-09', '2026-03-08')!;
     expect(tomorrow.status).toMatchObject({ kind: 'cycle', phase: 'follicular' });
   });
+
+  // TEST_FINDINGS E5: day 43 with no end logged, Home's strip read "Storm passing → Downpour →
+  // Heavy rain", a new storm the day after.
+  it('follows a storm long past its usual length with its usual dry stretch, never a storm', () => {
+    const today = '2026-04-12'; // day 43
+    expect(dayOn(stormUnderWay, today, today)?.status).toMatchObject({ kind: 'period', overdue: true });
+    // 23 dry days (28 − 5) after today, the seasons in their usual lengths: 8 / 3 / 12.
+    const phases = Array.from({ length: 23 }, (_, i) => getStatusPhase(dayOn(stormUnderWay, addDays(today, i + 1), today)!.status));
+    expect(phases).toEqual([...Array(8).fill('follicular'), ...Array(3).fill('ovulation'), ...Array(12).fill('luteal')]);
+    expect(dayOn(stormUnderWay, '2026-05-06', today)).toMatchObject({ cycleStartDate: '2026-05-06', cycleDay: 1, status: { kind: 'period' } });
+  });
 });
 
 describe('getDayStatus — future cycles', () => {
@@ -342,6 +353,17 @@ describe('getNextStorm', () => {
 
   it('waits on a storm still under way: the next one is a cycle after its start', () => {
     expect(getNextStorm(averages, { periodStartDate: '2026-03-01' }, [], '2026-03-03').expected).toBe('2026-03-29');
+    expect(getNextStorm(averages, { periodStartDate: '2026-03-01' }, [], '2026-03-05').expected).toBe('2026-03-29'); // its last usual day
+  });
+
+  it('after a storm still going past its usual length, a whole dry stretch first', () => {
+    // Day 43, 38 days past the usual 5: everything moves on 38 days, the next storm 24 days after today.
+    expect(getNextStorm(averages, { periodStartDate: '2026-03-01' }, [], '2026-04-12')).toEqual({
+      expected: '2026-05-06',
+      earliest: addDays('2026-03-01', averages.earliestLength + 38),
+      latest: addDays('2026-03-01', averages.latestLength + 38),
+      late: false,
+    });
   });
 });
 
