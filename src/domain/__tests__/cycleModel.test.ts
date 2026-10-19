@@ -99,6 +99,25 @@ describe('estimateCycleLength', () => {
   });
 });
 
+// TEST_FINDINGS P6 (2026-10-19): the next storm's range for steady cycles stays a few days wide.
+// (The ~15 grey days seen on the phone were the Calendar's band for storms months ahead, now hidden.)
+describe('estimateCycleLength — range for steady cycles', () => {
+  const width = (lengths: number[]) => {
+    const e = estimateCycleLength(lengths, answer(28));
+    return Math.ceil(e.high - 1e-9) - Math.floor(e.low + 1e-9);
+  };
+
+  it('is at most 6 days with 3 cycles', () => {
+    expect(width([28, 28, 28])).toBeLessThanOrEqual(6);
+    expect(width([27, 28, 29])).toBeLessThanOrEqual(6);
+  });
+
+  it('narrows to 4 days as identical cycles come in', () => {
+    expect(width([28, 28, 28, 28, 28, 28])).toBeLessThanOrEqual(4);
+    expect(width(Array(12).fill(28))).toBeLessThanOrEqual(4);
+  });
+});
+
 describe('estimateStormLength', () => {
   it('is the onboarding answer before any storm end is logged', () => {
     expect(estimateStormLength([], 6)).toBe(6);
