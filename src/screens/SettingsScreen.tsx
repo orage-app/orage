@@ -112,7 +112,7 @@ export default function SettingsScreen() {
 
   return (
     <>
-      <ScrollScreen gradient={gradients.settings} reveal>
+      <ScrollScreen gradient={gradients.settings} reveal statusBarBackdrop>
         <ScreenTitle title="Settings" />
 
         <Card>
