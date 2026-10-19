@@ -25,6 +25,7 @@ import { getCycleLengths, getPeriodLengths } from '../domain/cycleStats';
 import { getCycleDayNumber } from '../domain/cycleStatus';
 import { daysBetween, formatMonthDay, parseISODate } from '../domain/dateMath';
 import {
+  formatJournalTimeRow,
   formatReminderTime,
   isJournalTimeAtBound,
   JOURNAL_FREQUENCIES,
@@ -311,7 +312,7 @@ function RemindersSection({ todayISO }: { todayISO: string }) {
               </View>
             )}
             <Divider />
-            <Row label="Time" value={formatReminderTime(journalTime)} onPress={() => editJournal('time')} />
+            <Row label="Time" value={formatJournalTimeRow(journalTime)} onPress={() => editJournal('time')} />
             {journalEditing === 'time' && (
               <Stepper
                 value={formatReminderTime(journalTime)}

@@ -4,6 +4,8 @@ import { ForecastPhase } from '../forecast';
 import {
   DEFAULT_JOURNAL_TIME,
   DEFAULT_REMINDER_PREFS,
+  formatJournalTimeRow,
+  formatReminderTime,
   getJournalReminderText,
   isJournalTimeAtBound,
   journalFrequencyLabel,
@@ -241,6 +243,12 @@ describe('journal time', () => {
     expect(Object.values(DEFAULT_REMINDER_PREFS.enabled).every((on) => !on)).toBe(true);
     expect(DEFAULT_REMINDER_PREFS.journalTime).toEqual({ hour: 21, minute: 0 });
     expect(DEFAULT_REMINDER_PREFS.journalEvery).toBe(1);
+  });
+
+  // TEST_FINDINGS E12: Android may deliver it a few minutes, up to an hour, late.
+  it('reads as roughly that time in Settings, never the exact minute', () => {
+    const time = { hour: 21, minute: 30 };
+    expect(formatJournalTimeRow(time)).toBe(`Around ${formatReminderTime(time)}`);
   });
 
   it('names each frequency', () => {

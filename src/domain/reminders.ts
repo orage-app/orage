@@ -46,6 +46,13 @@ export function formatReminderTime({ hour, minute }: ReminderTime): string {
   return new Date(2000, 0, 1, hour, minute).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
+// Settings' journal Time row. Android books reminders as inexact alarms, a few minutes late or
+// up to an hour (exact ones need a permission Play keeps for alarm apps), so the row doesn't
+// promise the minute (TEST_FINDINGS E12). The stepper picking it shows the time itself.
+export function formatJournalTimeRow(time: ReminderTime): string {
+  return `Around ${formatReminderTime(time)}`;
+}
+
 export const STORM_COMING_DAYS_BEFORE = [2, 1];
 export const STILL_LOGGED_EXTRA_DAYS = 3;
 // How often the journal nudge may come, in days; every day unless changed (only on days without
