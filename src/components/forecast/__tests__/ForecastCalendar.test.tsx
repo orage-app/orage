@@ -1,0 +1,88 @@
+import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import { addDays, monthOf, shiftMonth } from '../../../domain/dateMath';
+import { CycleRecord } from '../../../domain/types';
+import ForecastCalendar from '../ForecastCalendar';
+import MonthSwitcher from '../MonthSwitcher';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
+// Counts icon mounts: the hand-drawn SVGs are the calendar's heaviest part.
+const mockIcons = { mounts: 0 };
+jest.mock('../../Icon', () => {
+  const { useEffect } = jest.requireActual('react');
+  return function MockIcon() {
+    useEffect(() => {
+      mockIcons.mounts++;
+    }, []);
+    return null;
+  };
+});
+jest.mock('../../ui', () => {
+  const { View } = jest.requireActual('react-native');
+  const Pass = ({ children }: { children?: unknown }) => children ?? null;
+  return { AccentDot: () => null, Badge: () => null, Card: View, Divider: () => null, Row: () => null, PressableScale: Pass };
+});
+
+// Steady storms of 8 days every 28 (TEST_FINDINGS P6 / P9).
+const todayISO = '2026-10-19';
+const history: CycleRecord[] = [0, 1, 2, 3].map((i) => {
+  const start = addDays('2026-06-01', i * 28);
+  return { periodStartDate: start, periodEndDate: addDays(start, 7) };
+});
+const currentCycle = { periodStartDate: addDays('2026-06-01', 4 * 28), periodEndDate: addDays('2026-06-01', 4 * 28 + 7) };
+
+function calendar() {
+  return (
+    <ForecastCalendar
+      settings={{ averageCycleLength: 28, averagePeriodLength: 8 }}
+      currentCycle={currentCycle}
+      history={history}
+      lightRainDays={[]}
+      logsByDate={{}}
+      todayISO={todayISO}
+      earliest={shiftMonth(monthOf(todayISO), -12)}
+      latest={shiftMonth(monthOf(todayISO), 12)}
+      onOpenDay={() => {}}
+      onOpenStorm={() => {}}
+      onTodayVisibleChange={() => {}}
+    />
+  );
+}
+
+// The day bands: absolutely placed behind a day, reaching a hairline into the next one (right < 0).
+type Style = { position?: string; right?: number } | undefined;
+const bands = (tree: ReactTestRenderer) =>
+  tree.root.findAll(
+    (node) =>
+      (node.type as unknown) === 'View' &&
+      [node.props.style].flat(3).some((s: Style) => s?.position === 'absolute' && s.right !== undefined && s.right < 0)
+  ).length;
+
+describe('ForecastCalendar', () => {
+  it('bands only winter and summer days, never the storm’s range (P6)', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(calendar());
+    });
+    // A month of steady 28-day cycles: one 8-day winter and a 3-day summer, give or take a cycle's edge.
+    expect(bands(tree)).toBeLessThanOrEqual(2 * (8 + 3));
+    // Months ahead too, where the range widened to most of the month.
+    act(() => tree.root.findByType(MonthSwitcher).props.onChange(shiftMonth(monthOf(todayISO), 4), 1));
+    expect(bands(tree)).toBeLessThanOrEqual(2 * (8 + 3));
+    expect(JSON.stringify(tree.toJSON())).not.toMatch(/possible/i);
+  });
+
+  it('switches month in place, mounting no new icons (P9)', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(calendar());
+    });
+    const before = mockIcons.mounts;
+    for (let i = 1; i <= 3; i++) {
+      act(() => tree.root.findByType(MonthSwitcher).props.onChange(shiftMonth(monthOf(todayISO), i), 1));
+    }
+    // Every cell keeps its icon; only a sixth week row appearing may add a few.
+    expect(mockIcons.mounts - before).toBeLessThanOrEqual(7 * 3);
+  });
+});
