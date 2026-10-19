@@ -11,12 +11,15 @@ import { usePrefsStore } from './prefsStore';
 
 export const remindersSupported = true;
 
-// A reminder arriving while Orage is open still shows, quietly.
+// A reminder arriving while Orage's process is alive (open, or just sent to the background)
+// still shows, with the phone's usual sound and vibration. Android applies this to any
+// notification posted while the app's JS runs, so false here made every reminder silent
+// (TEST_FINDINGS E13).
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
     shouldShowList: true,
-    shouldPlaySound: false,
+    shouldPlaySound: true,
     shouldSetBadge: false,
   }),
 });

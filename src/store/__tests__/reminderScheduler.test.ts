@@ -29,6 +29,7 @@ import { DEFAULT_REMINDER_PREFS, planReminders, reminderMoment } from '../../dom
 import { useCycleStore } from '../cycleStore';
 import { usePrefsStore } from '../prefsStore';
 import { rescheduleReminders } from '../reminderScheduler';
+import * as Notifications from 'expo-notifications';
 
 const ALL_ON = { stormComing: true, stormLate: true, stormStillLogged: true, journal: true };
 
@@ -99,5 +100,22 @@ describe('rescheduleReminders', () => {
     await rescheduleReminders();
     expect(booked).toHaveLength(planned.length - passed.length);
     for (const reminder of booked) expect(reminder.date!.getTime()).toBeGreaterThan(Date.now());
+  });
+});
+
+// TEST_FINDINGS E13: reminders came silent (no sound, no vibration).
+describe('reminder sound', () => {
+  it('plays the phone’s usual sound and vibration, even with Orage open', async () => {
+    const handler = (Notifications.setNotificationHandler as jest.Mock).mock.calls[0][0];
+    expect(await handler.handleNotification()).toMatchObject({ shouldShowBanner: true, shouldPlaySound: true });
+  });
+
+  it('leaves the sound to the phone (no sound or vibration set on a reminder)', async () => {
+    await rescheduleReminders();
+    expect(booked.length).toBeGreaterThan(0);
+    for (const { content } of booked) {
+      expect(content).not.toHaveProperty('sound');
+      expect(content).not.toHaveProperty('vibrate');
+    }
   });
 });
