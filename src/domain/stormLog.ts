@@ -35,15 +35,17 @@ function lastDayOf(storm: CycleRecord): string {
   return storm.periodEndDate ?? storm.periodStartDate;
 }
 
+const earlier = (a: string, b: string) => (a < b ? a : b);
+
 // Days a storm's start can move to: after the storm before it, before the storm after it, and
-// not after today.
+// never after today (even with a storm logged after today: the phone's date went back, E33).
 export function getStartBounds(log: CycleLog, index: number, todayISO: string): DateBounds {
   const storms = stormsOf(log);
   const previous = storms[index - 1];
   const next = storms[index + 1];
   return {
     min: previous ? addDays(lastDayOf(previous), 1) : undefined,
-    max: next ? addDays(next.periodStartDate, -1) : todayISO,
+    max: next ? earlier(addDays(next.periodStartDate, -1), todayISO) : todayISO,
   };
 }
 
@@ -68,7 +70,7 @@ export function findStormOn(log: CycleLog, dateISO: string, todayISO: string): n
 // storm, or today. index is the storm being edited, null for a new one.
 export function getEndBounds(log: CycleLog, index: number | null, startISO: string, todayISO: string): DateBounds {
   const next = stormsOf(log).find((storm, i) => i !== index && storm.periodStartDate > startISO);
-  return { min: startISO, max: next ? addDays(next.periodStartDate, -1) : todayISO };
+  return { min: startISO, max: next ? earlier(addDays(next.periodStartDate, -1), todayISO) : todayISO };
 }
 
 // The storm Home's Update opens on: the latest one while it's under way or today is one of its
@@ -84,14 +86,35 @@ export function isLatestStart(log: CycleLog, index: number | null, startISO: str
   return stormsOf(log).every((storm, i) => i === index || storm.periodStartDate < startISO);
 }
 
-// Sorts the storms back into a log, refusing it if they contradict each other or reach past today.
-function toLog(storms: CycleRecord[], todayISO: string): StormResult {
+// Sorts the storms back into a log, refusing it if they contradict each other or if the storm being
+// saved reaches past today. Only that one is checked against today: storms already logged after it
+// (the phone's date went back) stay as they are and never block a save (TEST_FINDINGS E32).
+function toLog(storms: CycleRecord[], saved: CycleRecord | null, todayISO: string): StormResult {
   const sorted = [...storms].sort((a, b) => a.periodStartDate.localeCompare(b.periodStartDate));
   const log = logOf(sorted);
-  if (!isValidCycleLog(log) || sorted.some((storm) => lastDayOf(storm) > todayISO)) {
+  if (!isValidCycleLog(log) || (saved && lastDayOf(saved) > todayISO)) {
     return { ok: false, reason: 'Storms follow one another, each ending before the next starts, none after today.' };
   }
   return { ok: true, log };
+}
+
+// The phone's date went back one day (flying west over the date line): a storm logged to start or
+// end tomorrow moves to today, so it still reads as started or ended (user, 2026-10-21; E33). Two
+// days or more is a wrong clock, not travel: nothing moves. Null when nothing moves, or when moving
+// would run into another storm.
+export function followPhoneDay(log: CycleLog, todayISO: string): CycleLog | null {
+  const tomorrow = addDays(todayISO, 1);
+  const storms = stormsOf(log);
+  if (storms.some((storm) => lastDayOf(storm) > tomorrow)) return null;
+  if (!storms.some((storm) => storm.periodStartDate === tomorrow || storm.periodEndDate === tomorrow)) return null;
+  const moved = logOf(
+    storms.map((storm): CycleRecord => {
+      const periodStartDate = storm.periodStartDate === tomorrow ? todayISO : storm.periodStartDate;
+      const end = storm.periodEndDate === tomorrow ? todayISO : storm.periodEndDate;
+      return end === undefined ? { periodStartDate } : { periodStartDate, periodEndDate: end };
+    })
+  );
+  return isValidCycleLog(moved) ? moved : null;
 }
 
 // The storm form's rules (StormForm), for the storm at `index` (null for a new one).
@@ -151,14 +174,14 @@ export function canSaveStorm(
 
 // "Add a storm", or a new storm from Home: it can go anywhere it fits, even before older ones.
 export function addStorm(log: CycleLog, storm: CycleRecord, todayISO: string): StormResult {
-  return toLog([...stormsOf(log), storm], todayISO);
+  return toLog([...stormsOf(log), storm], storm, todayISO);
 }
 
 // New dates for an existing storm (e.g. an end for the storm under way, or no end to reopen it).
 export function editStorm(log: CycleLog, index: number, storm: CycleRecord, todayISO: string): StormResult {
   const storms = stormsOf(log);
   if (!storms[index]) return { ok: false, reason: 'There is no such storm.' };
-  return toLog(storms.map((existing, i) => (i === index ? storm : existing)), todayISO);
+  return toLog(storms.map((existing, i) => (i === index ? storm : existing)), storm, todayISO);
 }
 
 // Its cycle joins the one before (which simply runs longer). The only storm left stays: the

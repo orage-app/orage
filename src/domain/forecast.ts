@@ -162,6 +162,13 @@ export function getDayStatus(
   const { averages, pastCycles, next } = getLogFacts(settings, currentCycle, history, todayISO);
   const currentStart = currentCycle.periodStartDate;
 
+  // The phone's date went back before the current storm (a wrong clock: a day's travel moves the
+  // storm instead, followPhoneDay): from today up to its start, the days read as Home reads today,
+  // storm day 1 (TEST_FINDINGS E33).
+  if (dateISO >= todayISO && dateISO < currentStart) {
+    return { status: getStatusForCycleDay(averages, currentCycle, dateISO), cycleDay: 1, cycleStartDate: currentStart, isEstimated: false };
+  }
+
   const firstStart = history[0]?.periodStartDate ?? currentStart;
   if (dateISO < firstStart) {
     const cyclesBack = Math.ceil(daysBetween(dateISO, firstStart) / averages.cycleLength);

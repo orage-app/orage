@@ -59,11 +59,10 @@ export const KNOWN_CAUSES: Record<string, (f: Failure, seen: Seen) => boolean> =
     (f.promise === 'D7' && f.status?.kind !== 'period' && stormDayOf(f.beforeStatus) > 0 && stormDayOf(f.beforeStatus) < 5),
   // The list marks a rested page, the calendar doesn't.
   E31: (f, { state }) => f.promise === 'J5' && !!state.logsByDate[f.date]?.skipped,
-  // Storm saves refused once a logged storm lies after today.
-  E32: (f, seen) => f.promise === 'A2' && holdsTheFuture(seen.state),
-  // The phone's date went back before something logged: Home and the Forecast disagree on today,
-  // pickers reach after today, the strip and nudges read days logged "in the future".
-  E33: (f, seen) => ['B2', 'B5', 'C1', 'C2', 'F2', 'I5', 'L2'].includes(f.promise) && holdsTheFuture(seen.state),
+  // A wrong clock (two days or more back; one day moves the storms, followPhoneDay): the Forecast
+  // reads storm day 1 on several days before a storm logged after today, and the strip and nudges
+  // read light rain and pages dated after today.
+  E33: (f, seen) => ['B1', 'F2', 'I5'].includes(f.promise) && holdsTheFuture(seen.state),
   // Storm day 4's rain, then day 5's "Clearing", skipping easing.
   E35: (f) => f.promise === 'D7' && f.painting === CLEARING && stormDay(f) === 5,
   // A storm logged about as long as its whole cycle: no room for the seasons, the next day reads

@@ -83,6 +83,7 @@ export function walk(policy: Policy, options: WalkOptions): WalkResult {
 
   for (let m = 0; m < policy.mornings; m++) {
     state = moveClock(state, policy.clock(r, m)).state;
+    pairsOf(state).forEach((p) => endsGiven.add(p)); // an end moved with the phone's day is still the one logged
     if (state.todayISO > maxToday) maxToday = state.todayISO;
     let stormChanged = false;
 

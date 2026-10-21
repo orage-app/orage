@@ -55,6 +55,7 @@ import {
   CycleLog,
   deleteStorm,
   editStorm,
+  followPhoneDay,
   getUpdateTarget,
   isInBounds,
   StormResult,
@@ -362,8 +363,15 @@ export function deleteAllData(state: AppState): Step {
 
 // ---- The phone ----
 
+// The phone's day changes; on its next day (and at launch) Orage moves a storm logged for tomorrow
+// to today when the date went back a day (RootNavigator → followPhoneDay).
 export function moveClock(state: AppState, days: number): Step {
-  return { state: { ...state, todayISO: addDays(state.todayISO, days) } };
+  return { state: followToday({ ...state, todayISO: addDays(state.todayISO, days) }) };
+}
+
+function followToday(state: AppState): AppState {
+  const moved = state.log && followPhoneDay(state.log, state.todayISO);
+  return moved ? { ...state, log: moved } : state;
 }
 
 // The app closed and opened again: everything saved is read back through the launch checks.

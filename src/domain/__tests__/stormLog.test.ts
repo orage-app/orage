@@ -11,6 +11,7 @@ import {
   deleteStorm,
   editStorm,
   findStormOn,
+  followPhoneDay,
   getEndBounds,
   getFittingEnd,
   getNoEndLabel,
@@ -394,5 +395,48 @@ describe('storm form rules', () => {
         expect(result.ok).toBe(true);
       }
     });
+  });
+});
+
+describe('the phone’s date going back (TEST_FINDINGS E32, E33)', () => {
+  // A storm logged on Sep 28, then the phone reads Sep 27: flying west over the date line.
+  const ahead: CycleLog = { history: three.history, currentCycle: { periodStartDate: '2026-09-28' } };
+
+  it('moves a storm logged for tomorrow to today, start and end', () => {
+    expect(followPhoneDay(ahead, today)).toEqual({ ...ahead, currentCycle: { periodStartDate: today } });
+    const ended: CycleLog = { ...ahead, currentCycle: { periodStartDate: '2026-09-28', periodEndDate: '2026-09-28' } };
+    expect(followPhoneDay(ended, today)?.currentCycle).toEqual({ periodStartDate: today, periodEndDate: today });
+    const endTomorrow: CycleLog = { ...three, currentCycle: { periodStartDate: '2026-09-25', periodEndDate: '2026-09-28' } };
+    expect(followPhoneDay(endTomorrow, today)?.currentCycle).toEqual({ periodStartDate: '2026-09-25', periodEndDate: today });
+  });
+
+  it('moves nothing when nothing is ahead, for a wrong clock (two days or more), or into another storm', () => {
+    expect(followPhoneDay(three, today)).toBeNull();
+    expect(followPhoneDay({ ...ahead, currentCycle: { periodStartDate: '2026-09-29' } }, today)).toBeNull();
+    const touching: CycleLog = {
+      history: [...three.history, { periodStartDate: '2026-09-20', periodEndDate: today }],
+      currentCycle: { periodStartDate: '2026-09-28' },
+    };
+    expect(followPhoneDay(touching, today)).toBeNull();
+  });
+
+  it('never lets a storm already logged after today block a save', () => {
+    const wrongClock = '2026-09-20'; // the storm of Aug 28 – Sep 1 is long past, Sep 28 is "ahead"
+    const added = addStorm(ahead, { periodStartDate: '2026-09-10', periodEndDate: '2026-09-12' }, wrongClock);
+    expect(added.ok).toBe(true);
+    expect(addStorm(ahead, { periodStartDate: '2026-09-21' }, wrongClock).ok).toBe(false); // the storm saved still can't be after today
+  });
+
+  it('offers no day after today, even before a storm logged after today', () => {
+    const wrongClock = '2026-09-20';
+    expect(getStartBounds(ahead, 1, wrongClock).max).toBe(wrongClock);
+    expect(getEndBounds(ahead, 1, '2026-07-30', wrongClock).max).toBe(wrongClock);
+  });
+
+  it('reads the days from today up to a storm logged after today as Home does: storm day 1', () => {
+    const wrongClock = '2026-09-25';
+    const day = getDayStatus(settings, ahead.currentCycle, ahead.history, wrongClock, wrongClock);
+    expect(day).toMatchObject({ cycleDay: 1, cycleStartDate: '2026-09-28', status: { kind: 'period', dayOfPeriod: 1 } });
+    expect(day.status).toEqual(getCycleStatus(settings, ahead.currentCycle, ahead.history, wrongClock));
   });
 });

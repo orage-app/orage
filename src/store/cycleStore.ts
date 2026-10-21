@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { checkCycleLog, checkSettings, FALLBACK_SETTINGS } from '../domain/dataValidation';
-import { addStorm, CycleLog, deleteStorm, editStorm, StormResult } from '../domain/stormLog';
+import { addStorm, CycleLog, deleteStorm, editStorm, followPhoneDay, StormResult } from '../domain/stormLog';
 import { CurrentCycle, CycleRecord, CycleSettings } from '../domain/types';
 import { getCheckedJSON, getJSON, removeKey, saveChecked, setAside, setJSON } from './storage';
 
@@ -19,6 +19,7 @@ interface CycleStore {
   addStorm: (storm: CycleRecord, todayISO: string) => boolean;
   editStorm: (index: number, storm: CycleRecord, todayISO: string) => boolean;
   deleteStorm: (index: number) => boolean;
+  followToday: (todayISO: string) => void; // the phone's date went back a day: storms follow (followPhoneDay)
   clearAll: () => void;
   restore: (settings: CycleSettings, log: CycleLog) => void; // replaces everything (a backup)
 }
@@ -72,6 +73,12 @@ export const useCycleStore = create<CycleStore>((set, get) => {
     addStorm: (storm, todayISO) => applyStormChange((log) => addStorm(log, storm, todayISO)),
     editStorm: (index, storm, todayISO) => applyStormChange((log) => editStorm(log, index, storm, todayISO)),
     deleteStorm: (index) => applyStormChange((log) => deleteStorm(log, index)),
+    followToday: (todayISO) => {
+      applyStormChange((log) => {
+        const moved = followPhoneDay(log, todayISO);
+        return moved ? { ok: true, log: moved } : { ok: false, reason: 'Nothing to move.' };
+      });
+    },
 
     restore: (settings, { currentCycle, history }) => {
       setJSON(SETTINGS_KEY, settings);

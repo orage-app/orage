@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useBottomSheetModal } from '@gorhom/bottom-sheet';
 import { createNavigationContainerRef, NavigationContainer, NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator, NativeStackNavigationOptions } from '@react-navigation/native-stack';
@@ -12,6 +12,7 @@ import { getTodayISO } from '../domain/dateMath';
 import { ReminderKind } from '../domain/reminders';
 import { openReminder } from './reminderAction';
 import { useReminderScheduling } from '../hooks/useReminderScheduling';
+import { useTodayISO } from '../hooks/useTodayISO';
 import { useReminderTap } from '../store/reminderScheduler';
 
 export type RootStackParamList = {
@@ -35,6 +36,11 @@ const SHEET_ROUTE: NativeStackNavigationOptions = {
 export default function RootNavigator() {
   const hasOnboarded = useCycleStore((state) => state.currentCycle !== null);
   const [navigationReady, setNavigationReady] = useState(false);
+  // At launch and on each new day: a storm logged for tomorrow after the phone's date went back a
+  // day (flying west over the date line) moves to today (followPhoneDay).
+  const todayISO = useTodayISO();
+  const followToday = useCycleStore((state) => state.followToday);
+  useEffect(() => followToday(todayISO), [todayISO, followToday]);
   useReminderScheduling();
   const { dismissAll } = useBottomSheetModal();
   useReminderTap(

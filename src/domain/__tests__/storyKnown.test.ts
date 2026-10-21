@@ -53,13 +53,9 @@ const CASES: Record<string, { takes: [Failure, typeof seen]; leaves: [Failure, t
     takes: [f({ promise: 'J5', date: '2026-05-08' }), seen],
     leaves: [f({ promise: 'J5', date: '2026-05-09' }), seen],
   },
-  E32: {
-    takes: [f({ promise: 'A2' }), { state: back, prev: null }],
-    leaves: [f({ promise: 'A2' }), seen],
-  },
   E33: {
-    takes: [f({ promise: 'B5' }), { state: back, prev: null }],
-    leaves: [f({ promise: 'B5' }), seen],
+    takes: [f({ promise: 'B1' }), { state: back, prev: null }],
+    leaves: [f({ promise: 'B1' }), seen],
   },
   E35: {
     takes: [f({ promise: 'D7', status: storm(5), painting: 'day-05-a', before: 'day-03-b', beforeStatus: storm(4) }), seen],
