@@ -4,18 +4,15 @@ import { CompositeNavigationProp, RouteProp, useNavigation, useRoute } from '@re
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Wordmark from '../components/brand/Wordmark';
-import { IconName } from '../components/Icon';
 import AlertBanner from '../components/home/AlertBanner';
-import DayTiles, { DayForecast } from '../components/home/DayTiles';
+import DayTiles from '../components/home/DayTiles';
 import YourCyclesCard from '../components/home/YourCyclesCard';
 import PhaseCard from '../components/home/PhaseCard';
 import ReminderOfferCard from '../components/home/ReminderOfferCard';
 import StormSheet from '../components/home/StormSheet';
 import { IconButton, ScreenTitle, ScrollScreen, SectionHeader, SkyHeader } from '../components/ui';
-import { addDays, formatRelativeDay } from '../domain/dateMath';
-import { getCurrentCycleSummary, getDayStatus } from '../domain/forecast';
-import { getStormBanner, getStormDayBanner } from '../domain/stormRange';
-import { getDayWeather, LIGHT_RAIN } from '../domain/weather';
+import { getCurrentCycleSummary } from '../domain/forecast';
+import { getHomeBanner, getHomeStrip } from '../domain/home';
 import { useReminderOffer } from '../hooks/useReminderOffer';
 import { usePassedCycles } from '../hooks/usePassedCycles';
 import { useTodayStatus } from '../hooks/useTodayStatus';
@@ -29,7 +26,6 @@ type HomeNavigation = CompositeNavigationProp<
   NativeStackNavigationProp<RootStackParamList>
 >;
 
-const FORECAST_DAYS = 3;
 // Once Home has settled, the Forecast tab is built out of sight (its long list takes a moment), so
 // it opens at once.
 const FORECAST_PRELOAD_DELAY = 1500;
@@ -51,32 +47,8 @@ export default function HomeScreen() {
   if (!today) return null;
   const { status, todayISO, settings, currentCycle, history, daily } = today;
 
-  let bannerMessage: string;
-  // An ordinary day's banner takes the icon of today's painting, like the row below.
-  let bannerIcon: IconName = getDayWeather(status, todayISO).icon;
-  const stormNews = getStormBanner(today.next, todayISO);
-
-  if (status.kind === 'period') {
-    bannerMessage = getStormDayBanner(status.overdue);
-    bannerIcon = 'cloud-lightning';
-  } else if (lightRainToday) {
-    bannerMessage = 'Light rain today, not a storm.';
-    bannerIcon = LIGHT_RAIN.icon;
-  } else if (stormNews) {
-    // The storm's day only; late, it never counts the days.
-    bannerMessage = stormNews;
-    bannerIcon = today.next.late ? 'cloud' : 'cloud-lightning';
-  } else {
-    // Ordinary day: the banner just asks, like the landing page; storm news replaces it when needed.
-    bannerMessage = 'How is the weather today?';
-  }
-
-  const days: DayForecast[] = Array.from({ length: FORECAST_DAYS }, (_, i) => {
-    const date = addDays(todayISO, i);
-    const dayStatus = i === 0 ? status : getDayStatus(settings, currentCycle, history, date, todayISO).status;
-    const weather = getDayWeather(dayStatus, date, i === 0 && lightRainToday);
-    return { date, label: formatRelativeDay(date, todayISO), weather };
-  });
+  const banner = getHomeBanner(status, today.next, todayISO, lightRainToday);
+  const days = getHomeStrip(settings, currentCycle, history, todayISO, status, lightRainToday);
 
   return (
     <ScrollScreen
@@ -99,8 +71,8 @@ export default function HomeScreen() {
 
       <View style={styles.banner}>
         <AlertBanner
-          icon={bannerIcon}
-          message={bannerMessage}
+          icon={banner.icon}
+          message={banner.message}
           renderSheet={(close, fromSignal) => (
             <StormSheet currentCycle={currentCycle} todayISO={todayISO} onClose={close} startOnStorm={fromSignal} />
           )}

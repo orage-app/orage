@@ -171,3 +171,27 @@ describe('msUntilNextLocalDay', () => {
     expect(toLocalISODate(new Date(now.getTime() + msUntilNextLocalDay(now)))).toBe('2027-01-01');
   });
 });
+
+describe('day counting', () => {
+  // dayNumber does the calendar in integer maths; Date.UTC is the reference.
+  const utc = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+
+  it('agrees with Date.UTC on every day from 1900 to 2200', () => {
+    const wrong: string[] = [];
+    for (let t = Date.UTC(1900, 0, 1); t < Date.UTC(2200, 0, 1); t += 86400000) {
+      const iso = new Date(t).toISOString().slice(0, 10);
+      if (parseISODate(iso).getTime() !== t) wrong.push(iso);
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('runs a day past the month on into the next, like Date.UTC', () => {
+    for (const iso of ['2026-02-29', '2024-02-30', '2026-04-31', '2026-13-01', '2026-00-10', '2026-12-32', '1900-02-29']) {
+      expect(parseISODate(iso).getTime()).toBe(utc(iso));
+    }
+    expect(addDays('2026-02-29', 0)).toBe('2026-03-01');
+  });
+});

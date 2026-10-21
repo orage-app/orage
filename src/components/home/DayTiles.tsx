@@ -1,13 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { DayWeather } from '../../domain/weather';
+import { DayForecast } from '../../domain/home';
 import { colors, radii, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
-
-export interface DayForecast {
-  date: string;
-  label: string; // "Today", "Tomorrow", "Thursday"
-  weather: DayWeather;
-}
 
 // Home's next days as side-by-side tiles: icon, day, how it feels.
 export default function DayTiles({ days }: { days: DayForecast[] }) {

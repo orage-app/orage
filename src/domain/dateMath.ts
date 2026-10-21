@@ -1,8 +1,20 @@
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
+// A "YYYY-MM-DD" day as a count of days since 1970-01-01, in plain integer maths (days from civil,
+// H. Hinnant): it runs for every day the Forecast works out, and Date.UTC is slow. Like Date.UTC,
+// a day past the month's end runs on into the next month.
+function dayNumber(date: string): number {
+  const month = Number(date.slice(5, 7));
+  const year = Number(date.slice(0, 4)) - (month <= 2 ? 1 : 0);
+  const era = Math.floor(year / 400);
+  const yearOfEra = year - era * 400;
+  const dayOfYear = Math.floor((153 * (month > 2 ? month - 3 : month + 9) + 2) / 5) + Number(date.slice(8, 10)) - 1;
+  const dayOfEra = yearOfEra * 365 + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100) + dayOfYear;
+  return era * 146097 + dayOfEra - 719468;
+}
+
 export function parseISODate(date: string): Date {
-  const [year, month, day] = date.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day));
+  return new Date(dayNumber(date) * MS_PER_DAY);
 }
 
 // For dates built by parseISODate / Date.UTC (the app's date maths). For "now", use getTodayISO.
@@ -27,13 +39,11 @@ export function msUntilNextLocalDay(now: Date): number {
 }
 
 export function daysBetween(fromISO: string, toISO: string): number {
-  return Math.round((parseISODate(toISO).getTime() - parseISODate(fromISO).getTime()) / MS_PER_DAY);
+  return dayNumber(toISO) - dayNumber(fromISO);
 }
 
 export function addDays(dateISO: string, days: number): string {
-  const date = parseISODate(dateISO);
-  date.setUTCDate(date.getUTCDate() + days);
-  return toISODate(date);
+  return toISODate(new Date((dayNumber(dateISO) + days) * MS_PER_DAY));
 }
 
 export const MONTH_NAMES = [

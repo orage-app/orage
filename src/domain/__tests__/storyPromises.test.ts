@@ -1,0 +1,25 @@
+import { randomPolicy, report, walk } from '../storyWalk/walker';
+
+// Story tests v2 (docs/features/story-tests.md): random walkers do anything the screens offer, the
+// clock jumping and going back, and every promise of §3 looks at every screen each morning. A
+// failure passes only when an open finding's exact cause is behind it (known.ts); a promise is
+// never loosened to pass.
+
+const WALKS = 10;
+const MORNINGS = 300;
+
+const results = Array.from({ length: WALKS }, (_, i) => walk(randomPolicy(3000 + i, MORNINGS), { fullEvery: 7 }));
+
+describe('story promises, random walks', () => {
+  it('keeps every promise, but for open findings', () => {
+    expect(report(results.flatMap((r) => r.failures).filter((f) => !f.finding))).toEqual([]);
+  });
+
+  it('never refuses what a screen offers (A2), but for open findings', () => {
+    expect(report(results.flatMap((r) => r.refusals).filter((f) => !f.finding))).toEqual([]);
+  });
+
+  it('checks every morning once onboarded', () => {
+    expect(results.every((r) => r.mornings > MORNINGS / 2)).toBe(true);
+  });
+});
