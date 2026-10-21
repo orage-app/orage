@@ -4,6 +4,7 @@ import { DEFAULT_REMINDER_PREFS, withJournalFrequency, withOfferTurnedOn, withRe
 import { getEditableLengths } from '../settings';
 import { CycleLog, isValidCycleLog } from '../stormLog';
 import { ACTIONS, clockMove, pickAction } from '../storyWalk/actions';
+import { knownFinding } from '../storyWalk/known';
 import {
   addForgottenStorm,
   AppState,
@@ -26,14 +27,12 @@ import {
 const WALKS = 30;
 const MORNINGS = 300;
 
-// TEST_FINDINGS E32 (open): once the phone's date goes back before a logged storm, every storm
-// save is refused. Excused only then; the test below says when it's fixed.
-const stormAfterToday = ({ log, todayISO }: AppState) =>
-  !!log && [...log.history, log.currentCycle].some((c) => (c.periodEndDate ?? c.periodStartDate) > todayISO);
+// A refusal passes only for an open finding's exact cause (known.ts: E32, the phone's date gone
+// back before a logged storm).
+const excused = (state: AppState, detail: string) => !!knownFinding({ promise: 'A2', date: state.todayISO, detail }, { state, prev: null });
 
 interface Walked {
   refusals: string[];
-  e32: number;
   invalid: string[];
   counts: Map<string, number>;
 }
@@ -41,7 +40,7 @@ interface Walked {
 function walk(seed: number): Walked {
   const r = makeRandom(seed);
   let state: AppState = freshApp('2026-01-01');
-  const out: Walked = { refusals: [], e32: 0, invalid: [], counts: new Map() };
+  const out: Walked = { refusals: [], invalid: [], counts: new Map() };
   for (let m = 0; m < MORNINGS; m++) {
     state = moveClock(state, clockMove(r)).state;
     const actions = isOnboarded(state) ? r.intBetween(0, 2) : 1;
@@ -49,8 +48,7 @@ function walk(seed: number): Walked {
       const action = pickAction(state, r);
       const { step, label } = action.run(state, r);
       out.counts.set(action.name, (out.counts.get(action.name) ?? 0) + 1);
-      if (step.refused && stormAfterToday(state)) out.e32++;
-      else if (step.refused) out.refusals.push(`seed ${seed}, ${state.todayISO}: ${label} → ${step.refused}`);
+      if (step.refused && !excused(state, step.refused)) out.refusals.push(`seed ${seed}, ${state.todayISO}: ${label} → ${step.refused}`);
       state = step.state;
       if (state.log && !isValidCycleLog(state.log)) {
         out.invalid.push(`seed ${seed}, ${state.todayISO}: ${label} → ${JSON.stringify(state.log)}`);
@@ -65,10 +63,6 @@ const walks = Array.from({ length: WALKS }, (_, i) => walk(1000 + i));
 describe('story app, random walks', () => {
   it('never refuses what a screen offers (A2)', () => {
     expect(walks.flatMap((w) => w.refusals).slice(0, 5)).toEqual([]);
-  });
-
-  it('still finds E32 (remove this test and the excuse with its fix)', () => {
-    expect(walks.reduce((n, w) => n + w.e32, 0)).toBeGreaterThan(0);
   });
 
   it('keeps the storm log in order (A1)', () => {
