@@ -38,14 +38,14 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-interface Random {
+export interface Random {
   uniform: () => number;
   normalInt: (mean: number, sd: number) => number; // a length, never under 10 days
   logNormalInt: (median: number, logSd: number) => number;
   intBetween: (min: number, max: number) => number;
 }
 
-function makeRandom(seed: number): Random {
+export function makeRandom(seed: number): Random {
   const uniform = mulberry32(seed);
   const normal = () => {
     let u = 0;
