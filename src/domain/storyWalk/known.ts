@@ -66,8 +66,6 @@ export const KNOWN_CAUSES: Record<string, (f: Failure, seen: Seen) => boolean> =
   E33: (f, seen) => ['B2', 'B5', 'C1', 'C2', 'F2', 'I5', 'L2'].includes(f.promise) && holdsTheFuture(seen.state),
   // Storm day 4's rain, then day 5's "Clearing", skipping easing.
   E35: (f) => f.promise === 'D7' && f.painting === CLEARING && stormDay(f) === 5,
-  // A second journal nudge the same day once its time is moved later.
-  E36: (f) => f.promise === 'I5b',
   // A storm logged about as long as its whole cycle: no room for the seasons, the next day reads
   // late (spring to autumn skipped).
   E37: (f) => f.part === 'storm fills its cycle',

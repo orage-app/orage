@@ -73,7 +73,6 @@ export function walk(policy: Policy, options: WalkOptions): WalkResult {
   let prev: Morning | null = null;
   let maxToday = state.todayISO;
   const endsGiven = new Set<string>();
-  const delivered = new Map<string, number>(); // day → minutes the journal nudge came at
   const last: string[] = [];
   const result: WalkResult = { failures: [], refusals: [], actions: new Map(), mornings: 0 };
   const checks = Object.entries(MORNING_PROMISES).filter(([id]) => !options.promises || options.promises.includes(id));
@@ -125,7 +124,7 @@ export function walk(policy: Policy, options: WalkOptions): WalkResult {
     }
     result.mornings++;
     prev = now;
-    eveningOf(state as Onboarded, now, evening, delivered, (f) => record(result.failures, f));
+    eveningOf(state as Onboarded, now, evening, (f) => record(result.failures, f));
   }
   return result;
 }
@@ -133,16 +132,18 @@ export function walk(policy: Policy, options: WalkOptions): WalkResult {
 const minutes = ({ hour, minute }: { hour: number; minute: number }) => hour * 60 + minute;
 
 // The evening: today's journal nudge comes at its time; now and then the walk asks what moving
-// the time later would book (the change itself isn't kept). I5b: no second nudge the same day.
-function eveningOf(state: Onboarded, now: Morning, r: Random, delivered: Map<string, number>, fail: (f: Failure) => void) {
+// the time later would book (the change itself isn't kept). I5b: a nudge at the new time, as the
+// person moving it expects (user, 2026-10-21).
+function eveningOf(state: Onboarded, now: Morning, r: Random, fail: (f: Failure) => void) {
   const today = state.todayISO;
   const nudge = now.screens.reminders.find((x) => x.kind === 'journal' && x.date === today);
-  if (nudge && !delivered.has(today)) delivered.set(today, minutes(nudge.time));
-  if (!delivered.has(today) || r.uniform() > 0.05) return;
+  if (!nudge || r.uniform() > 0.05) return; // no nudge tonight (or the walk leaves the time alone)
   const later = moveJournalTime(state, r.intBetween(1, 4)).state as Onboarded;
+  const moved = minutes(later.prefs.reminders.journalTime);
+  if (moved <= minutes(nudge.time)) return; // already at the latest time
   const again = readScreens(later, false).reminders.find((x) => x.kind === 'journal' && x.date === today);
-  if (again && minutes(again.time) > (delivered.get(today) as number)) {
-    fail({ promise: 'I5b', date: today, detail: `a second journal nudge today at ${again.time.hour}:${String(again.time.minute).padStart(2, '0')}, after the one at ${delivered.get(today)} min` });
+  if (!again || minutes(again.time) !== moved) {
+    fail({ promise: 'I5b', date: today, detail: `the journal time moved later tonight, but no nudge at the new time (${again ? minutes(again.time) : 'none'} min)` });
   }
 }
 
