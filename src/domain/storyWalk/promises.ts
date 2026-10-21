@@ -464,7 +464,7 @@ const D7: Check = ({ now }) => {
     if (isStorm(b) && b.day.cycleDay === 1 && has(b.painting, 'peak')) continue;
     const ok = stages(a.painting).some((sa) => stages(b.painting).some((sb) => NEXT_STAGES[sa].includes(sb)));
     if (!ok) {
-      const fills = isStorm(a) && b.day.status.kind === 'late' && stormFillsItsCycle(now);
+      const fills = b.day.status.kind === 'late' && b.day.cycleStartDate === now.state.log.currentCycle.periodStartDate && stormFillsItsCycle(now);
       out.push(
         fail('D7', b.date, `${word(a.painting)} (${stages(a.painting).join('/')}) then ${word(b.painting)} (${stages(b.painting).join('/')})`, {
           painting: b.painting,
@@ -493,7 +493,9 @@ const E2: Check = ({ now }) => {
   const out: Failure[] = [];
   if (!storm && screens.home.painting !== LIGHT_RAIN_PAINTING) out.push(fail('E2', state.todayISO, `marked, yet ${word(screens.home.painting)}`));
   if (!storm && screens.home.banner.message !== 'Light rain today, not a storm.') out.push(fail('E2', state.todayISO, `marked, banner "${screens.home.banner.message}"`));
-  if (storm && screens.home.painting === LIGHT_RAIN_PAINTING) out.push(fail('E2', state.todayISO, 'a storm day marked light rain lost its storm sky'));
+  if (storm && screens.home.painting === LIGHT_RAIN_PAINTING) {
+    out.push(fail('E2', state.todayISO, 'a storm day marked light rain lost its storm sky', { painting: screens.home.painting, status: screens.status }));
+  }
   return out;
 };
 
@@ -616,10 +618,11 @@ const I2: Check = ({ now }) => {
 
 const I3: Check = ({ now }) => {
   const { state } = now;
+  const fills = stormFillsItsCycle(now) ? { part: 'storm fills its cycle' as const } : {};
   const lateOn = (date: string) => getDayStatus(state.settings, state.log.currentCycle, state.log.history, date, date).status.kind === 'late';
   return now.screens.allReminders.flatMap((r) => {
     if (r.kind !== 'stormLate') return [];
-    if (!lateOn(r.date) || lateOn(addDays(r.date, -1))) return [fail('I3', r.date, '"running late" not on the first late day')];
+    if (!lateOn(r.date) || lateOn(addDays(r.date, -1))) return [fail('I3', r.date, '"running late" not on the first late day', fills)];
     return [];
   });
 };

@@ -1,4 +1,5 @@
 import { KNOWN_CAUSES } from '../storyWalk/known';
+import { FULL_EVERY, RANDOM_WALKS } from '../storyWalk/suite';
 import { randomPolicy, report, walk } from '../storyWalk/walker';
 
 // Story tests v2 (docs/features/story-tests.md): random walkers do anything the screens offer, the
@@ -6,10 +7,9 @@ import { randomPolicy, report, walk } from '../storyWalk/walker';
 // failure passes only when an open finding's exact cause is behind it (known.ts); a promise is
 // never loosened to pass.
 
-const WALKS = 10;
 const MORNINGS = 300;
 
-const results = Array.from({ length: WALKS }, (_, i) => walk(randomPolicy(3000 + i, MORNINGS), { fullEvery: 7 }));
+const results = Array.from({ length: RANDOM_WALKS }, (_, i) => walk(randomPolicy(3000 + i, MORNINGS), { fullEvery: FULL_EVERY }));
 
 describe('story promises, random walks', () => {
   it('keeps every promise, but for open findings', () => {

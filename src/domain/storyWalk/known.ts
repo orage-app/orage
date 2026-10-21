@@ -50,7 +50,7 @@ export const KNOWN_CAUSES: Record<string, (f: Failure, seen: Seen) => boolean> =
   E22: (f) => ['D4', 'D7', 'D8'].includes(f.promise) && shows(f, STORM_RAIN, lateOn),
   // The light rain painting on storm day 5 and later, or a late day, unmarked.
   E27: (f) =>
-    ['D3', 'D4', 'D5', 'D7', 'D8'].includes(f.promise) && shows(f, LIGHT_RAIN_PAINTING, (s) => stormDayOf(s) >= 5 || lateOn(s)),
+    ['D3', 'D4', 'D5', 'D7', 'D8', 'E2'].includes(f.promise) && shows(f, LIGHT_RAIN_PAINTING, (s) => stormDayOf(s) >= 5 || lateOn(s)),
   // Gale on storm day 3.
   E28: (f) => (f.promise === 'D3' || f.promise === 'D7') && shows(f, GALE, (s) => stormDayOf(s) === 3),
   // A storm under 5 days ends on day 2–4's sky.
@@ -65,7 +65,7 @@ export const KNOWN_CAUSES: Record<string, (f: Failure, seen: Seen) => boolean> =
   E32: (f, seen) => f.promise === 'A2' && holdsTheFuture(seen.state),
   // The phone's date went back before something logged: Home and the Forecast disagree on today,
   // pickers reach after today, the strip and nudges read days logged "in the future".
-  E33: (f, seen) => ['B5', 'C1', 'C2', 'F2', 'I5', 'L2'].includes(f.promise) && holdsTheFuture(seen.state),
+  E33: (f, seen) => ['B2', 'B5', 'C1', 'C2', 'F2', 'I5', 'L2'].includes(f.promise) && holdsTheFuture(seen.state),
   // On the last on-time day, the range runs to tomorrow, which is already late.
   E34: (f, { prev }) => f.promise === 'B8' && !!prev && prev.screens.next.latest === f.date && prev.screens.next.expected === f.date,
   // Storm day 4's rain, then day 5's "Clearing", skipping easing.

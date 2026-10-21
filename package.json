@@ -58,7 +58,8 @@
     "postinstall": "patch-package",
     "check:google-free": "node scripts/check-google-free.js",
     "lint": "eslint .",
-    "story:mutants": "node scripts/story-mutants.js"
+    "story:mutants": "node scripts/story-mutants.js",
+    "story:full": "node scripts/story-full.js"
   },
   "private": true,
   "jest": {
