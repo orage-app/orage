@@ -3,11 +3,11 @@
 import { MOOD_ICONS } from '../../content/moodIcons';
 import { PAINTING_STAGES, PAINTING_WEATHER, PaintingId, SkyStage } from '../../content/skies';
 import { CLINICAL_WORDS } from '../clinicalWords';
+import { readBackup } from '../backup';
 import { addDays, daysBetween } from '../dateMath';
 import { getDayStatus, getStatusPhase } from '../forecast';
 import { getJournalReminderText, REMINDER_COPY } from '../reminders';
 import { LIGHT_RAIN_PAINTING } from '../skies';
-import { STORM_INCOMING_DAYS } from '../weather';
 import {
   canAddStormOn,
   getEndBounds,
@@ -412,9 +412,13 @@ const D3: Check = ({ now }) => {
   return out;
 };
 
+// The storm's heads-up window, as settled with the user (§9 Q2, Q8): written out, not read from
+// the app, so a change there shows here.
+const LAST_DAYS = 3;
+
 // Days a gathering sky may show: the last 3 of a cycle, or late.
 const mayGather = (d: ForecastDayView) =>
-  d.day.status.kind === 'late' || (d.day.status.kind === 'cycle' && d.day.status.daysUntilExpectedPeriod <= STORM_INCOMING_DAYS);
+  d.day.status.kind === 'late' || (d.day.status.kind === 'cycle' && d.day.status.daysUntilExpectedPeriod <= LAST_DAYS);
 
 // The 2 days after a storm, when a sky that also clears may show.
 function justAfterStorm(days: ForecastDayView[], i: number): boolean {
@@ -504,7 +508,7 @@ function expectedBanner(now: Morning): string {
   const days = daysBetween(state.todayISO, next.expected);
   if (days <= 0) return 'Storm likely today.';
   if (days === 1) return 'Storm likely tomorrow.';
-  if (days <= STORM_INCOMING_DAYS) return `Storm expected in ~${days} days.`;
+  if (days <= LAST_DAYS) return `Storm expected in ~${days} days.`;
   return 'How is the weather today?';
 }
 
@@ -773,6 +777,16 @@ export const ACTION_PROMISES: Record<string, (c: ActionContext) => string | null
     if (!label.startsWith('long gap: add') || !after.settings) return null;
     const q = missedLogQuestion(after as Onboarded);
     return q && label.includes(q.likelyDay) ? `the card still asks about ${q.cycleStart}` : null;
+  },
+  // K1: a backup restored straight after its export gives back the same app.
+  K1: ({ after, action }) => {
+    if (action !== 'export') return null;
+    const read = readBackup(after.files[after.files.length - 1]);
+    if (!read.ok) return `the backup can't be read back: ${read.problem}`;
+    const { settings, currentCycle, history, logsByDate, lightRainDays, prefs } = read.backup;
+    const back = { settings, log: { currentCycle, history }, logsByDate, lightRainDays, prefs };
+    const was = { settings: after.settings, log: after.log, logsByDate: after.logsByDate, lightRainDays: after.lightRainDays, prefs: after.prefs };
+    return canonical(back) === canonical(was) ? null : 'the restored backup differs from the app it came from';
   },
   // J2: a saved page never changes (but by a restore or Delete my data).
   J2: ({ before, after, action }) => {

@@ -58,7 +58,7 @@ export const KNOWN_CAUSES: Record<string, (f: Failure, seen: Seen) => boolean> =
     (f.promise === 'D3' && f.part === 'last day' && stormDay(f) < 5) ||
     (f.promise === 'D7' && f.status?.kind !== 'period' && stormDayOf(f.beforeStatus) > 0 && stormDayOf(f.beforeStatus) < 5),
   // "Storm around <weekday>." instead of "Storm expected in ~N days."
-  E30: (f) => f.promise === 'F1' && f.detail.startsWith('banner "Storm around '),
+  E30: (f) => f.promise === 'F1' && /^banner "Storm around [^"]+", expected "Storm expected in ~\d days\."$/.test(f.detail),
   // The list marks a rested page, the calendar doesn't.
   E31: (f, { state }) => f.promise === 'J5' && !!state.logsByDate[f.date]?.skipped,
   // Storm saves refused once a logged storm lies after today.

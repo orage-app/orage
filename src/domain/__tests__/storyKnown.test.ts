@@ -52,7 +52,8 @@ const CASES: Record<string, { takes: [Failure, typeof seen]; leaves: [Failure, t
   },
   E30: {
     takes: [f({ promise: 'F1', detail: 'banner "Storm around Tuesday.", expected "Storm expected in ~3 days."' }), seen],
-    leaves: [f({ promise: 'F1', detail: 'banner "Storm likely today.", expected "Storm likely tomorrow."' }), seen],
+    // Planted bug #20 (storm news from 4 days): "Storm around …" where no news is due.
+    leaves: [f({ promise: 'F1', detail: 'banner "Storm around Friday.", expected "How is the weather today?"' }), seen],
   },
   E31: {
     takes: [f({ promise: 'J5', date: '2026-05-08' }), seen],

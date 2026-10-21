@@ -57,7 +57,8 @@
     "app-icon": "node scripts/build-app-icon.mjs",
     "postinstall": "patch-package",
     "check:google-free": "node scripts/check-google-free.js",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "story:mutants": "node scripts/story-mutants.js"
   },
   "private": true,
   "jest": {
