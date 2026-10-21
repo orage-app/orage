@@ -1,10 +1,10 @@
-import { PAINTING_WEATHER } from '../../content/skies';
+import { PAINTING_STAGES, PAINTING_WEATHER, PaintingId, SkyStage } from '../../content/skies';
 import { getEffectiveAverages } from '../cycleStats';
-import { getCycleDayNumber, getCycleStatus } from '../cycleStatus';
+import { CycleStatus, getCycleDayNumber, getCycleStatus } from '../cycleStatus';
 import { addDays, daysBetween } from '../dateMath';
 import { getDayStatus, getNextStorm } from '../forecast';
 import { planReminders, REMINDER_COPY, ReminderPrefs } from '../reminders';
-import { getDayPainting } from '../skies';
+import { getDayPainting, LIGHT_RAIN_PAINTING } from '../skies';
 import { getDayWeather } from '../weather';
 import { generateStoryPeople, STORY_KINDS } from '../storyWalk/people';
 import { StoryDay, StoryFailure, StoryRule, WALK_START, walkPerson } from '../storyWalk/walk';
@@ -112,7 +112,96 @@ const remindersMakeSense: StoryRule = (day) => {
   return null;
 };
 
+
+// The sky a day shows (Home's for today, the Forecast's for any day), and where it sits in a storm.
+const skyOf = (day: StoryDay, dateISO: string, status: CycleStatus) =>
+  getDayPainting(dateISO, status, day.lightRainDays.includes(dateISO));
+const has = (painting: PaintingId, ...stages: SkyStage[]) => PAINTING_STAGES[painting].some((s) => stages.includes(s));
+const STORM_RANK: Partial<Record<SkyStage, number>> = { peak: 4, rain: 3, easing: 2, clearing: 1 };
+const rankOf = (painting: PaintingId) => Math.max(-1, ...PAINTING_STAGES[painting].map((s) => STORM_RANK[s] ?? -1));
+const word = (painting: PaintingId) => `"${PAINTING_WEATHER[painting].label}"`;
+const GALE: PaintingId = 'day-05-b';
+
+// Open findings a failure belongs to (docs/TEST_FINDINGS.md), written into its detail as [E..]:
+// they don't fail the walk while open; the known-findings test says when one is gone.
+const tag = (id: string | null) => (id ? ` [${id}]` : '');
+
+// Rule 1: a storm's words never go back, and its last day eases (E29).
+const stormEases: StoryRule = (day) => {
+  const { todayISO, log } = day;
+  const { homeStatus, forecastDay } = facts(day);
+  const currentStart = log.currentCycle.periodStartDate;
+  if (homeStatus.kind === 'period') {
+    const sky = skyOf(day, todayISO, homeStatus);
+    if (rankOf(sky) < 0) {
+      return `storm day ${homeStatus.dayOfPeriod} shows ${word(sky)}, not a storm sky${tag(sky === LIGHT_RAIN_PAINTING ? 'E27' : null)}`;
+    }
+    const yesterday = forecastDay(addDays(todayISO, -1));
+    if (homeStatus.dayOfPeriod >= 3 && yesterday.status.kind === 'period' && yesterday.cycleStartDate === currentStart) {
+      const before = skyOf(day, addDays(todayISO, -1), yesterday.status);
+      if (rankOf(sky) > rankOf(before)) {
+        const finding =
+          homeStatus.dayOfPeriod > 5 ? 'E21' : before === GALE ? 'E28' : before === LIGHT_RAIN_PAINTING ? 'E27' : null;
+        return `storm day ${homeStatus.dayOfPeriod} goes back from ${word(before)} to ${word(sky)}${tag(finding)}`;
+      }
+    }
+  }
+  const end = log.currentCycle.periodEndDate;
+  if (end && end <= todayISO && daysBetween(end, todayISO) < 7) {
+    const last = forecastDay(end);
+    if (last.status.kind === 'period') {
+      const sky = skyOf(day, end, last.status);
+      if (!has(sky, 'easing', 'clearing')) {
+        const finding = sky === LIGHT_RAIN_PAINTING ? 'E27' : last.status.referenceDay < 5 ? 'E29' : null;
+        return `the storm's last day (${end}, day ${last.status.dayOfPeriod}) shows ${word(sky)}, not an easing sky${tag(finding)}`;
+      }
+    }
+  }
+  return null;
+};
+
+// Rule 2: no rain without a storm.
+const noRainWithoutStorm: StoryRule = (day) => {
+  const { todayISO, lightRainDays } = day;
+  const { homeStatus } = facts(day);
+  if (homeStatus.kind === 'period' || lightRainDays.includes(todayISO)) return null;
+  const sky = skyOf(day, todayISO, homeStatus);
+  if (!has(sky, 'peak', 'rain', 'easing', 'lightRain')) return null;
+  const finding = sky === LIGHT_RAIN_PAINTING ? 'E27' : homeStatus.kind === 'late' && has(sky, 'peak') ? 'E22' : null;
+  return `no storm logged, yet the sky is ${word(sky)} (${homeStatus.kind})${tag(finding)}`;
+};
+
+// Rule 3: the light rain painting only on a day the person marked.
+const lightRainWhenMarked: StoryRule = (day) => {
+  const { todayISO, lightRainDays } = day;
+  const { homeStatus } = facts(day);
+  const sky = skyOf(day, todayISO, homeStatus);
+  if (!has(sky, 'lightRain') || lightRainDays.includes(todayISO)) return null;
+  return `${word(sky)} on a day not marked light rain (${homeStatus.kind})${tag('E27')}`;
+};
+
+// Rule 4: a gathering sky only in the last days before a storm, or while it's late (or, for a
+// sky that also clears, in the days just after one).
+const GATHERING_DAYS = 5;
+const CLEARING_DAYS = 2;
+const gatheringBeforeStorm: StoryRule = (day) => {
+  const { todayISO, log } = day;
+  const { homeStatus, next, averages } = facts(day);
+  if (homeStatus.kind === 'period') return null;
+  const sky = skyOf(day, todayISO, homeStatus);
+  if (!has(sky, 'gathering')) return null;
+  if (homeStatus.kind === 'late' || daysBetween(todayISO, next.expected) <= GATHERING_DAYS) return null;
+  const { periodStartDate, periodEndDate } = log.currentCycle;
+  const stormEnd = periodEndDate ?? addDays(periodStartDate, averages.periodLength - 1);
+  if (has(sky, 'clearing') && daysBetween(stormEnd, todayISO) <= CLEARING_DAYS) return null;
+  return `a gathering sky ${word(sky)} ${daysBetween(todayISO, next.expected)} days before the next storm`;
+};
+
 const RULES: Record<string, StoryRule> = {
+  'rule 1, a storm eases': stormEases,
+  'rule 2, no rain without a storm': noRainWithoutStorm,
+  'rule 3, light rain when marked': lightRainWhenMarked,
+  'rule 4, gathering before a storm': gatheringBeforeStorm,
   'rule 5, every screen tells the same story': sameStory,
   'rule 6, the next storm is ahead': nextStormAhead,
   'rule 7, reminders make sense': remindersMakeSense,
@@ -130,10 +219,37 @@ function report(failures: StoryFailure[]): string[] {
   });
 }
 
+// The open findings the walk still finds (docs/TEST_FINDINGS.md): take one out with its fix.
+const KNOWN_FINDINGS = ['E21', 'E22', 'E27', 'E28', 'E29'];
+const findingOf = (f: StoryFailure) => /\[(E\d+)\]$/.exec(f.detail)?.[1] ?? null;
+
+// Each kind walked once, every rule on.
+const walks = new Map<string, StoryFailure[]>();
+const walkKind = (kind: (typeof STORY_KINDS)[number]) => {
+  if (!walks.has(kind)) walks.set(kind, generateStoryPeople(kind, PEOPLE_PER_KIND).flatMap((p) => walkPerson(p, RULES)));
+  return walks.get(kind) as StoryFailure[];
+};
+
+// STORY_REPORT=1 npx jest storyWalk prints how many days each rule and finding caught.
+if (process.env.STORY_REPORT) {
+  const counts = new Map<string, number>();
+  for (const kind of STORY_KINDS) {
+    for (const f of walkKind(kind)) {
+      const key = `${kind} | ${f.rule} | ${findingOf(f) ?? 'new'}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+  console.log([...counts].map(([key, n]) => `${key} | ${n} days`).join('\n'));
+}
+
 describe('story walk', () => {
   it.each(STORY_KINDS)('%s: a year of days that make sense', (kind) => {
-    const failures = generateStoryPeople(kind, PEOPLE_PER_KIND).flatMap((person) => walkPerson(person, RULES));
-    expect(report(failures)).toEqual([]);
+    expect(report(walkKind(kind).filter((f) => !findingOf(f)))).toEqual([]);
+  });
+
+  it('still finds each open finding, and only those', () => {
+    const found = new Set(STORY_KINDS.flatMap((kind) => walkKind(kind).map(findingOf)).filter((id): id is string => !!id));
+    expect([...found].sort()).toEqual(KNOWN_FINDINGS);
   });
 
   it('gives the same people on every run', () => {
