@@ -333,11 +333,14 @@ describe('getNextStorm', () => {
       earliest: addDays('2026-03-01', averages.earliestLength),
       latest: addDays('2026-03-01', averages.latestLength),
       late: false,
+      due: false,
     });
   });
 
-  it('inside its range, a day gone by moves it to tomorrow', () => {
-    expect(next('2026-03-31')).toMatchObject({ expected: '2026-04-01', earliest: '2026-04-01', late: false });
+  it('inside its range, a day gone by moves it to tomorrow, and it is due', () => {
+    expect(next('2026-03-28').due).toBe(false);
+    expect(next('2026-03-29')).toMatchObject({ expected: '2026-03-30', late: false, due: true }); // its expected day
+    expect(next('2026-03-31')).toMatchObject({ expected: '2026-04-01', earliest: '2026-04-01', late: false, due: true });
   });
 
   it('is late the day after its range, and keeps moving forward', () => {
@@ -363,6 +366,7 @@ describe('getNextStorm', () => {
       earliest: addDays('2026-03-01', averages.earliestLength + 38),
       latest: addDays('2026-03-01', averages.latestLength + 38),
       late: false,
+      due: false,
     });
   });
 });

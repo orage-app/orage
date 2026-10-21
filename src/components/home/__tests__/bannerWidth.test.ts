@@ -60,7 +60,7 @@ const room =
 const today = '2026-03-23';
 const banner = (fromISO: string, inDays: number, late = false) => {
   const expected = addDays(fromISO, inDays);
-  return getStormBanner({ expected, earliest: expected, latest: expected, late }, fromISO);
+  return getStormBanner({ expected, earliest: expected, latest: expected, late, due: false }, fromISO);
 };
 
 describe('Home banner width', () => {
@@ -69,8 +69,8 @@ describe('Home banner width', () => {
     getStormDayBanner(true),
     banner(today, 0),
     banner(today, 1),
-    // "Storm around …" on every day of the week.
-    ...[0, 1, 2, 3, 4, 5, 6].map((d) => banner(addDays(today, d), 2)),
+    banner(today, 2),
+    banner(today, 3),
     banner(today, 1, true),
   ].map((line) => line as string);
 
@@ -78,8 +78,8 @@ describe('Home banner width', () => {
     expect(semiBold(line, typography.bodyStrong.fontSize as number)).toBeLessThanOrEqual(room);
   });
 
-  it('measures “Storm around Wednesday.”, the longest day', () => {
-    expect(lines).toContain('Storm around Wednesday.');
+  it('measures the countdown', () => {
+    expect(lines).toContain('Storm expected in ~3 days.');
   });
 
   // Kept as they are though they take two lines on the narrowest phones (user, 2026-10-19); this also

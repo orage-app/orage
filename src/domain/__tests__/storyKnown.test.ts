@@ -27,7 +27,6 @@ const app: Onboarded = {
 const back: Onboarded = { ...app, todayISO: '2026-04-20' }; // the phone's date went back before the storm
 const seen: { state: Onboarded; prev: Morning | null } = { state: app, prev: null };
 const f = (failure: Partial<Failure>): Failure => ({ promise: 'D3', date: '2026-05-10', detail: '', ...failure });
-const lastOnTime = { screens: { next: { expected: '2026-05-10', latest: '2026-05-10' } } } as unknown as Morning;
 
 const CASES: Record<string, { takes: [Failure, typeof seen]; leaves: [Failure, typeof seen] }> = {
   E21: {
@@ -50,11 +49,6 @@ const CASES: Record<string, { takes: [Failure, typeof seen]; leaves: [Failure, t
     takes: [f({ part: 'last day', status: storm(3), painting: 'day-03-a' }), seen],
     leaves: [f({ part: 'last day', status: storm(5), painting: 'shared-backup-soft-rain' }), seen],
   },
-  E30: {
-    takes: [f({ promise: 'F1', detail: 'banner "Storm around Tuesday.", expected "Storm expected in ~3 days."' }), seen],
-    // Planted bug #20 (storm news from 4 days): "Storm around …" where no news is due.
-    leaves: [f({ promise: 'F1', detail: 'banner "Storm around Friday.", expected "How is the weather today?"' }), seen],
-  },
   E31: {
     takes: [f({ promise: 'J5', date: '2026-05-08' }), seen],
     leaves: [f({ promise: 'J5', date: '2026-05-09' }), seen],
@@ -66,10 +60,6 @@ const CASES: Record<string, { takes: [Failure, typeof seen]; leaves: [Failure, t
   E33: {
     takes: [f({ promise: 'B5' }), { state: back, prev: null }],
     leaves: [f({ promise: 'B5' }), seen],
-  },
-  E34: {
-    takes: [f({ promise: 'B8' }), { state: app, prev: lastOnTime }],
-    leaves: [f({ promise: 'B8' }), seen],
   },
   E35: {
     takes: [f({ promise: 'D7', status: storm(5), painting: 'day-05-a', before: 'day-03-b', beforeStatus: storm(4) }), seen],

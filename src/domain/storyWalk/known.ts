@@ -57,8 +57,6 @@ export const KNOWN_CAUSES: Record<string, (f: Failure, seen: Seen) => boolean> =
   E29: (f) =>
     (f.promise === 'D3' && f.part === 'last day' && stormDay(f) < 5) ||
     (f.promise === 'D7' && f.status?.kind !== 'period' && stormDayOf(f.beforeStatus) > 0 && stormDayOf(f.beforeStatus) < 5),
-  // "Storm around <weekday>." instead of "Storm expected in ~N days."
-  E30: (f) => f.promise === 'F1' && /^banner "Storm around [^"]+", expected "Storm expected in ~\d days\."$/.test(f.detail),
   // The list marks a rested page, the calendar doesn't.
   E31: (f, { state }) => f.promise === 'J5' && !!state.logsByDate[f.date]?.skipped,
   // Storm saves refused once a logged storm lies after today.
@@ -66,8 +64,6 @@ export const KNOWN_CAUSES: Record<string, (f: Failure, seen: Seen) => boolean> =
   // The phone's date went back before something logged: Home and the Forecast disagree on today,
   // pickers reach after today, the strip and nudges read days logged "in the future".
   E33: (f, seen) => ['B2', 'B5', 'C1', 'C2', 'F2', 'I5', 'L2'].includes(f.promise) && holdsTheFuture(seen.state),
-  // On the last on-time day, the range runs to tomorrow, which is already late.
-  E34: (f, { prev }) => f.promise === 'B8' && !!prev && prev.screens.next.latest === f.date && prev.screens.next.expected === f.date,
   // Storm day 4's rain, then day 5's "Clearing", skipping easing.
   E35: (f) => f.promise === 'D7' && f.painting === CLEARING && stormDay(f) === 5,
   // A second journal nudge the same day once its time is moved later.

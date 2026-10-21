@@ -3,7 +3,7 @@ import { NextStorm } from '../forecast';
 import { getHomeBanner, getHomeStrip, HOME_STRIP_DAYS } from '../home';
 
 const today = '2026-05-10';
-const next = (expected: string, late = false): NextStorm => ({ expected, earliest: expected, latest: expected, late });
+const next = (expected: string, late = false): NextStorm => ({ expected, earliest: expected, latest: expected, late, due: false });
 const storm = (overdue = false): CycleStatus => ({ kind: 'period', dayOfPeriod: 3, overdue, referenceDay: 3 });
 const dry: CycleStatus = {
   kind: 'cycle',

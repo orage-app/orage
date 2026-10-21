@@ -250,9 +250,12 @@ const B8: Check = ({ now, prev, sameData }) => {
   if (!late && screens.status.kind !== 'period' && today > screens.next.latest) {
     out.push(fail('B8', today, `not late, yet past the range (${screens.next.latest})`));
   }
-  if (late && prev && sameData && prev.state.todayISO === addDays(today, -1) && prev.screens.status.kind !== 'late') {
-    if (prev.screens.next.latest !== prev.state.todayISO) {
-      out.push(fail('B8', today, `late from today, but yesterday's range ran to ${prev.screens.next.latest}`));
+  // The countdown ends on "today" before "late" (§9: in ~3 days, ~2 days, tomorrow, today, late; a
+  // day marked light rain says so instead).
+  if (late && prev && sameData && prev.state.todayISO === addDays(today, -1) && prev.screens.status.kind === 'cycle') {
+    const said = prev.screens.home.banner.message;
+    if (said !== 'Storm likely today.' && said !== 'Light rain today, not a storm.') {
+      out.push(fail('B8', today, `late from today, but yesterday Home said "${prev.screens.home.banner.message}"`));
     }
   }
   return out;
@@ -507,6 +510,7 @@ function expectedBanner(now: Morning): string {
   if (status.kind === 'period') return status.overdue ? 'A longer storm than usual.' : 'Storm under way. Take it easy.';
   if (state.lightRainDays.includes(state.todayISO)) return 'Light rain today, not a storm.';
   if (status.kind === 'late') return 'Your storm is running late.';
+  if (next.due) return 'Storm likely today.'; // from its expected day until it comes or runs late
   const days = daysBetween(state.todayISO, next.expected);
   if (days <= 0) return 'Storm likely today.';
   if (days === 1) return 'Storm likely tomorrow.';

@@ -67,6 +67,7 @@ export interface StormWindow {
 
 export interface NextStorm extends StormWindow {
   late: boolean; // past its range: the expected day moves forward with the days
+  due: boolean; // its expected day has come, on time still: Home says "today" until it comes or is late
 }
 
 // Days a storm with no end logged has gone past its usual length, as of today (0 otherwise). It's
@@ -92,16 +93,18 @@ export function getNextStorm(
   if (getStatusForCycleDay(averages, currentCycle, todayISO).kind === 'late') {
     const lengths = getCycleLengths(history, start);
     const late = estimateLateLength(lengths, averages.cycleLength, averages.latestLength, daysBetween(start, todayISO));
-    return { expected: addDays(start, late.length), earliest: todayISO, latest: addDays(start, late.high), late: true };
+    return { expected: addDays(start, late.length), earliest: todayISO, latest: addDays(start, late.high), late: true, due: false };
   }
   const later = (a: string, b: string) => (a > b ? a : b);
   const from = addDays(start, getStormOvertime(averages.periodLength, currentCycle, todayISO));
-  const expected = later(addDays(from, averages.cycleLength), tomorrow);
+  const expectedDay = addDays(from, averages.cycleLength);
+  const expected = later(expectedDay, tomorrow);
   return {
     expected,
     earliest: later(addDays(from, averages.earliestLength), tomorrow),
     latest: later(addDays(from, averages.latestLength), expected),
     late: false,
+    due: expectedDay <= todayISO,
   };
 }
 

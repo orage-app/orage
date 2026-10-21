@@ -8,7 +8,7 @@ const MUTANTS = [
   [4, 'Late starts a day early', 'src/domain/cycleStatus.ts', 'cycleDayNumber > lateThresholdDay', 'cycleDayNumber >= lateThresholdDay', 'B8 I3 F1'],
   [5, 'Autumn 11 days', 'src/domain/cycleStatus.ts', 'export const AUTUMN_DAYS = 12;', 'export const AUTUMN_DAYS = 11;', 'B4'],
   [6, 'Summer 4 days', 'src/domain/cycleStatus.ts', 'export const SUMMER_DAYS = 3;', 'export const SUMMER_DAYS = 4;', 'B4'],
-  [7, 'Next storm not moved past today', 'src/domain/forecast.ts', 'const expected = later(addDays(from, averages.cycleLength), tomorrow);', 'const expected = addDays(from, averages.cycleLength);', 'C1'],
+  [7, 'Next storm not moved past today', 'src/domain/forecast.ts', 'const expected = later(expectedDay, tomorrow);', 'const expected = expectedDay;', 'C1'],
   [8, "Late forecast doesn't move forward", 'src/domain/forecast.ts', 'averages.latestLength, daysBetween(start, todayISO));', 'averages.latestLength, 0);', 'C5 L3'],
   [9, 'Projected storms one day longer', 'src/domain/forecast.ts', 'return statusInCycle(averages, start, addDays(start, averages.periodLength - 1), dateISO);', 'return statusInCycle(averages, start, addDays(start, averages.periodLength), dateISO);', 'C3'],
   [10, 'Projected cycles one day longer', 'src/domain/forecast.ts', 'const start = addDays(firstProjectedStart, cyclesAhead * averages.cycleLength);', 'const start = addDays(firstProjectedStart, cyclesAhead * (averages.cycleLength + 1));', 'C3 C2'],
