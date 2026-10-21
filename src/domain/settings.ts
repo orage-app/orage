@@ -36,6 +36,13 @@ export function stepLength(kind: LengthKind, days: number, direction: 1 | -1): n
   return clampLength(kind, next);
 }
 
+// Which lengths Settings lets you change: days between storms while the onboarding answer still
+// leads the forecast; the storm length too, until a storm's length has been logged as well (it
+// still uses the answer until then).
+export function getEditableLengths(isFromHistory: boolean, stormsLearnedFrom: number): Record<LengthKind, boolean> {
+  return { cycle: !isFromHistory, storm: !(isFromHistory && stormsLearnedFrom > 0) };
+}
+
 // The note under a length learned from the log: "Learned from your last 3 storms".
 export function learnedNote(count: number): string {
   return count === 1 ? 'Learned from your last storm' : `Learned from your last ${count} storms`;

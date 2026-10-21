@@ -12,7 +12,7 @@ const SRC = path.join(__dirname, '../..');
 function sourceFiles(dir = SRC): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return ['__tests__', 'dev', 'forecastSim'].includes(entry.name) ? [] : sourceFiles(full);
+    if (entry.isDirectory()) return ['__tests__', 'dev', 'forecastSim', 'storyWalk'].includes(entry.name) ? [] : sourceFiles(full);
     return /\.tsx?$/.test(entry.name) && !entry.name.endsWith('.generated.ts') ? [full] : [];
   });
 }

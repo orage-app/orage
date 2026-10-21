@@ -36,7 +36,7 @@ import {
   STORM_REMINDER_ROWS,
   shiftJournalTime,
 } from '../domain/reminders';
-import { learnedNote, LengthKind, LENGTH_BOUNDS, stepLength, withLength } from '../domain/settings';
+import { getEditableLengths, learnedNote, LengthKind, LENGTH_BOUNDS, stepLength, withLength } from '../domain/settings';
 import { useReminderSwitches } from '../hooks/useReminderSwitches';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { useCycleStore } from '../store/cycleStore';
@@ -73,9 +73,9 @@ export default function SettingsScreen() {
   const cyclesLearnedFrom = getCycleLengths(history, currentCycle.periodStartDate).length;
   const stormsLearnedFrom = getPeriodLengths(history).length;
   // Once enough storms are recorded, the forecast uses the learned lengths, so they're shown read-only.
-  // The storm length stays editable if no storm end was ever confirmed (it still uses the estimate).
-  const cycleLearned = averages.isFromHistory;
-  const stormLearned = averages.isFromHistory && stormsLearnedFrom > 0;
+  const editable = getEditableLengths(averages.isFromHistory, stormsLearnedFrom);
+  const cycleLearned = !editable.cycle;
+  const stormLearned = !editable.storm;
 
   const toggle = (row: Exclude<EditingRow, null>) => {
     setEditing(editing === row ? null : row);

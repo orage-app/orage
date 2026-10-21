@@ -193,6 +193,28 @@ export const REMINDER_OFFER_COPY = {
   refused: { title: NOTIFICATIONS_OFF.label, body: `${NOTIFICATIONS_OFF.note}.` },
 } satisfies Record<ReminderOffer | 'refused', ReminderText>;
 
+// The prefs after a change in Settings or an offer (prefsStore and the story tests share these).
+// The journal nudge counts its days from the day it was switched on or its frequency changed
+// (or the last page).
+export function withReminderEnabled(prefs: ReminderPrefs, kind: ReminderKind, enabled: boolean, todayISO: string): ReminderPrefs {
+  return {
+    ...prefs,
+    enabled: { ...prefs.enabled, [kind]: enabled },
+    journalSince: kind === 'journal' && enabled ? todayISO : prefs.journalSince,
+  };
+}
+
+export function withJournalFrequency(prefs: ReminderPrefs, journalEvery: JournalFrequency, todayISO: string): ReminderPrefs {
+  return { ...prefs, journalEvery, journalSince: todayISO };
+}
+
+// Turn on switches on the offer's whole group, the journal counting its days from today.
+export function withOfferTurnedOn(prefs: ReminderPrefs, offer: ReminderOffer, todayISO: string): ReminderPrefs {
+  const enabled = { ...prefs.enabled };
+  REMINDER_OFFER_KINDS[offer].forEach((kind) => (enabled[kind] = true));
+  return { ...prefs, enabled, journalSince: offer === 'journal' ? todayISO : prefs.journalSince };
+}
+
 // Not answered yet, and none of its reminders already on (switched on in Settings).
 export function shouldOfferReminders(offer: ReminderOffer, prefs: ReminderPrefs, offered: RemindersOffered): boolean {
   return !offered[offer] && !REMINDER_OFFER_KINDS[offer].some((kind) => prefs.enabled[kind]);

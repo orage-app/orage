@@ -3,12 +3,14 @@ import {
   DEFAULT_REMINDER_PREFS,
   JournalFrequency,
   NO_REMINDERS_OFFERED,
-  REMINDER_OFFER_KINDS,
   ReminderKind,
   ReminderOffer,
   ReminderPrefs,
   RemindersOffered,
   ReminderTime,
+  withJournalFrequency,
+  withOfferTurnedOn,
+  withReminderEnabled,
 } from '../domain/reminders';
 import { ExportPrefs, FORECAST_VIEWS, ForecastView } from '../domain/settings';
 import { checkOneOf, checkReminderPrefs, checkRemindersOffered } from '../domain/dataValidation';
@@ -58,15 +60,8 @@ export const usePrefsStore = create<PrefsStore>((set, get) => {
       set({ forecastView });
     },
 
-    // The journal nudge counts its days from the day it was switched on or its frequency changed
-    // (or the last page).
     setReminderEnabled: (kind, enabled, todayISO) => {
-      const current = get().reminders;
-      saveReminders({
-        ...current,
-        enabled: { ...current.enabled, [kind]: enabled },
-        journalSince: kind === 'journal' && enabled ? todayISO : current.journalSince,
-      });
+      saveReminders(withReminderEnabled(get().reminders, kind, enabled, todayISO));
     },
 
     setJournalTime: (journalTime) => {
@@ -74,17 +69,11 @@ export const usePrefsStore = create<PrefsStore>((set, get) => {
     },
 
     setJournalFrequency: (journalEvery, todayISO) => {
-      saveReminders({ ...get().reminders, journalEvery, journalSince: todayISO });
+      saveReminders(withJournalFrequency(get().reminders, journalEvery, todayISO));
     },
 
-    // Turn on switches on the offer's whole group, the journal counting its days from today.
     answerReminderOffer: (offer, turnOn, todayISO) => {
-      if (turnOn) {
-        const current = get().reminders;
-        const enabled = { ...current.enabled };
-        REMINDER_OFFER_KINDS[offer].forEach((kind) => (enabled[kind] = true));
-        saveReminders({ ...current, enabled, journalSince: offer === 'journal' ? todayISO : current.journalSince });
-      }
+      if (turnOn) saveReminders(withOfferTurnedOn(get().reminders, offer, todayISO));
       const remindersOffered = { ...get().remindersOffered, [offer]: true };
       setJSON(REMINDERS_OFFERED_KEY, remindersOffered);
       set({ remindersOffered });
