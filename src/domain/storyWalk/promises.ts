@@ -27,7 +27,7 @@ export interface Failure {
   before?: PaintingId; // the day before's sky, when the failure is about the step between them
   status?: ForecastDayView['day']['status'];
   beforeStatus?: ForecastDayView['day']['status'];
-  part?: 'goes back' | 'last day' | 'overdue' | 'storm fills its cycle'; // which part of a promise failed
+  part?: 'goes back' | 'last day' | 'overdue'; // which part of a promise failed
 }
 
 export interface Morning {
@@ -155,20 +155,12 @@ const B2: Check = ({ now }) => {
   return out;
 };
 
-// Whether the current storm leaves fewer than 3 dry days in its usual cycle (no room for 3 seasons).
-function stormFillsItsCycle(now: Morning): boolean {
-  const { periodStartDate, periodEndDate } = now.state.log.currentCycle;
-  return !!periodEndDate && daysBetween(periodStartDate, periodEndDate) + 1 > now.screens.averages.cycleLength - 3;
-}
-
 const B3: Check = ({ now }) => {
   const out: Failure[] = [];
   for (const [a, b] of pairs(now.screens.forecast)) {
     if (a.day.cycleStartDate !== b.day.cycleStartDate) continue;
     const step = PHASE_ORDER.indexOf(b.phase) - PHASE_ORDER.indexOf(a.phase);
-    if (step === 0 || step === 1) continue;
-    const fills = b.phase === 'late' && b.day.cycleStartDate === now.state.log.currentCycle.periodStartDate && stormFillsItsCycle(now);
-    out.push(fail('B3', b.date, `${a.phase} then ${b.phase}`, fills ? { part: 'storm fills its cycle' } : {}));
+    if (step !== 0 && step !== 1) out.push(fail('B3', b.date, `${a.phase} then ${b.phase}`));
   }
   return out;
 };
@@ -263,8 +255,9 @@ const B8: Check = ({ now, prev, sameData }) => {
 
 // ---- C. Forecast ----
 
-// C1 (and B9): the next storm is ahead, after the last end, and a whole dry stretch after a storm
-// still going past its usual length.
+// C1 (and B9): the next storm is ahead, after the last end, and after a storm that ran long (end
+// logged or not) at least 17 dry days come first, or the person's usual dry stretch when shorter
+// (docs/features/forecast.md §15; written out here, not read from the app).
 const C1: Check = ({ now }) => {
   const { screens, state } = now;
   const { periodStartDate, periodEndDate } = state.log.currentCycle;
@@ -274,9 +267,13 @@ const C1: Check = ({ now }) => {
   if (next <= today) out.push(fail('C1', today, `the next storm (${next}) isn't after today`));
   if (periodEndDate && next <= periodEndDate) out.push(fail('C1', today, `the next storm (${next}) before the last end (${periodEndDate})`));
   const { cycleLength, periodLength } = screens.averages;
-  if (!periodEndDate && today > addDays(periodStartDate, periodLength - 1) && periodStartDate <= today) {
-    const dry = cycleLength - periodLength;
-    if (daysBetween(today, next) < dry) out.push(fail('B9', today, `a storm with no end past its length: the next (${next}) before ${dry} dry days`));
+  if (periodStartDate <= today && !screens.next.late) {
+    const usualEnd = addDays(periodStartDate, periodLength - 1);
+    const lastDay = periodEndDate ?? (today > usualEnd ? today : usualEnd);
+    const dry = Math.max(1, Math.min(17, cycleLength - periodLength));
+    if (daysBetween(lastDay, next) - 1 < dry) {
+      out.push(fail('B9', today, `the next storm (${next}) leaves ${daysBetween(lastDay, next) - 1} dry days after the storm's last day (${lastDay}), not ${dry}`));
+    }
   }
   return out;
 };
@@ -467,14 +464,12 @@ const D7: Check = ({ now }) => {
     if (isStorm(b) && b.day.cycleDay === 1 && has(b.painting, 'peak')) continue;
     const ok = stages(a.painting).some((sa) => stages(b.painting).some((sb) => NEXT_STAGES[sa].includes(sb)));
     if (!ok) {
-      const fills = b.day.status.kind === 'late' && b.day.cycleStartDate === now.state.log.currentCycle.periodStartDate && stormFillsItsCycle(now);
       out.push(
         fail('D7', b.date, `${word(a.painting)} (${stages(a.painting).join('/')}) then ${word(b.painting)} (${stages(b.painting).join('/')})`, {
           painting: b.painting,
           before: a.painting,
           status: b.day.status,
           beforeStatus: a.day.status,
-          ...(fills && { part: 'storm fills its cycle' as const }),
         })
       );
     }
@@ -622,11 +617,10 @@ const I2: Check = ({ now }) => {
 
 const I3: Check = ({ now }) => {
   const { state } = now;
-  const fills = stormFillsItsCycle(now) ? { part: 'storm fills its cycle' as const } : {};
   const lateOn = (date: string) => getDayStatus(state.settings, state.log.currentCycle, state.log.history, date, date).status.kind === 'late';
   return now.screens.allReminders.flatMap((r) => {
     if (r.kind !== 'stormLate') return [];
-    if (!lateOn(r.date) || lateOn(addDays(r.date, -1))) return [fail('I3', r.date, '"running late" not on the first late day', fills)];
+    if (!lateOn(r.date) || lateOn(addDays(r.date, -1))) return [fail('I3', r.date, '"running late" not on the first late day')];
     return [];
   });
 };

@@ -94,11 +94,12 @@ describe('planReminders — storm reminders', () => {
   it('gives no heads-up before the next storm while the current one has no end logged', () => {
     expect(ofKind('stormComing', { currentCycle: stormUnderWay, todayISO: '2026-03-03' })).toEqual([]);
     expect(ofKind('stormComing', { currentCycle: stormUnderWay, todayISO: '2026-03-26' })).toEqual([]);
-    // Logged as ended (on any day), they're booked again.
+    // Logged as ended (on any day), they're booked again: a 24-day storm leaves 17 dry days before
+    // the next one (Apr 11, docs/features/forecast.md §15).
     const ended = { ...stormUnderWay, periodEndDate: '2026-03-24' };
     expect(ofKind('stormComing', { currentCycle: ended, todayISO: '2026-03-26' }).map((r) => r.date)).toEqual([
-      '2026-03-27',
-      '2026-03-28',
+      '2026-04-09',
+      '2026-04-10',
     ]);
   });
 

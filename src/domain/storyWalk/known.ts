@@ -65,9 +65,6 @@ export const KNOWN_CAUSES: Record<string, (f: Failure, seen: Seen) => boolean> =
   E33: (f, seen) => ['B1', 'F2', 'I5'].includes(f.promise) && holdsTheFuture(seen.state),
   // Storm day 4's rain, then day 5's "Clearing", skipping easing.
   E35: (f) => f.promise === 'D7' && f.painting === CLEARING && stormDay(f) === 5,
-  // A storm logged about as long as its whole cycle: no room for the seasons, the next day reads
-  // late (spring to autumn skipped).
-  E37: (f) => f.part === 'storm fills its cycle',
 };
 
 export function knownFinding(f: Failure, seen: Seen): string | null {

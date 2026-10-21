@@ -1,5 +1,5 @@
 import { CurrentCycle, CycleRecord, CycleSettings, Phase } from './types';
-import { daysBetween, getTodayISO } from './dateMath';
+import { addDays, daysBetween, getTodayISO } from './dateMath';
 import { EffectiveAverages, getEffectiveAverages } from './cycleStats';
 import { getIllustrationIndex } from './gradient';
 
@@ -70,6 +70,29 @@ export function getStage(dayWithinPhase: number, phaseLengthInDays: number): Pha
 
 export type CycleAverages = Pick<EffectiveAverages, 'cycleLength' | 'periodLength' | 'variationWindow'>;
 
+// After a storm, the next one comes on its usual day, or later so that at least this many dry days
+// follow it: summer (3) and autumn (12) at their usual lengths beside a short spring, the part of a
+// cycle the research finds steady (docs/features/forecast.md §7.8, §15; TEST_FINDINGS E5, E37).
+export const MIN_DRY_DAYS = MIN_SPRING + SUMMER_DAYS + AUTUMN_DAYS;
+
+// Days the current cycle stretches so a storm that ran long still has its dry days after it, the
+// same whether its end is logged or not (0 for a usual storm): MIN_DRY_DAYS, or the person's own
+// usual dry stretch when that's shorter (short cycles never get pushed). Its last day is the logged
+// end, or while it has none, the later of its usual last day and today.
+export function getStormPush(averages: Pick<CycleAverages, 'cycleLength' | 'periodLength'>, currentCycle: CurrentCycle, todayISO: string): number {
+  const start = currentCycle.periodStartDate;
+  const usualEnd = addDays(start, averages.periodLength - 1);
+  const lastDay = currentCycle.periodEndDate ?? (todayISO > usualEnd ? todayISO : usualEnd);
+  const dryDays = Math.max(1, Math.min(MIN_DRY_DAYS, averages.cycleLength - averages.periodLength));
+  return Math.max(0, daysBetween(start, lastDay) + 1 + dryDays - averages.cycleLength);
+}
+
+// The averages for the current cycle, its cycle length stretched by the storm's push.
+export function withStormPush<T extends CycleAverages>(averages: T, currentCycle: CurrentCycle, todayISO: string): T {
+  const push = getStormPush(averages, currentCycle, todayISO);
+  return push > 0 ? { ...averages, cycleLength: averages.cycleLength + push } : averages;
+}
+
 export function getCycleStatus(
   settings: CycleSettings,
   currentCycle: CurrentCycle,
@@ -77,7 +100,7 @@ export function getCycleStatus(
   todayISO: string = getTodayISO()
 ): CycleStatus {
   const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
-  return getStatusForCycleDay(averages, currentCycle, todayISO);
+  return getStatusForCycleDay(withStormPush(averages, currentCycle, todayISO), currentCycle, todayISO);
 }
 
 // Status of one date within a given cycle, with the averages passed in so callers can

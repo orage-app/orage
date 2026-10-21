@@ -45,15 +45,36 @@ describe('getDayStatus — current cycle', () => {
     expect(tomorrow.status).toMatchObject({ kind: 'cycle', phase: 'follicular' });
   });
 
-  // TEST_FINDINGS E5: day 43 with no end logged, Home's strip read "Storm passing → Downpour →
-  // Heavy rain", a new storm the day after.
-  it('follows a storm long past its usual length with its usual dry stretch, never a storm', () => {
+  // TEST_FINDINGS E5, E37 (docs/features/forecast.md §15): day 43 with no end logged, Home's strip
+  // read "Storm passing → Downpour → Heavy rain", a new storm the day after.
+  it('follows a storm long past its usual length with 17 dry days, never a storm', () => {
     const today = '2026-04-12'; // day 43
     expect(dayOn(stormUnderWay, today, today)?.status).toMatchObject({ kind: 'period', overdue: true });
-    // 23 dry days (28 − 5) after today, the seasons in their usual lengths: 8 / 3 / 12.
-    const phases = Array.from({ length: 23 }, (_, i) => getStatusPhase(dayOn(stormUnderWay, addDays(today, i + 1), today)!.status));
-    expect(phases).toEqual([...Array(8).fill('follicular'), ...Array(3).fill('ovulation'), ...Array(12).fill('luteal')]);
-    expect(dayOn(stormUnderWay, '2026-05-06', today)).toMatchObject({ cycleStartDate: '2026-05-06', cycleDay: 1, status: { kind: 'period' } });
+    // 17 dry days after today: summer and autumn in their usual lengths beside a short spring, 2 / 3 / 12.
+    const phases = Array.from({ length: 17 }, (_, i) => getStatusPhase(dayOn(stormUnderWay, addDays(today, i + 1), today)!.status));
+    expect(phases).toEqual([...Array(2).fill('follicular'), ...Array(3).fill('ovulation'), ...Array(12).fill('luteal')]);
+    expect(dayOn(stormUnderWay, '2026-04-30', today)).toMatchObject({ cycleStartDate: '2026-04-30', cycleDay: 1, status: { kind: 'period' } });
+  });
+
+  it('keeps the same dry days once that long storm’s end is logged (the push stays)', () => {
+    const today = '2026-04-13';
+    const ended = { ...stormUnderWay, periodEndDate: '2026-04-12' };
+    expect(dayOn(ended, today, today)?.status).toMatchObject({ kind: 'cycle', phase: 'follicular', dayWithinPhase: 1 });
+    expect(dayOn(ended, '2026-04-30', today)).toMatchObject({ cycleStartDate: '2026-04-30', cycleDay: 1, status: { kind: 'period' } });
+  });
+
+  it('never pushes short cycles: their own usual dry stretch is the minimum', () => {
+    const short = getEffectiveAverages([], '2026-03-01', { averageCycleLength: 21, averagePeriodLength: 7 });
+    const usual = { periodStartDate: '2026-03-01', periodEndDate: '2026-03-07' }; // 14 dry days, its usual
+    expect(getNextStorm(short, usual, [], '2026-03-10').expected).toBe('2026-03-22');
+    const longer = { periodStartDate: '2026-03-01', periodEndDate: '2026-03-10' }; // 3 days longer: 14 dry days still
+    expect(getNextStorm(short, longer, [], '2026-03-12').expected).toBe('2026-03-25');
+  });
+
+  it('moves nothing for a storm a little longer than usual', () => {
+    const today = '2026-03-12';
+    const ended = { ...stormUnderWay, periodEndDate: '2026-03-08' }; // 8 days for a usual 5: 20 dry days left
+    expect(dayOn(ended, '2026-03-29', today)).toMatchObject({ cycleStartDate: '2026-03-29', cycleDay: 1 });
   });
 });
 
@@ -359,15 +380,19 @@ describe('getNextStorm', () => {
     expect(getNextStorm(averages, { periodStartDate: '2026-03-01' }, [], '2026-03-05').expected).toBe('2026-03-29'); // its last usual day
   });
 
-  it('after a storm still going past its usual length, a whole dry stretch first', () => {
-    // Day 43, 38 days past the usual 5: everything moves on 38 days, the next storm 24 days after today.
+  it('after a storm that ran long, 17 dry days first, whether its end is logged or not (§15)', () => {
+    // Day 43 with no end: 43 + 17 = 60 days from its start, so everything moves on 32 days.
+    const push = 32;
     expect(getNextStorm(averages, { periodStartDate: '2026-03-01' }, [], '2026-04-12')).toEqual({
-      expected: '2026-05-06',
-      earliest: addDays('2026-03-01', averages.earliestLength + 38),
-      latest: addDays('2026-03-01', averages.latestLength + 38),
+      expected: '2026-04-30',
+      earliest: addDays('2026-03-01', averages.earliestLength + push),
+      latest: addDays('2026-03-01', averages.latestLength + push),
       late: false,
       due: false,
     });
+    // Its end logged on that day: the same next storm, days later.
+    const ended = { periodStartDate: '2026-03-01', periodEndDate: '2026-04-12' };
+    expect(getNextStorm(averages, ended, [], '2026-04-20').expected).toBe('2026-04-30');
   });
 });
 

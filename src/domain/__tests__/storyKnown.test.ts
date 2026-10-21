@@ -61,10 +61,6 @@ const CASES: Record<string, { takes: [Failure, typeof seen]; leaves: [Failure, t
     takes: [f({ promise: 'D7', status: storm(5), painting: 'day-05-a', before: 'day-03-b', beforeStatus: storm(4) }), seen],
     leaves: [f({ promise: 'D7', status: storm(6), painting: 'day-05-a', before: 'day-03-b', beforeStatus: storm(5) }), seen],
   },
-  E37: {
-    takes: [f({ promise: 'B3', part: 'storm fills its cycle' }), seen],
-    leaves: [f({ promise: 'B3', detail: 'ovulation then late' }), seen],
-  },
 };
 
 describe('known findings', () => {

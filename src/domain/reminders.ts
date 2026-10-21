@@ -1,6 +1,7 @@
 import { CurrentCycle, CycleRecord, CycleSettings } from './types';
 import { addDays, formatRelativeDay } from './dateMath';
 import { getEffectiveAverages } from './cycleStats';
+import { getStormPush } from './cycleStatus';
 import { ForecastPhase, getDayStatus, getStatusPhase } from './forecast';
 import { hashDate } from './skies';
 
@@ -241,7 +242,9 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
   // Not while a storm has no end logged: a forgotten end let "Clouds are gathering" come while
   // Home still showed that storm (TEST_FINDINGS E14). Logging the end books them, and the
   // morning check below asks for it.
-  const expectedNextStart = addDays(start, averages.cycleLength);
+  // A storm that ran long stretches its cycle (getStormPush): the next storm and "late" move with it.
+  const push = getStormPush(averages, currentCycle, todayISO);
+  const expectedNextStart = addDays(start, averages.cycleLength + push);
   for (const daysBefore of currentCycle.periodEndDate ? STORM_COMING_DAYS_BEFORE : []) {
     const date = addDays(expectedNextStart, -daysBefore);
     const text =
@@ -253,7 +256,7 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
 
   if (currentCycle.periodEndDate) {
     // First day the Forecast calls late: the day after the range's last on-time start.
-    const lateDate = addDays(start, averages.cycleLength + averages.variationWindow + 1);
+    const lateDate = addDays(start, averages.cycleLength + push + averages.variationWindow + 1);
     add('stormLate', lateDate, STORM_REMINDER_TIMES.stormLate, REMINDER_COPY.stormLate);
   } else {
     const stormDays = averages.periodLength + STILL_LOGGED_EXTRA_DAYS;
