@@ -5,6 +5,7 @@ import {
   Card,
   Divider,
   FadeInView,
+  InkOnSky,
   PressableScale,
   ScreenTitle,
   ScrollScreen,
@@ -75,10 +76,13 @@ export default function SeasonScreen() {
           painting={today.painting}
           season={today.seasonKey}
           height={sizes.skyHeaderHeightShort}
+          veil="wash"
         />
       }
     >
-      <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} showDot />
+      <InkOnSky>
+        <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} showDot />
+      </InkOnSky>
 
       <View style={styles.tabs}>
         <SegmentedControl options={SECTIONS} value={section} onChange={pickSection} />

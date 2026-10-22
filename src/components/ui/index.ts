@@ -8,7 +8,7 @@ export { haptics } from './haptics';
 export { default as IconButton } from './IconButton';
 export { default as PressableScale } from './PressableScale';
 export { default as Reveal, FadeInView, useRevealStyle } from './Reveal';
-export { default as ScreenBackground, ScrollScreen } from './ScreenBackground';
+export { default as ScreenBackground, InkOnSky, ScrollScreen } from './ScreenBackground';
 export { default as ScreenTitle } from './ScreenTitle';
 export { default as SectionHeader } from './SectionHeader';
 export { default as SegmentedControl } from './SegmentedControl';

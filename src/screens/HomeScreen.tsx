@@ -10,7 +10,7 @@ import YourCyclesCard from '../components/home/YourCyclesCard';
 import PhaseCard from '../components/home/PhaseCard';
 import ReminderOfferCard from '../components/home/ReminderOfferCard';
 import StormSheet from '../components/home/StormSheet';
-import { IconButton, ScreenTitle, ScrollScreen, SectionHeader, SkyHeader } from '../components/ui';
+import { IconButton, InkOnSky, ScreenTitle, ScrollScreen, SectionHeader, SkyHeader } from '../components/ui';
 import { getCurrentCycleSummary } from '../domain/forecast';
 import { getHomeBanner, getHomeStrip } from '../domain/home';
 import { useReminderOffer } from '../hooks/useReminderOffer';
@@ -55,7 +55,7 @@ export default function HomeScreen() {
       gradient={today.gradient}
       topPadding={spacing.xl}
       reveal
-      backdrop={<SkyHeader painting={today.painting} season={today.seasonKey} />}
+      backdrop={<SkyHeader painting={today.painting} season={today.seasonKey} veil="wash" />}
     >
       <View style={styles.headerRow}>
         <Wordmark />
@@ -67,7 +67,9 @@ export default function HomeScreen() {
         />
       </View>
 
-      <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} showDot />
+      <InkOnSky>
+        <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} showDot />
+      </InkOnSky>
 
       <View style={styles.banner}>
         <AlertBanner

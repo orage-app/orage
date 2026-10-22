@@ -6,21 +6,30 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PaintingId } from '../../content/skies';
 import { getPaintingSource } from '../../illustrations';
-import { durations, palette, Season, sizes, skyVeil } from '../../theme';
+import { durations, palette, Season, sizes, skyVeil, skyWash } from '../../theme';
+import { cssGradientLine } from './cssGradientLine';
 import { useFinishOnResume } from './Reveal';
 
 interface SkyHeaderProps {
   painting: PaintingId;
   season: Season;
   height?: number; // band height below the safe area
+  // 'flat': the season's even white veil. 'wash': a diagonal one, clear at the top right and
+  // white behind the title at the bottom left (Home and Season, the user's Figma).
+  veil?: 'flat' | 'wash';
 }
 
 // Today's watercolor sky painted behind a screen header: full-bleed, veiled so ink text reads on
-// dark skies. Its bottom fades to transparent (an SVG mask over the painting and its veil), so it
+// dark skies (a flat veil, or a diagonal wash towards the title). Its bottom fades to transparent (an SVG mask over the painting and its veil), so it
 // melts into whatever the fixed background gradient shows behind it as the page scrolls. Place it
 // first inside a ScrollScreen. It fades in on load, and a new painting crossfades in over the one
 // before.
-export default function SkyHeader({ painting, season, height: bandHeight = sizes.skyHeaderHeight }: SkyHeaderProps) {
+export default function SkyHeader({
+  painting,
+  season,
+  height: bandHeight = sizes.skyHeaderHeight,
+  veil = 'flat',
+}: SkyHeaderProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const height = insets.top + bandHeight;
@@ -37,7 +46,7 @@ export default function SkyHeader({ painting, season, height: bandHeight = sizes
         <SkyLayer
           key={id}
           painting={id}
-          veil={skyVeil[season]}
+          veil={veil === 'wash' ? 'wash' : skyVeil[season]}
           width={width}
           height={height}
           onShown={() => settle(id)}
@@ -49,7 +58,7 @@ export default function SkyHeader({ painting, season, height: bandHeight = sizes
 
 interface SkyLayerProps {
   painting: PaintingId;
-  veil: string;
+  veil: string; // a flat veil's colour, or 'wash'
   width: number;
   height: number;
   onShown: () => void;
@@ -90,6 +99,13 @@ function SkyLayer({ painting, veil, width, height, onShown }: SkyLayerProps) {
           <Mask id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
             <Rect width={width} height={height} fill={`url(#${maskId}-ramp)`} />
           </Mask>
+          {veil === 'wash' && (
+            <LinearGradient id={`${maskId}-wash`} gradientUnits="userSpaceOnUse" {...cssGradientLine(skyWash.angle, width, height)}>
+              {skyWash.stops.map((stop) => (
+                <Stop key={stop.offset} offset={stop.offset} stopColor={palette.white} stopOpacity={stop.opacity} />
+              ))}
+            </LinearGradient>
+          )}
         </Defs>
         <G mask={`url(#${maskId})`}>
           <SvgImage
@@ -98,7 +114,7 @@ function SkyLayer({ painting, veil, width, height, onShown }: SkyLayerProps) {
             height={height}
             preserveAspectRatio="xMidYMid slice"
           />
-          <Rect width={width} height={height} fill={veil} />
+          <Rect width={width} height={height} fill={veil === 'wash' ? `url(#${maskId}-wash)` : veil} />
         </G>
       </Svg>
     </Animated.View>

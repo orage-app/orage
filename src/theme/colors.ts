@@ -68,6 +68,17 @@ export const skyVeil: Record<Season, string> = {
   between: 'rgba(255, 255, 255, 0.4)',
 };
 
+// Home and Season: a diagonal white wash over the sky in place of the flat veil, the same in every
+// season (the user's Figma, 2026-10-22). As CSS: linear-gradient(243deg, white 0% at a third,
+// white 55% from two thirds), so the top right keeps the painting and the title's corner reads.
+export const skyWash = {
+  angle: 243,
+  stops: [
+    { offset: 1 / 3, opacity: 0 },
+    { offset: 2 / 3, opacity: 0.55 },
+  ],
+} as const;
+
 // Full-screen background gradients, top -> bottom. Use with expo-linear-gradient.
 // Season gradients follow the same structure: cool at the top, warm and pale in the middle,
 // soft at the bottom. Only spring comes from a mockup; the others take the palette of their skies.
