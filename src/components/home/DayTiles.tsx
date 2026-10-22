@@ -19,7 +19,7 @@ export default function DayTiles({ days }: { days: DayForecast[] }) {
             <Text style={typography.body} numberOfLines={1}>
               {day.label}
             </Text>
-            <Text style={[typography.body, styles.feeling]} numberOfLines={2}>
+            <Text style={[typography.label, styles.feeling]} numberOfLines={2}>
               {day.weather.label}
             </Text>
           </View>

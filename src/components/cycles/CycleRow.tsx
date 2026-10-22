@@ -26,7 +26,7 @@ function Layout({ title, detail, badge, onPress }: LayoutProps) {
       <Icon name="cloud-lightning" />
       <View style={styles.text}>
         <Text style={[typography.body, styles.title]}>{title}</Text>
-        <Text style={[typography.body, styles.detail]}>{detail}</Text>
+        <Text style={[typography.label, styles.detail]}>{detail}</Text>
       </View>
       {badge}
       {onPress && <Icon name="chevron-right" size={sizes.iconSm} color={colors.textTertiary} />}

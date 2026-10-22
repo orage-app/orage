@@ -43,7 +43,7 @@ function ForecastDayRow({ day, link, onTint, onPress }: ForecastDayRowProps) {
       <Text style={[typography.label, { color: quietColor }]} maxFontSizeMultiplier={maxFontScale.pill}>
         {cycleDayLabel(day)}
       </Text>
-      <Text style={[typography.body, styles.label]} numberOfLines={1}>
+      <Text style={[typography.label, styles.label]} numberOfLines={1}>
         {day.weather.label}
       </Text>
     </>
