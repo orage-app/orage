@@ -24,6 +24,7 @@ import { PlannedReminder, planReminders, ReminderOffer, shouldOfferReminders } f
 import { getDayPainting } from '../skies';
 import { getDayWeather } from '../weather';
 import { editableLengths, missedLogQuestion, Onboarded, skyChoices } from './app';
+import { t } from '../../i18n';
 
 // The Forecast's reach (ForecastScreen): 12 months back or the first logged month, 6 ahead.
 const MONTHS_BACK = 12;
@@ -161,7 +162,7 @@ export function readScreens(state: Onboarded, full: boolean): Screens {
     settings: {
       dayNumber: getCycleDayNumber(currentCycle.periodStartDate, todayISO),
       editable,
-      cycleRow: settings.cycleVaries && !cycleLearned ? 'It varies' : `${averages.cycleLength} days`,
+      cycleRow: settings.cycleVaries && !cycleLearned ? t('lengths.varies') : t('cycles.days', { count: averages.cycleLength }),
     },
     forecast,
     from,

@@ -3,7 +3,7 @@
 import { MOOD_ICONS } from '../../content/moodIcons';
 import { PAINTING_STAGES, PAINTING_WEATHER, PaintingId, SkyStage } from '../../content/skies';
 import { clinicalWordsFor } from '../clinicalWords';
-import { getLanguage } from '../../i18n';
+import { getLanguage, t } from '../../i18n';
 import { readBackup } from '../backup';
 import { addDays, daysBetween } from '../dateMath';
 import { getDayStatus, getStatusPhase } from '../forecast';
@@ -204,7 +204,7 @@ const B5: Check = ({ now }) => {
   const n = screens.settings.dayNumber;
   const L = screens.averages.cycleLength;
   const out: Failure[] = [];
-  const wanted = n <= L ? `Day ${n} of ${L}` : `Day ${n}`;
+  const wanted = n <= L ? t('cycle.dayNofM', { day: n, length: L }) : t('cycle.dayN', { day: n });
   if (screens.season.dayText !== wanted) out.push(fail('B5', state.todayISO, `"${screens.season.dayText}", expected "${wanted}"`));
   if (!screens.home.subtitle.endsWith(wanted)) out.push(fail('B5', state.todayISO, `Home's subtitle "${screens.home.subtitle}"`));
   const today = screens.forecast.find((d) => d.date === state.todayISO);
@@ -237,8 +237,8 @@ const B8: Check = ({ now, prev, sameData }) => {
   const late = screens.status.kind === 'late';
   const out: Failure[] = [];
   if (late !== screens.next.late) out.push(fail('B8', today, `today reads ${screens.status.kind}, the next storm late: ${screens.next.late}`));
-  if (late !== (screens.home.title === 'Between seasons')) out.push(fail('B8', today, `late ${late}, title "${screens.home.title}"`));
-  if (late && !screens.home.subtitle.startsWith('Luteal')) out.push(fail('B8', today, `late, subtitle "${screens.home.subtitle}"`));
+  if (late !== (screens.home.title === t('phase.label.late'))) out.push(fail('B8', today, `late ${late}, title "${screens.home.title}"`));
+  if (late && !screens.home.subtitle.startsWith(t('phase.label.luteal'))) out.push(fail('B8', today, `late, subtitle "${screens.home.subtitle}"`));
   if (late && !state.log.currentCycle.periodEndDate) out.push(fail('B8', today, 'late while a storm has no end'));
   if (!late && screens.status.kind !== 'period' && today > screens.next.latest) {
     out.push(fail('B8', today, `not late, yet past the range (${screens.next.latest})`));
@@ -247,7 +247,7 @@ const B8: Check = ({ now, prev, sameData }) => {
   // day marked light rain says so instead).
   if (late && prev && sameData && prev.state.todayISO === addDays(today, -1) && prev.screens.status.kind === 'cycle') {
     const said = prev.screens.home.banner.message;
-    if (said !== 'Storm likely today.' && said !== 'Light rain today, not a storm.') {
+    if (said !== t('banner.stormToday') && said !== t('banner.lightRainToday')) {
       out.push(fail('B8', today, `late from today, but yesterday Home said "${prev.screens.home.banner.message}"`));
     }
   }
@@ -499,7 +499,7 @@ const E2: Check = ({ now }) => {
   const storm = screens.status.kind === 'period';
   const out: Failure[] = [];
   if (!storm && screens.home.painting !== LIGHT_RAIN_PAINTING) out.push(fail('E2', state.todayISO, `marked, yet ${word(screens.home.painting)}`));
-  if (!storm && screens.home.banner.message !== 'Light rain today, not a storm.') out.push(fail('E2', state.todayISO, `marked, banner "${screens.home.banner.message}"`));
+  if (!storm && screens.home.banner.message !== t('banner.lightRainToday')) out.push(fail('E2', state.todayISO, `marked, banner "${screens.home.banner.message}"`));
   if (storm && screens.home.painting === LIGHT_RAIN_PAINTING) {
     out.push(fail('E2', state.todayISO, 'a storm day marked light rain lost its storm sky', { painting: screens.home.painting, status: screens.status }));
   }
@@ -511,15 +511,15 @@ const E2: Check = ({ now }) => {
 function expectedBanner(now: Morning): string {
   const { screens, state } = now;
   const { status, next } = screens;
-  if (status.kind === 'period') return status.overdue ? 'A longer storm than usual.' : 'Storm under way. Take it easy.';
-  if (state.lightRainDays.includes(state.todayISO)) return 'Light rain today, not a storm.';
-  if (status.kind === 'late') return 'Your storm is running late.';
-  if (next.due) return 'Storm likely today.'; // from its expected day until it comes or runs late
+  if (status.kind === 'period') return status.overdue ? t('banner.longerStorm') : t('banner.stormUnderWay');
+  if (state.lightRainDays.includes(state.todayISO)) return t('banner.lightRainToday');
+  if (status.kind === 'late') return t('banner.stormLate');
+  if (next.due) return t('banner.stormToday'); // from its expected day until it comes or runs late
   const days = daysBetween(state.todayISO, next.expected);
-  if (days <= 0) return 'Storm likely today.';
-  if (days === 1) return 'Storm likely tomorrow.';
-  if (days <= LAST_DAYS) return `Storm expected in ~${days} days.`;
-  return 'How is the weather today?';
+  if (days <= 0) return t('banner.stormToday');
+  if (days === 1) return t('banner.stormTomorrow');
+  if (days <= LAST_DAYS) return t('banner.stormInDays', { count: days });
+  return t('banner.question');
 }
 
 const F1: Check = ({ now }) => {
@@ -599,7 +599,7 @@ const H1: Check = ({ now }) => {
 
 const H3: Check = ({ now }) => {
   const want = !!now.state.settings.cycleVaries && learnedCounts(now.state).cycles < 3;
-  return (now.screens.settings.cycleRow === 'It varies') === want ? [] : [fail('H3', now.state.todayISO, `"${now.screens.settings.cycleRow}"`)];
+  return (now.screens.settings.cycleRow === t('lengths.varies')) === want ? [] : [fail('H3', now.state.todayISO, `"${now.screens.settings.cycleRow}"`)];
 };
 
 // ---- I. Reminders ----
