@@ -85,7 +85,7 @@ describe('estimateCycleLength — counts', () => {
 
 describe('MISSED_LOG_COPY', () => {
   it('stays in the weather voice', () => {
-    const texts = [MISSED_LOG_COPY.title, MISSED_LOG_COPY.body('Mar 3', 'Apr 28', 56), MISSED_LOG_COPY.add, MISSED_LOG_COPY.keep];
+    const texts = [MISSED_LOG_COPY.title, MISSED_LOG_COPY.body('Mar 3 – Apr 28', 56), MISSED_LOG_COPY.add, MISSED_LOG_COPY.keep];
     for (const text of texts) expect(text).not.toMatch(CLINICAL_WORDS);
   });
 });

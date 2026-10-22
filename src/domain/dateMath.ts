@@ -52,11 +52,22 @@ export function addDays(dateISO: string, days: number): string {
 // Dates in words, in the app's language (src/i18n/dates.ts). French ones start lowercase where a
 // sentence carries them and take a capital where they start a label.
 
-// "Jun 1" · "1er juin"
+// "Jun 1" · "1er juin" (French keeps the day and month on one line)
 export function formatMonthDay(dateISO: string): string {
   const date = parseISODate(dateISO);
   const month = dateNames().monthsShort[date.getUTCMonth()];
-  return getLanguage() === 'fr' ? `${dayOfMonth(date.getUTCDate())} ${month}` : `${month} ${date.getUTCDate()}`;
+  return getLanguage() === 'fr' ? `${dayOfMonth(date.getUTCDate())}\u00a0${month}` : `${month} ${date.getUTCDate()}`;
+}
+
+// "Sep 12 – Sep 16" · "12 – 16 sept." (French names a shared month once); `approxEnd` marks an end
+// that was never logged: "Sep 12 – ~Sep 16" · "12 – ~16 sept.".
+export function formatDateRange(fromISO: string, toISO: string, approxEnd = false): string {
+  const tilde = approxEnd ? '~' : '';
+  const from = parseISODate(fromISO);
+  const to = parseISODate(toISO);
+  const sameMonth = from.getUTCFullYear() === to.getUTCFullYear() && from.getUTCMonth() === to.getUTCMonth();
+  const start = getLanguage() === 'fr' && sameMonth ? dayOfMonth(from.getUTCDate()) : formatMonthDay(fromISO);
+  return t('date.range', { from: start, to: `${tilde}${formatMonthDay(toISO)}` });
 }
 
 // "Jun 1, 2025" · "1er juin 2025"
@@ -97,7 +108,7 @@ export function formatLongDate(dateISO: string): string {
 export function formatFullMonthDay(dateISO: string): string {
   const date = parseISODate(dateISO);
   const month = dateNames().months[date.getUTCMonth()];
-  return getLanguage() === 'fr' ? `${dayOfMonth(date.getUTCDate())} ${month}` : `${month} ${date.getUTCDate()}`;
+  return getLanguage() === 'fr' ? `${dayOfMonth(date.getUTCDate())}\u00a0${month}` : `${month} ${date.getUTCDate()}`;
 }
 
 // A calendar's title: "June 2026" · "Juin 2026". month is 1-12.

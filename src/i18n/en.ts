@@ -232,6 +232,7 @@ export const en = {
   'cycles.opensStorm': 'Opens this storm',
   'cycles.days': { one: '{count} day', other: '{count} days' },
   'cycles.cycleLength': { one: '{count}-day cycle', other: '{count}-day cycle' },
+  'cycles.passedDetail': { one: '{days} · {count}-day cycle', other: '{days} · {count}-day cycle' },
   'cycles.dayNow': 'Day {day} now',
   'cycles.daySoFar': 'Day {day} so far',
   'cycles.current': 'Current',
@@ -250,8 +251,8 @@ export const en = {
   'cycles.footnote': 'Tap a storm to change its days. Sunny peak dates are estimated from each cycle’s length.',
   'missedLog.title': 'A long stretch between storms',
   'missedLog.body': {
-    one: '{from} – {to}, {count} day. Did a storm pass without being logged?',
-    other: '{from} – {to}, {count} days. Did a storm pass without being logged?',
+    one: '{dates}, {count} day. Did a storm pass without being logged?',
+    other: '{dates}, {count} days. Did a storm pass without being logged?',
   },
   'missedLog.keep': 'No, it was just long',
 
@@ -310,7 +311,7 @@ export const en = {
   'stormForm.notEnded': 'Not ended yet',
   'stormForm.notLogged': 'Not logged',
   'stormForm.dayOfStorm': 'Day {day} of the storm',
-  'stormForm.stormLength': { one: '{count}-day storm', other: '{count}-day storm' },
+  'stormForm.stormLength': { one: '{approx}{count}-day storm', other: '{approx}{count}-day storm' },
   'stormForm.dayOfCycle': 'day {day} of the cycle',
   'stormForm.sunnyPeak': 'sunny peak ~{date}',
 

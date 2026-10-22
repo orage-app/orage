@@ -3,6 +3,7 @@ import { MOOD_ICONS } from '../../content/moodIcons';
 import { PHASE_CONTENT } from '../../content/phaseContent.data';
 import { skyCaption } from '../../components/journal/SkyPolaroid';
 import {
+  formatDateRange,
   formatLongDate,
   formatMonthDay,
   formatMonthDayYear,
@@ -101,6 +102,16 @@ describe('the catalogs', () => {
     }
   });
 
+  it('give each painting its own word and each mood its own name, in every language', () => {
+    for (const language of LANGUAGES) {
+      setLanguage(language);
+      const words = (Object.keys(PAINTING_WEATHER) as PaintingId[]).map((painting) => PAINTING_WEATHER[painting].label);
+      expect(new Set(words).size).toBe(words.length);
+      const moods = MOOD_ICONS.map((mood) => mood.label);
+      expect(new Set(moods).size).toBe(moods.length);
+    }
+  });
+
   it('name every mood and every painting', () => {
     for (const language of LANGUAGES) {
       setLanguage(language);
@@ -114,13 +125,13 @@ describe('words read when shown', () => {
   it('a painting’s word follows the language', () => {
     expect(PAINTING_WEATHER['day-07-a'].label).toBe('Light rain');
     setLanguage('fr');
-    expect(PAINTING_WEATHER['day-07-a'].label).toBe(fr['sky.day-07-a']);
+    expect(PAINTING_WEATHER['day-07-a'].label).toBe('Petite pluie');
   });
 
   it('a saved journal page shows its sky’s word in today’s language, not the one saved with it', () => {
     const saved = { painting: 'day-17-b', phase: 'late', weather: 'Storm incoming' } as const;
     setLanguage('fr');
-    expect(skyCaption(saved)).toBe(fr['sky.day-17-b']);
+    expect(skyCaption(saved)).toBe('Tempête en approche');
   });
 
   it('keeps the saved word only for a painting Orage no longer knows', () => {
@@ -145,6 +156,8 @@ describe('dates', () => {
   it('in English', () => {
     expect(formatMonthDay('2026-10-01')).toBe('Oct 1');
     expect(formatMonthDayYear('2025-06-10')).toBe('Jun 10, 2025');
+    expect(formatDateRange('2026-09-12', '2026-09-16')).toBe('Sep 12 – Sep 16');
+    expect(formatDateRange('2026-09-12', '2026-09-16', true)).toBe('Sep 12 – ~Sep 16');
     expect(formatWeekdayDay('2026-10-22')).toBe('Thu 22');
     expect(formatLongDate('2026-10-22')).toBe('Thursday, October 22');
     expect(formatMonthYear(10, 2026)).toBe('October 2026');
@@ -155,13 +168,17 @@ describe('dates', () => {
 
   it('in French: day first, lowercase names in a sentence, a capital starting a label, the 1st as « 1er »', () => {
     setLanguage('fr');
-    expect(formatMonthDay('2026-10-22')).toBe('22 oct.');
-    expect(formatMonthDay('2026-10-01')).toBe('1er oct.');
-    expect(formatMonthDay('2026-05-03')).toBe('3 mai');
-    expect(formatMonthDayYear('2025-06-10')).toBe('10 juin 2025');
-    expect(formatWeekdayDay('2026-10-22')).toBe('Jeu. 22');
-    expect(formatLongDate('2026-10-22')).toBe('Jeudi 22 octobre');
-    expect(formatLongDate('2026-10-01')).toBe('Jeudi 1er octobre');
+    expect(formatMonthDay('2026-10-22')).toBe('22\u00a0oct.');
+    expect(formatMonthDay('2026-10-01')).toBe('1er\u00a0oct.');
+    expect(formatMonthDay('2026-05-03')).toBe('3\u00a0mai');
+    expect(formatMonthDayYear('2025-06-10')).toBe('10\u00a0juin 2025');
+    expect(formatDateRange('2026-09-12', '2026-09-16')).toBe('12 – 16\u00a0sept.');
+    expect(formatDateRange('2026-09-12', '2026-09-16', true)).toBe('12 – ~16\u00a0sept.');
+    expect(formatDateRange('2026-09-28', '2026-10-02')).toBe('28\u00a0sept. – 2\u00a0oct.');
+    expect(formatDateRange('2025-12-28', '2026-01-02')).toBe('28\u00a0déc. – 2\u00a0janv.');
+    expect(formatWeekdayDay('2026-10-22')).toBe('Jeu 22');
+    expect(formatLongDate('2026-10-22')).toBe('Jeudi 22\u00a0octobre');
+    expect(formatLongDate('2026-10-01')).toBe('Jeudi 1er\u00a0octobre');
     expect(formatMonthYear(8, 2026)).toBe('Août 2026');
     expect(formatWeekday('2026-10-24')).toBe('samedi');
     expect(formatRelativeDay('2026-10-24', '2026-10-22')).toBe('Samedi');
@@ -169,9 +186,9 @@ describe('dates', () => {
   });
 
   it('times in French, never split across lines', () => {
-    expect(formatTime(21, 0, 'fr')).toBe('21 h');
-    expect(formatTime(6, 30, 'fr')).toBe('6 h 30');
+    expect(formatTime(21, 0, 'fr')).toBe('21\u00a0h');
+    expect(formatTime(6, 30, 'fr')).toBe('6\u00a0h\u00a030');
     setLanguage('fr');
-    expect(formatJournalTimeRow({ hour: 21, minute: 0 })).toBe(translate('fr', 'reminders.around', { time: '21 h' }));
+    expect(formatJournalTimeRow({ hour: 21, minute: 0 })).toBe(translate('fr', 'reminders.around', { time: '21\u00a0h' }));
   });
 });

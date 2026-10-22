@@ -38,8 +38,7 @@ type Field = 'start' | 'end';
 // The line under the calendar: the storm and its cycle, as they'd be once saved.
 function summaryText(summary: StormSummary): string {
   if (summary.ongoing) return t('stormForm.dayOfStorm', { day: summary.stormDays });
-  const length = t('stormForm.stormLength', { count: summary.stormDays });
-  const parts = [summary.endLogged ? length : `~${length}`];
+  const parts = [t('stormForm.stormLength', { count: summary.stormDays, approx: summary.endLogged ? '' : '~' })];
   if (summary.cycleLength) parts.push(t('cycles.cycleLength', { count: summary.cycleLength }));
   if (summary.cycleDay) parts.push(t('stormForm.dayOfCycle', { day: summary.cycleDay }));
   if (summary.sunnyPeak) parts.push(t('stormForm.sunnyPeak', { date: formatMonthDay(summary.sunnyPeak) }));

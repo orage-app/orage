@@ -80,6 +80,26 @@ describe('English copy', () => {
   });
 });
 
+describe('French copy', () => {
+  it('keeps to weather and season words (the clinical season names aside)', () => {
+    expect(offenders(FR_COPY, CLINICAL_WORDS_FR)).toEqual([]);
+  });
+
+  it('says « tu », never « vous » (user, 2026-10-22)', () => {
+    // « rendez-vous » isn't one.
+    expect(offenders(FR_COPY, /(?<![\p{L}-])(vous|votre|vos)(?!\p{L})/iu)).toEqual([]);
+  });
+
+  it('puts a no-break space before ; : ! ? (never a plain space, never none)', () => {
+    // \u00a0 rather than the narrow \u202f, which Fraunces (the titles) doesn't have.
+    expect(offenders(FR_COPY, /(?<![\u00a0\u202f])[;:!?]/u)).toEqual([]);
+  });
+
+  it('quotes with « », a no-break space inside, never "…" or “…”', () => {
+    expect(offenders(FR_COPY, /["“”]|«(?!\u00a0)|(?<!\u00a0)»/u)).toEqual([]);
+  });
+});
+
 describe('CLINICAL_WORDS', () => {
   it('catches the clinical words, the season names among them', () => {
     for (const word of ['Menstrual', 'menses', 'ovulation', 'Luteal', 'follicular', 'fertile', 'tampons', 'gynecologist']) {

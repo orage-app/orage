@@ -1,4 +1,4 @@
-import { formatLongDate, formatMonthDay } from '../../domain/dateMath';
+import { formatDateRange, formatLongDate, formatMonthDay } from '../../domain/dateMath';
 import { ForecastDay, ForecastPhase, PhaseGroup } from '../../domain/forecast';
 import { canOpenJournal } from '../../domain/journal';
 import { getPhaseContent, getPhaseLabel } from '../../domain/phaseContent';
@@ -20,7 +20,7 @@ export function seasonName(phase: ForecastPhase): string {
 export function groupDatesLabel(group: PhaseGroup): string {
   const first = group.days[0].date;
   const last = group.days[group.days.length - 1].date;
-  const dates = first === last ? formatMonthDay(first) : t('date.range', { from: formatMonthDay(first), to: formatMonthDay(last) });
+  const dates = first === last ? formatMonthDay(first) : formatDateRange(first, last);
   const label = `${phaseName(group.phase)} · ${dates}`;
   return group.isEstimated ? `${label} · ${t('forecast.estimated')}` : label;
 }

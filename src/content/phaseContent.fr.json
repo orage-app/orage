@@ -3,177 +3,177 @@
     {
       "id": "menstrual",
       "season": "winter",
-      "displayName": "Winter",
-      "clinicalName": "Menstrual Phase",
-      "skyMood": "Muted, low light, slow-moving clouds, a still gray-blue.",
+      "displayName": "Hiver",
+      "clinicalName": "Phase menstruelle",
+      "skyMood": "Lumière basse et feutrée, nuages lents, un gris-bleu immobile.",
       "overview": {
-        "summary": "Your inner tide is at its lowest point. The storm clears out what the last season built up, and it takes real energy to do it. This is the quietest stretch of the cycle, a time to slow down and let the weather pass.",
-        "early": "The storm is at its strongest in these first days, and the ache that comes with it usually is too. Feeling drained is normal right now. It’s a seasonal low, not a personal failing.",
-        "mid": "The storm is easing and the aches usually soften from here. The sky is still heavy, but it’s starting to move.",
-        "late": "Only the last drops are left. Underneath, the tide has already started to turn, which is often why energy begins to lift again near the end."
+        "summary": "Ta marée intérieure est au plus bas. La tempête emporte ce que la saison passée a construit, et ça demande une vraie énergie. C’est le moment le plus calme du cycle, un temps pour ralentir et laisser passer la météo.",
+        "early": "La tempête est à son plus fort ces premiers jours, et les douleurs qui l’accompagnent aussi, le plus souvent. Se sentir à plat est normal en ce moment. C’est un creux de saison, pas un échec personnel.",
+        "mid": "La tempête se calme et les douleurs s’adoucissent souvent à partir d’ici. Le ciel est encore lourd, mais il commence à bouger.",
+        "late": "Il ne reste que les dernières gouttes. En dessous, la marée a déjà commencé à remonter, et c’est souvent pour ça que l’énergie revient vers la fin."
       },
       "intro": {
-        "eat": "The storm takes more than it gives. Warm, simple meals and foods rich in iron and magnesium help you refill while it passes.",
-        "move": "Your energy is at its lowest, and that’s the weather, not you. Gentle movement and real rest both count this week.",
-        "plan": "A quiet sky is a good time to pause. Keep the week light, look back on the last cycle and let big calls wait for spring."
+        "eat": "La tempête prend plus qu’elle ne donne. Des repas chauds et simples, riches en fer et en magnésium, t’aident à refaire le plein pendant qu’elle passe.",
+        "move": "Ton énergie est au plus bas, et c’est la météo, pas toi. Bouger doucement et vraiment te reposer, les deux comptent cette semaine.",
+        "plan": "Un ciel calme, c’est le bon moment pour faire une pause. Garde une semaine légère, repense au dernier cycle et laisse les grandes décisions attendre le printemps."
       },
       "traits": [
-        { "id": "menstrual-energy", "kind": "energy", "label": "Resting energy" },
-        { "id": "menstrual-focus", "kind": "focus", "label": "Inward focus" },
-        { "id": "menstrual-mood", "kind": "mood", "label": "Gentle mood" }
+        { "id": "menstrual-energy", "kind": "energy", "label": "Énergie au repos" },
+        { "id": "menstrual-focus", "kind": "focus", "label": "Attention tournée vers soi" },
+        { "id": "menstrual-mood", "kind": "mood", "label": "Humeur douce" }
       ],
       "eat": [
-        { "id": "menstrual-eat-0", "text": "Iron matters this week.", "detail": "Lentils, spinach, red meat or pumpkin seeds help you refill what the storm takes." },
-        { "id": "menstrual-eat-1", "text": "Try ginger or turmeric tea.", "detail": "Both are soothing and can take the edge off the aches." },
-        { "id": "menstrual-eat-2", "text": "Reach for magnesium.", "detail": "Dark chocolate, almonds and black beans can ease the aches and lift your mood." },
-        { "id": "menstrual-eat-3", "text": "Go warm and mineral-rich.", "detail": "Soups and broths are easy to digest when energy is low." },
-        { "id": "menstrual-eat-4", "text": "Get your B vitamins in.", "detail": "Eggs, leafy greens and whole grains support your energy while it runs low." }
+        { "id": "menstrual-eat-0", "text": "Le fer compte cette semaine.", "detail": "Lentilles, épinards, viande rouge ou graines de courge t’aident à récupérer ce que la tempête emporte." },
+        { "id": "menstrual-eat-1", "text": "Essaie une infusion de gingembre ou de curcuma.", "detail": "Les deux apaisent et peuvent atténuer les douleurs." },
+        { "id": "menstrual-eat-2", "text": "Pense au magnésium.", "detail": "Chocolat noir, amandes et haricots noirs peuvent soulager les douleurs et remonter le moral." },
+        { "id": "menstrual-eat-3", "text": "Mise sur le chaud et les minéraux.", "detail": "Soupes et bouillons se digèrent facilement quand l’énergie est basse." },
+        { "id": "menstrual-eat-4", "text": "Fais le plein de vitamines B.", "detail": "Œufs, légumes verts et céréales complètes soutiennent ton énergie quand elle baisse." }
       ],
       "move": [
-        { "id": "menstrual-move-0", "text": "Take a slow walk outside.", "detail": "No pace pressure, just movement and daylight." },
-        { "id": "menstrual-move-1", "text": "Try restorative or yin yoga.", "detail": "Child’s pose, reclined twists, legs up the wall." },
-        { "id": "menstrual-move-2", "text": "Full rest is a valid choice today.", "detail": "Aches and tiredness are real signals, not excuses." },
-        { "id": "menstrual-move-3", "text": "Stretch your lower back and hips.", "detail": "Gentle stretching here can ease the aches." },
-        { "id": "menstrual-move-4", "text": "Light mobility work, if you feel like it.", "detail": "Cat-cow, hip circles, easy walking: nothing that asks for effort." }
+        { "id": "menstrual-move-0", "text": "Fais une marche lente dehors.", "detail": "Aucune pression sur le rythme, juste du mouvement et de la lumière du jour." },
+        { "id": "menstrual-move-1", "text": "Essaie le yoga doux ou le yin yoga.", "detail": "Posture de l’enfant, torsions allongées, jambes contre le mur." },
+        { "id": "menstrual-move-2", "text": "Te reposer complètement est un vrai choix aujourd’hui.", "detail": "Les douleurs et la fatigue sont de vrais signaux, pas des excuses." },
+        { "id": "menstrual-move-3", "text": "Étire le bas du dos et les hanches.", "detail": "Des étirements doux à cet endroit peuvent soulager les douleurs." },
+        { "id": "menstrual-move-4", "text": "Un peu de mobilité, si ça te dit.", "detail": "Chat-vache, cercles de hanches, marche tranquille\u00a0: rien qui demande un effort." }
       ],
       "plan": [
-        { "id": "menstrual-plan-0", "text": "This is a natural pause point.", "detail": "Good for looking back on the cycle behind you rather than starting something new." },
-        { "id": "menstrual-plan-1", "text": "Journal or reflect.", "detail": "Less outward drive this week often comes with more room for introspection." },
-        { "id": "menstrual-plan-2", "text": "Clear small, low-stakes admin.", "detail": "The kind of task that needs no social or creative energy." },
-        { "id": "menstrual-plan-3", "text": "Protect your schedule where you can.", "detail": "Saying no to extra asks this week isn’t a lack of discipline." },
-        { "id": "menstrual-plan-4", "text": "Let big decisions wait if they can.", "detail": "The sky often clears later in the cycle." }
+        { "id": "menstrual-plan-0", "text": "C’est un moment de pause naturel.", "detail": "Bon pour repenser au cycle qui vient de passer plutôt que pour lancer quelque chose de nouveau." },
+        { "id": "menstrual-plan-1", "text": "Écris ou prends le temps de réfléchir.", "detail": "Moins d’élan vers l’extérieur cette semaine laisse souvent plus de place à l’introspection." },
+        { "id": "menstrual-plan-2", "text": "Expédie les petites tâches sans enjeu.", "detail": "Celles qui ne demandent ni énergie sociale ni énergie créative." },
+        { "id": "menstrual-plan-3", "text": "Protège ton agenda quand tu peux.", "detail": "Dire non aux demandes en plus cette semaine n’est pas un manque de discipline." },
+        { "id": "menstrual-plan-4", "text": "Laisse les grandes décisions attendre si elles le peuvent.", "detail": "Le ciel s’éclaircit souvent plus tard dans le cycle." }
       ]
     },
     {
       "id": "follicular",
       "season": "spring",
-      "displayName": "Spring",
-      "clinicalName": "Follicular Phase",
-      "skyMood": "Lightening blue, breaking clouds, fresh pale light.",
+      "displayName": "Printemps",
+      "clinicalName": "Phase folliculaire",
+      "skyMood": "Bleu qui s’éclaircit, nuages qui se déchirent, lumière pâle et fraîche.",
       "overview": {
-        "summary": "After the storm, your inner tide starts a steady rise and your body begins to rebuild. Energy, mood and motivation usually climb back up day after day. This is your most outward-facing stretch: social, curious and ready for a challenge.",
-        "early": "The rise is just beginning. Energy is often clearly better than at the end of winter, but it’s still building.",
-        "mid": "The tide is rising steadily. Focus, mood and stamina tend to feel more reliable now.",
-        "late": "The tide is close to its high point. This is often the most energized, socially open stretch of the whole cycle."
+        "summary": "Après la tempête, ta marée intérieure remonte doucement et ton corps commence à se reconstruire. L’énergie, l’humeur et la motivation remontent souvent de jour en jour. C’est le moment le plus tourné vers les autres\u00a0: l’envie de voir du monde, la curiosité, le goût des défis.",
+        "early": "La remontée ne fait que commencer. L’énergie est souvent nettement meilleure qu’à la fin de l’hiver, mais elle se construit encore.",
+        "mid": "La marée monte régulièrement. La concentration, l’humeur et l’endurance paraissent souvent plus fiables maintenant.",
+        "late": "La marée approche de son point haut. C’est souvent le moment le plus énergique et le plus ouvert aux autres de tout le cycle."
       },
       "intro": {
-        "eat": "As your energy climbs, your body is rebuilding. Fresh, light meals with protein and fermented foods give it what it needs.",
-        "move": "The sky is clearing and your body is ready for more. A good time to pick up the pace, try something new or bring a friend.",
-        "plan": "Ideas come easily as the light returns. Start things, brainstorm, and book the meetings you’ve been putting off."
+        "eat": "Pendant que ton énergie remonte, ton corps se reconstruit. Des repas frais et légers, avec des protéines et des aliments fermentés, lui donnent ce dont il a besoin.",
+        "move": "Le ciel se dégage et ton corps est prêt pour plus. Le bon moment pour accélérer, essayer quelque chose de nouveau ou embarquer quelqu’un avec toi.",
+        "plan": "Les idées viennent facilement quand la lumière revient. Lance des choses, fais des remue-méninges, et cale les rendez-vous que tu repousses."
       },
       "traits": [
-        { "id": "follicular-energy", "kind": "energy", "label": "Rising energy" },
-        { "id": "follicular-focus", "kind": "focus", "label": "Sharp focus" },
-        { "id": "follicular-mood", "kind": "mood", "label": "Social confidence" }
+        { "id": "follicular-energy", "kind": "energy", "label": "Énergie qui monte" },
+        { "id": "follicular-focus", "kind": "focus", "label": "Esprit vif" },
+        { "id": "follicular-mood", "kind": "mood", "label": "Aisance avec les autres" }
       ],
       "eat": [
-        { "id": "follicular-eat-0", "text": "Go lighter and fresher.", "detail": "Salads, citrus and sprouted grains suit rising energy well." },
-        { "id": "follicular-eat-1", "text": "Add fermented foods.", "detail": "Yogurt, kimchi and sauerkraut look after your gut, which helps your body keep its rhythm." },
-        { "id": "follicular-eat-2", "text": "Prioritize lean protein.", "detail": "Fish, chicken, tofu and eggs help your muscles recover as you get more active." },
-        { "id": "follicular-eat-3", "text": "Get some vitamin C in.", "detail": "Berries, peppers and citrus support the changes happening this season." },
-        { "id": "follicular-eat-4", "text": "Fuel with complex carbs.", "detail": "Oats, quinoa and sweet potato give you steady energy as things ramp up." }
+        { "id": "follicular-eat-0", "text": "Mise sur le léger et le frais.", "detail": "Salades, agrumes et graines germées vont bien avec l’énergie qui monte." },
+        { "id": "follicular-eat-1", "text": "Ajoute des aliments fermentés.", "detail": "Yaourt, kimchi et choucroute prennent soin de ton intestin, ce qui aide ton corps à garder son rythme." },
+        { "id": "follicular-eat-2", "text": "Privilégie les protéines maigres.", "detail": "Poisson, poulet, tofu et œufs aident tes muscles à récupérer quand tu bouges plus." },
+        { "id": "follicular-eat-3", "text": "Fais le plein de vitamine C.", "detail": "Baies, poivrons et agrumes accompagnent les changements de cette saison." },
+        { "id": "follicular-eat-4", "text": "Fais le plein de glucides complexes.", "detail": "Flocons d’avoine, quinoa et patate douce donnent une énergie stable quand le rythme s’accélère." }
       ],
       "move": [
-        { "id": "follicular-move-0", "text": "Good week to increase intensity.", "detail": "Try a class or workout you’ve been putting off." },
-        { "id": "follicular-move-1", "text": "Strength training tends to feel productive now.", "detail": "Your energy is building to support it." },
-        { "id": "follicular-move-2", "text": "Do cardio you actually enjoy.", "detail": "Running, cycling, dancing: anything that matches the rising energy." },
-        { "id": "follicular-move-3", "text": "Try something new.", "detail": "Coordination and motivation are often at their best here." },
-        { "id": "follicular-move-4", "text": "Make it social.", "detail": "A group class or a hike with a friend suits this season well." }
+        { "id": "follicular-move-0", "text": "Bonne semaine pour monter en intensité.", "detail": "Essaie le cours ou la séance que tu repousses." },
+        { "id": "follicular-move-1", "text": "Le renforcement musculaire porte souvent ses fruits maintenant.", "detail": "Ton énergie monte de quoi le soutenir." },
+        { "id": "follicular-move-2", "text": "Fais un cardio qui te plaît vraiment.", "detail": "Course, vélo, danse\u00a0: tout ce qui suit l’énergie qui monte." },
+        { "id": "follicular-move-3", "text": "Essaie quelque chose de nouveau.", "detail": "La coordination et la motivation sont souvent au mieux ici." },
+        { "id": "follicular-move-4", "text": "Bouge avec d’autres.", "detail": "Un cours collectif ou une randonnée entre amis vont bien avec cette saison." }
       ],
       "plan": [
-        { "id": "follicular-plan-0", "text": "Good week to start new projects.", "detail": "Motivation and mental flexibility tend to be strong." },
-        { "id": "follicular-plan-1", "text": "Make room for brainstorming.", "detail": "Big-picture thinking comes more easily now." },
-        { "id": "follicular-plan-2", "text": "Schedule the meetings you’ve been delaying.", "detail": "Social energy is building." },
-        { "id": "follicular-plan-3", "text": "Tackle something that needs creative problem-solving.", "detail": "Rather than routine execution." },
-        { "id": "follicular-plan-4", "text": "Set intentions for the weeks ahead.", "detail": "This season often supports forward planning well." }
+        { "id": "follicular-plan-0", "text": "Bonne semaine pour lancer de nouveaux projets.", "detail": "La motivation et la souplesse d’esprit sont souvent fortes." },
+        { "id": "follicular-plan-1", "text": "Fais de la place aux remue-méninges.", "detail": "Voir les choses en grand vient plus facilement maintenant." },
+        { "id": "follicular-plan-2", "text": "Cale les rendez-vous que tu repousses.", "detail": "L’énergie sociale monte." },
+        { "id": "follicular-plan-3", "text": "Attaque un problème qui demande de la créativité.", "detail": "Plutôt que des tâches de routine." },
+        { "id": "follicular-plan-4", "text": "Pose tes intentions pour les semaines à venir.", "detail": "Cette saison se prête souvent bien aux projets." }
       ]
     },
     {
       "id": "ovulatory",
       "season": "summer",
-      "displayName": "Summer",
-      "clinicalName": "Ovulatory Phase",
-      "skyMood": "Brightest, clearest sky of the set, warm high light.",
+      "displayName": "Été",
+      "clinicalName": "Phase ovulatoire",
+      "skyMood": "Le ciel le plus clair et le plus lumineux, une lumière chaude et haute.",
       "overview": {
-        "summary": "Your inner tide reaches its high point and the sky is at its brightest. This often brings a peak in energy, confidence and desire. It’s usually the shortest of the four seasons, a few days of full sun.",
-        "early": "The tide is at or near its peak. Energy, confidence and social drive are often at their highest here.",
-        "mid": "This is the height of summer. Some people feel a brief twinge on one side of the lower belly. It’s common and usually mild.",
-        "late": "The tide turns fairly quickly toward autumn, which can bring a sudden shift in mood or energy."
+        "summary": "Ta marée intérieure atteint son point haut et le ciel est au plus lumineux. Ça apporte souvent un pic d’énergie, de confiance et de désir. C’est en général la plus courte des quatre saisons, quelques jours de plein soleil.",
+        "early": "La marée est à son pic ou presque. L’énergie, la confiance et l’envie d’aller vers les autres sont souvent au plus haut ici.",
+        "mid": "C’est le cœur de l’été. Certaines personnes sentent un petit tiraillement d’un côté du bas-ventre. C’est courant et en général léger.",
+        "late": "La marée tourne assez vite vers l’automne, ce qui peut amener un changement soudain d’humeur ou d’énergie."
       },
       "intro": {
-        "eat": "Full sun runs warm. Keep meals light and colorful, with berries, fiber and healthy fats, and drink a little more than usual.",
-        "move": "Your strength and stamina are near their peak. If you want to push for a personal best, this is the window.",
-        "plan": "Confidence tends to shine brightest now. Save your boldest conversations and biggest decisions for these few bright days."
+        "eat": "Le plein soleil chauffe. Garde des repas légers et colorés, avec des baies, des fibres et de bonnes graisses, et bois un peu plus que d’habitude.",
+        "move": "Ta force et ton endurance sont proches de leur pic. Si tu veux viser un record personnel, c’est le moment.",
+        "plan": "La confiance brille souvent le plus maintenant. Garde tes conversations les plus audacieuses et tes grandes décisions pour ces quelques jours lumineux."
       },
       "traits": [
-        { "id": "ovulatory-energy", "kind": "energy", "label": "Peak energy" },
-        { "id": "ovulatory-focus", "kind": "focus", "label": "Clear voice" },
-        { "id": "ovulatory-mood", "kind": "mood", "label": "Magnetic mood" }
+        { "id": "ovulatory-energy", "kind": "energy", "label": "Énergie au sommet" },
+        { "id": "ovulatory-focus", "kind": "focus", "label": "Parole claire" },
+        { "id": "ovulatory-mood", "kind": "mood", "label": "Humeur rayonnante" }
       ],
       "eat": [
-        { "id": "ovulatory-eat-0", "text": "Add fiber-rich foods.", "detail": "Vegetables, flax and whole grains help your body stay balanced through the peak." },
-        { "id": "ovulatory-eat-1", "text": "Reach for antioxidant-rich berries.", "detail": "They support your body while it’s this busy." },
-        { "id": "ovulatory-eat-2", "text": "Keep meals light.", "detail": "Grain bowls and fresh vegetables suit this high-energy window well." },
-        { "id": "ovulatory-eat-3", "text": "Include healthy fats.", "detail": "Avocado, olive oil and nuts support the shifts happening these few days." },
-        { "id": "ovulatory-eat-4", "text": "Hydrate a bit more than usual.", "detail": "Water-rich foods like cucumber or watermelon help." }
+        { "id": "ovulatory-eat-0", "text": "Ajoute des aliments riches en fibres.", "detail": "Légumes, graines de lin et céréales complètes aident ton corps à garder l’équilibre pendant le pic." },
+        { "id": "ovulatory-eat-1", "text": "Pense aux baies, riches en antioxydants.", "detail": "Elles soutiennent ton corps pendant qu’il est aussi occupé." },
+        { "id": "ovulatory-eat-2", "text": "Garde des repas légers.", "detail": "Bols de céréales et légumes frais vont bien avec ce moment plein d’énergie." },
+        { "id": "ovulatory-eat-3", "text": "Ajoute de bonnes graisses.", "detail": "Avocat, huile d’olive et noix accompagnent les changements de ces quelques jours." },
+        { "id": "ovulatory-eat-4", "text": "Bois un peu plus que d’habitude.", "detail": "Les aliments riches en eau, comme le concombre ou la pastèque, aident." }
       ],
       "move": [
-        { "id": "ovulatory-move-0", "text": "This is often the best time for high-intensity training.", "detail": "HIIT, sprints or a hard class." },
-        { "id": "ovulatory-move-1", "text": "Try a group sport or partner workout.", "detail": "Sociability is often at its peak now." },
-        { "id": "ovulatory-move-2", "text": "Push for a personal best.", "detail": "If you’ve been building toward one, this is a good window." },
-        { "id": "ovulatory-move-3", "text": "Try something with agility or coordination.", "detail": "Reaction time is often sharper now." },
-        { "id": "ovulatory-move-4", "text": "Ease intensity slightly as summer ends.", "detail": "If you notice your energy starting to dip." }
+        { "id": "ovulatory-move-0", "text": "C’est souvent le meilleur moment pour un entraînement intense.", "detail": "HIIT, sprints ou un cours exigeant." },
+        { "id": "ovulatory-move-1", "text": "Essaie un sport collectif ou une séance à deux.", "detail": "L’envie d’être avec les autres est souvent au plus haut maintenant." },
+        { "id": "ovulatory-move-2", "text": "Vise un record personnel.", "detail": "Si tu t’y prépares depuis un moment, c’est une bonne fenêtre." },
+        { "id": "ovulatory-move-3", "text": "Essaie quelque chose qui demande agilité ou coordination.", "detail": "Les réflexes sont souvent plus vifs maintenant." },
+        { "id": "ovulatory-move-4", "text": "Baisse un peu l’intensité quand l’été se termine.", "detail": "Si tu sens ton énergie commencer à baisser." }
       ],
       "plan": [
-        { "id": "ovulatory-plan-0", "text": "Good time for your highest-stakes conversation.", "detail": "A negotiation, a pitch or a hard conversation you’ve been avoiding." },
-        { "id": "ovulatory-plan-1", "text": "Confidence tends to peak now.", "detail": "A good window for public speaking or visibility." },
-        { "id": "ovulatory-plan-2", "text": "Lean into social or collaborative work.", "detail": "It often goes especially well now." },
-        { "id": "ovulatory-plan-3", "text": "Make the big decision you’ve been sitting on.", "detail": "If you can, now is a good time." },
-        { "id": "ovulatory-plan-4", "text": "Start shifting toward lower-key plans.", "detail": "As summer winds down." }
+        { "id": "ovulatory-plan-0", "text": "Bon moment pour ta conversation la plus importante.", "detail": "Une négociation, une présentation ou une discussion difficile que tu évites." },
+        { "id": "ovulatory-plan-1", "text": "La confiance est souvent au plus haut maintenant.", "detail": "Une bonne fenêtre pour parler en public ou te mettre en avant." },
+        { "id": "ovulatory-plan-2", "text": "Mise sur le travail à plusieurs.", "detail": "Ça se passe souvent particulièrement bien maintenant." },
+        { "id": "ovulatory-plan-3", "text": "Prends la grande décision qui attend.", "detail": "Si tu le peux, c’est le bon moment." },
+        { "id": "ovulatory-plan-4", "text": "Commence à prévoir des projets plus tranquilles.", "detail": "À mesure que l’été se termine." }
       ]
     },
     {
       "id": "luteal",
       "season": "autumn",
-      "displayName": "Autumn",
-      "clinicalName": "Luteal Phase",
-      "skyMood": "Deepening gold to dusk, longer shadows, a gradual dimming.",
+      "displayName": "Automne",
+      "clinicalName": "Phase lutéale",
+      "skyMood": "Un or qui s’approfondit jusqu’au crépuscule, des ombres plus longues, une lumière qui baisse peu à peu.",
       "overview": {
-        "summary": "This is the longest season, often 10 to 14 days. Your body settles in and prepares, and the light slowly dims.",
-        "early": "The air is calmer. Energy is often still fairly good, sometimes with a more settled feeling than in summer.",
-        "mid": "Autumn is in full swing. Some people notice cravings, tenderness or a dip in stamina here.",
-        "late": "The tide drops sharply before the storm. This is when the heavy days are most likely: low mood, tiredness, irritability and puffiness are common, and they come from the season, not from you."
+        "summary": "C’est la saison la plus longue, souvent 10 à 14 jours. Ton corps se pose et se prépare, et la lumière baisse doucement.",
+        "early": "L’air est plus calme. L’énergie est souvent encore assez bonne, parfois avec une sensation plus posée qu’en été.",
+        "mid": "L’automne bat son plein. Certaines personnes remarquent des envies, une sensibilité ou une baisse d’endurance ici.",
+        "late": "La marée baisse nettement avant la tempête. C’est là que les jours lourds sont les plus probables\u00a0: humeur basse, fatigue, irritabilité et sensation de gonflement sont courantes, et elles viennent de la saison, pas de toi."
       },
       "intro": {
-        "eat": "As the light dims, your body asks for steadier meals. Warm, grounding food with complex carbs helps smooth the dips.",
-        "move": "Energy settles into a slower rhythm. Moderate movement suits it best, and scaling back near the end is part of the season.",
-        "plan": "Focus turns inward and to the details. A good stretch for finishing what’s open before the next storm rolls in."
+        "eat": "Quand la lumière baisse, ton corps demande des repas plus réguliers. Une cuisine chaude et réconfortante, avec des glucides complexes, aide à adoucir les creux.",
+        "move": "L’énergie prend un rythme plus lent. Un mouvement modéré lui va le mieux, et lever le pied vers la fin fait partie de la saison.",
+        "plan": "L’attention se tourne vers l’intérieur et vers les détails. Un bon moment pour terminer ce qui est en cours avant l’arrivée de la prochaine tempête."
       },
       "traits": [
-        { "id": "luteal-energy", "kind": "energy", "label": "Steadying energy" },
-        { "id": "luteal-focus", "kind": "focus", "label": "Detail focus" },
-        { "id": "luteal-mood", "kind": "mood", "label": "Tender mood" }
+        { "id": "luteal-energy", "kind": "energy", "label": "Énergie qui se pose" },
+        { "id": "luteal-focus", "kind": "focus", "label": "Sens du détail" },
+        { "id": "luteal-mood", "kind": "mood", "label": "Humeur sensible" }
       ],
       "eat": [
-        { "id": "luteal-eat-0", "text": "Lean on complex carbs.", "detail": "Oats, brown rice and sweet potato help smooth out the mood dips common this season." },
-        { "id": "luteal-eat-1", "text": "Get magnesium and calcium in.", "detail": "Leafy greens and dairy (or fortified alternatives) can soften aches and mood swings." },
-        { "id": "luteal-eat-2", "text": "If cravings hit, pair them with protein or fiber.", "detail": "Dark chocolate with nuts, for example, keeps your energy even." },
-        { "id": "luteal-eat-3", "text": "Ease off caffeine, alcohol and salt.", "detail": "Especially in the second half of autumn, to help with puffiness and irritability." },
-        { "id": "luteal-eat-4", "text": "Go for warm, grounding meals.", "detail": "Stews and roasted vegetables suit the lower-energy end of the season." }
+        { "id": "luteal-eat-0", "text": "Appuie-toi sur les glucides complexes.", "detail": "Flocons d’avoine, riz complet et patate douce aident à adoucir les creux d’humeur fréquents cette saison." },
+        { "id": "luteal-eat-1", "text": "Fais le plein de magnésium et de calcium.", "detail": "Légumes verts et produits laitiers (ou alternatives enrichies) peuvent adoucir les douleurs et les sautes d’humeur." },
+        { "id": "luteal-eat-2", "text": "Si une envie arrive, associe-la à des protéines ou des fibres.", "detail": "Du chocolat noir avec des noix, par exemple, garde ton énergie stable." },
+        { "id": "luteal-eat-3", "text": "Lève le pied sur la caféine, l’alcool et le sel.", "detail": "Surtout dans la deuxième moitié de l’automne, contre la sensation de gonflement et l’irritabilité." },
+        { "id": "luteal-eat-4", "text": "Choisis des repas chauds et réconfortants.", "detail": "Mijotés et légumes rôtis vont bien avec la fin de saison, quand l’énergie baisse." }
       ],
       "move": [
-        { "id": "luteal-move-0", "text": "Favor moderate, steady movement.", "detail": "Swimming, cycling or a brisk walk tend to feel better than high intensity now." },
-        { "id": "luteal-move-1", "text": "Try pilates or slower strength work.", "detail": "It suits the more inward energy of this season." },
-        { "id": "luteal-move-2", "text": "Scale back if tiredness hits.", "detail": "Rather than pushing through it." },
-        { "id": "luteal-move-3", "text": "Try a stretch-focused session.", "detail": "It can help with the puffiness or tension common late in the season." },
-        { "id": "luteal-move-4", "text": "Rest is a legitimate choice.", "detail": "Tiredness in the last days before the storm comes from the season, not a lack of willpower." }
+        { "id": "luteal-move-0", "text": "Préfère un mouvement modéré et régulier.", "detail": "Natation, vélo ou marche rapide font souvent plus de bien qu’un effort intense maintenant." },
+        { "id": "luteal-move-1", "text": "Essaie le pilates ou un renforcement plus lent.", "detail": "Ça va bien avec l’énergie plus intérieure de cette saison." },
+        { "id": "luteal-move-2", "text": "Lève le pied si la fatigue arrive.", "detail": "Plutôt que de forcer." },
+        { "id": "luteal-move-3", "text": "Essaie une séance centrée sur les étirements.", "detail": "Ça peut aider contre la sensation de gonflement ou les tensions fréquentes en fin de saison." },
+        { "id": "luteal-move-4", "text": "Te reposer est un choix légitime.", "detail": "La fatigue des derniers jours avant la tempête vient de la saison, pas d’un manque de volonté." }
       ],
       "plan": [
-        { "id": "luteal-plan-0", "text": "Favor detail-oriented, administrative work.", "detail": "This season often favors getting things done over new ideas." },
-        { "id": "luteal-plan-1", "text": "Good week to wrap up existing projects.", "detail": "Rather than start new ones." },
-        { "id": "luteal-plan-2", "text": "Name irritability or low mood if it shows up.", "detail": "It helps to see it as part of the season rather than something to fix about yourself." },
-        { "id": "luteal-plan-3", "text": "Hold off on big new commitments.", "detail": "In the last days, it’s reasonable to wait on high-stakes decisions until your energy lifts again." },
-        { "id": "luteal-plan-4", "text": "Protect downtime deliberately.", "detail": "Setting boundaries tends to matter more this season than any other." }
+        { "id": "luteal-plan-0", "text": "Privilégie le travail minutieux et l’administratif.", "detail": "Cette saison se prête souvent mieux à avancer qu’à trouver de nouvelles idées." },
+        { "id": "luteal-plan-1", "text": "Bonne semaine pour boucler les projets en cours.", "detail": "Plutôt que d’en lancer de nouveaux." },
+        { "id": "luteal-plan-2", "text": "Mets un nom sur l’irritabilité ou l’humeur basse si elles arrivent.", "detail": "Ça aide de les voir comme une partie de la saison plutôt que comme quelque chose à corriger chez toi." },
+        { "id": "luteal-plan-3", "text": "Attends avant les grands engagements.", "detail": "Les derniers jours, c’est raisonnable de garder les décisions importantes pour quand ton énergie remontera." },
+        { "id": "luteal-plan-4", "text": "Protège tes moments de repos, exprès.", "detail": "Poser des limites compte souvent plus cette saison que les autres." }
       ]
     }
   ]

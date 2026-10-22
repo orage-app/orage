@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { formatMonthDay } from '../../domain/dateMath';
+import { formatDateRange, formatMonthDay } from '../../domain/dateMath';
 import { CurrentCycleSummary, PassedCycle } from '../../domain/forecast';
 import { colors, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
@@ -52,8 +52,8 @@ function Layout({ title, detail, badge, onPress }: LayoutProps) {
 export function PassedCycleRow({ cycle, onPress }: { cycle: PassedCycle; onPress?: () => void }) {
   return (
     <Layout
-      title={t('date.range', { from: formatMonthDay(cycle.startDate), to: `${cycle.endLogged ? '' : '~'}${formatMonthDay(cycle.endDate)}` })}
-      detail={`${t('cycles.days', { count: cycle.stormDays })} · ${t('cycles.cycleLength', { count: cycle.cycleLength })}`}
+      title={formatDateRange(cycle.startDate, cycle.endDate, !cycle.endLogged)}
+      detail={t('cycles.passedDetail', { days: t('cycles.days', { count: cycle.stormDays }), count: cycle.cycleLength })}
       badge={cycle.sunnyPeak && <Badge label={`~${formatMonthDay(cycle.sunnyPeak)}`} icon="sun" />}
       onPress={onPress}
     />
@@ -63,7 +63,7 @@ export function PassedCycleRow({ cycle, onPress }: { cycle: PassedCycle; onPress
 // The cycle under way: open-ended while the storm lasts.
 export function CurrentCycleRow({ cycle, onPress }: { cycle: CurrentCycleSummary; onPress?: () => void }) {
   const title = cycle.endDate
-    ? t('date.range', { from: formatMonthDay(cycle.startDate), to: formatMonthDay(cycle.endDate) })
+    ? formatDateRange(cycle.startDate, cycle.endDate)
     : t('date.openRange', { from: formatMonthDay(cycle.startDate) });
   const detail = cycle.endDate
     ? `${t('cycles.days', { count: cycle.stormDays })} · ${t('cycles.dayNow', { day: cycle.cycleDay })}`

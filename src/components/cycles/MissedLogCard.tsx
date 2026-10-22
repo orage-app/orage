@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { addDays, daysBetween, formatMonthDay } from '../../domain/dateMath';
+import { addDays, daysBetween, formatDateRange } from '../../domain/dateMath';
 import { MISSED_LOG_COPY, MissedLogQuestion } from '../../domain/missedLog';
 import { colors, spacing, typography } from '../../theme';
 import Icon from '../Icon';
@@ -23,8 +23,7 @@ export default function MissedLogCard({ question, onAdd, onKeep }: MissedLogCard
       </View>
       <Text style={[typography.body, styles.body]}>
         {MISSED_LOG_COPY.body(
-          formatMonthDay(cycleStart),
-          formatMonthDay(addDays(nextStart, -1)), // the cycle's last day
+          formatDateRange(cycleStart, addDays(nextStart, -1)), // to the cycle's last day
           daysBetween(cycleStart, nextStart)
         )}
       </Text>

@@ -77,7 +77,7 @@ export const MISSED_LOG_COPY = {
   get title() {
     return t('missedLog.title');
   },
-  body: (from: string, to: string, days: number) => t('missedLog.body', { from, to, count: days }),
+  body: (dates: string, days: number) => t('missedLog.body', { dates, count: days }),
   get add() {
     return t('cycles.addStorm');
   },

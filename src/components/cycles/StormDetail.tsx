@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addDays, formatMonthDay } from '../../domain/dateMath';
+import { addDays, formatDateRange, formatMonthDay } from '../../domain/dateMath';
 import { getStormSummary } from '../../domain/forecast';
 import { useCycleStore } from '../../store/cycleStore';
 import { colors, spacing } from '../../theme';
@@ -67,7 +67,7 @@ export default function StormDetail({ index, todayISO, onBack, onChangeDates, on
       key: 'storm',
       icon: 'cloud-lightning',
       label: end
-        ? t('date.range', { from: formatMonthDay(start), to: `${summary.endLogged ? '' : '~'}${formatMonthDay(end)}` })
+        ? formatDateRange(start, end, !summary.endLogged)
         : t('date.openRange', { from: formatMonthDay(start) }),
       value: summary.ongoing ? t('cycle.dayN', { day: summary.stormDays }) : t('cycles.days', { count: summary.stormDays }),
     },
@@ -76,7 +76,7 @@ export default function StormDetail({ index, todayISO, onBack, onChangeDates, on
       icon: 'calendar',
       label: t('storm.cycle'),
       value: summary.cycleLength
-        ? `${t('date.range', { from: formatMonthDay(start), to: formatMonthDay(addDays(start, summary.cycleLength - 1)) })} · ${t('cycles.days', { count: summary.cycleLength })}`
+        ? `${formatDateRange(start, addDays(start, summary.cycleLength - 1))} · ${t('cycles.days', { count: summary.cycleLength })}`
         : t('cycles.dayNow', { day: summary.cycleDay ?? 1 }),
     },
   ];
