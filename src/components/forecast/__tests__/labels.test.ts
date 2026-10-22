@@ -21,15 +21,14 @@ describe('dayA11yLabel', () => {
   });
 });
 
-// TEST_FINDINGS E31: the list's notebook marked a rested page, the calendar's dot didn't.
+// TEST_FINDINGS E31, E40: the list marks no page (only the calendar's dot does), but a page still opens.
 describe('journalLink', () => {
   const today = '2026-05-10';
   const logs = { '2026-05-08': { date: '2026-05-08', notes: 'Calm' }, '2026-05-09': buildSkippedLog('2026-05-09') };
 
-  it('marks written pages only, like the calendar', () => {
-    expect(journalLink('2026-05-08', today, logs).written).toBe(true);
-    expect(journalLink('2026-05-09', today, logs).written).toBe(false);
-    expect(journalLink('2026-05-07', today, logs).written).toBe(false);
+  it('a written page opens', () => {
+    expect(journalLink('2026-05-08', today, logs)).toMatchObject({ canOpen: true, hasPage: true, label: 'Open the journal page' });
+    expect(journalLink('2026-05-07', today, logs)).toMatchObject({ canOpen: false, hasPage: false });
   });
 
   it('a rested page still opens', () => {

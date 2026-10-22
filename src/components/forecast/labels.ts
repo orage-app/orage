@@ -1,6 +1,6 @@
 import { formatLongDate, formatMonthDay } from '../../domain/dateMath';
 import { ForecastDay, ForecastPhase, PhaseGroup } from '../../domain/forecast';
-import { canOpenJournal, isWrittenPage } from '../../domain/journal';
+import { canOpenJournal } from '../../domain/journal';
 import { getPhaseContent, getPhaseLabel } from '../../domain/phaseContent';
 import { findStormOn } from '../../domain/stormLog';
 import { CurrentCycle, CycleRecord, DayLog } from '../../domain/types';
@@ -38,7 +38,6 @@ export function dayA11yLabel(day: ForecastDay, written = false): string {
 export interface JournalLink {
   canOpen: boolean; // today, or a past day with a page
   hasPage: boolean; // a page was written or let rest that day
-  written: boolean; // a written page, not a rested one: the list's notebook, like the calendar's dot
   label: string;
 }
 
@@ -48,7 +47,6 @@ export function journalLink(dateISO: string, todayISO: string, logsByDate: Recor
   return {
     canOpen: canOpenJournal(dateISO, todayISO, hasPage),
     hasPage,
-    written: isWrittenPage(logsByDate[dateISO]),
     label: hasPage ? 'Open the journal page' : 'Write today’s page',
   };
 }

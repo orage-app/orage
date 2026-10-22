@@ -42,10 +42,25 @@ describe('small grey text', () => {
 
   it('the weather word of a Forecast list row', () => {
     const day = { date: '2026-10-22', phase: 'follicular' as const, cycleDay: 8, weather, isToday: false };
-    const link = { canOpen: false, hasPage: false, written: false, label: '' };
+    const link = { canOpen: false, hasPage: false, label: '' };
     expect(styleOf(<ForecastDayRow day={day} link={link} onPress={() => {}} />, 'Bright skies')).toMatchObject({
       fontSize: typography.label.fontSize,
       color: colors.textSecondary,
     });
+  });
+});
+
+// TEST_FINDINGS E40: the list's notebook never showed (the list starts today, where the dot sits);
+// the user dropped it. A past row with a page shows no mark.
+describe('Forecast list row', () => {
+  it('marks no journal page', () => {
+    const day = { date: '2026-10-20', phase: 'follicular' as const, cycleDay: 6, weather, isToday: false };
+    const link = { canOpen: true, hasPage: true, label: 'Open the journal page' };
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(<ForecastDayRow day={day} link={link} onPress={() => {}} />);
+    });
+    expect(JSON.stringify(tree.toJSON())).not.toMatch(/notebook/);
+    expect(tree.root.findAll((n) => n.props.name === 'notebook')).toHaveLength(0);
   });
 });

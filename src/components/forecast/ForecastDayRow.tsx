@@ -14,7 +14,7 @@ interface ForecastDayRowProps {
   onPress: (date: string) => void; // keep it stable: rows only redraw when their day changes
 }
 
-// [Sat 26] [• or notebook (a written page)] [icon] [Day 12] ……… [Storm incoming].
+// [Sat 26] [• today] [icon] [Day 12] ……… [Storm incoming].
 // Fixed columns, so every row lines up.
 // The phase isn't repeated here: the group header above names it.
 function ForecastDayRow({ day, link, onTint, onPress }: ForecastDayRowProps) {
@@ -31,11 +31,7 @@ function ForecastDayRow({ day, link, onTint, onPress }: ForecastDayRowProps) {
     <>
       <Text style={[typography.body, styles.date]}>{formatWeekdayDay(day.date)}</Text>
       <View style={styles.mark}>
-        {day.isToday ? (
-          <AccentDot size={sizes.todayDot} />
-        ) : (
-          link.written && <Icon name="notebook" size={sizes.iconSm - spacing.xs} color={colors.iconMuted} />
-        )}
+        {day.isToday && <AccentDot size={sizes.todayDot} />}
       </View>
       <View style={styles.icon}>
         {iconShown && <Icon name={day.weather.icon} color={quietColor} />}
@@ -79,7 +75,6 @@ export default memo(
     a.day.weather.icon === b.day.weather.icon &&
     a.day.weather.label === b.day.weather.label &&
     a.link.canOpen === b.link.canOpen &&
-    a.link.written === b.link.written &&
     a.onTint === b.onTint &&
     a.onPress === b.onPress
 );
