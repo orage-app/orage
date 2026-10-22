@@ -2,7 +2,8 @@
 // (screens.ts). A check returns what's wrong (nothing when the promise holds). Tests only.
 import { MOOD_ICONS } from '../../content/moodIcons';
 import { PAINTING_STAGES, PAINTING_WEATHER, PaintingId, SkyStage } from '../../content/skies';
-import { CLINICAL_WORDS } from '../clinicalWords';
+import { clinicalWordsFor } from '../clinicalWords';
+import { getLanguage } from '../../i18n';
 import { readBackup } from '../backup';
 import { addDays, daysBetween } from '../dateMath';
 import { getDayStatus, getStatusPhase } from '../forecast';
@@ -87,7 +88,7 @@ const A4: Check = ({ now }) => {
   return storms.flatMap((storm, i) => {
     const label = getNoEndLabel(now.state.log, i, storm.periodStartDate);
     const latest = i === storms.length - 1;
-    const want = latest ? 'Not ended yet' : storm.periodEndDate ? undefined : 'Not logged';
+    const want = latest ? 'notEnded' : storm.periodEndDate ? undefined : 'notLogged';
     return label === want ? [] : [fail('A4', storm.periodStartDate, `storm #${i} offers "${label}", expected "${want}"`)];
   });
 };
@@ -681,7 +682,7 @@ const I6: Check = ({ now }) => {
 
 const I7: Check = ({ now }) =>
   now.screens.allReminders
-    .filter((r) => CLINICAL_WORDS.test(`${r.title} ${r.body}`))
+    .filter((r) => clinicalWordsFor(getLanguage()).test(`${r.title} ${r.body}`))
     .map((r) => fail('I7', r.date, `clinical word in "${r.title} ${r.body}"`));
 
 const I8: Check = ({ now }) => {

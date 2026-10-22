@@ -6,6 +6,8 @@ import { useLogStore } from '../../store/logStore';
 import { Button, Card, Row, RowList } from '../ui';
 import SheetHeading from './SheetHeading';
 import StormForm from './StormForm';
+import { t } from '../../i18n';
+import { LIGHT_RAIN } from '../../domain/weather';
 
 interface StormSheetProps {
   currentCycle: CurrentCycle;
@@ -52,15 +54,15 @@ export default function StormSheet({ currentCycle, todayISO, onClose, startOnSto
     {
       key: 'storm',
       icon: 'cloud-lightning',
-      label: 'Storm',
-      note: target === null ? 'When it started, and when it ended' : 'When your storm ended',
+      label: t('update.storm'),
+      note: target === null ? t('update.stormNote') : t('update.stormEndNote'),
       onPress: () => setStep('storm'),
     },
     {
       key: 'light-rain',
       icon: 'cloud-drizzle',
-      label: lightRainToday ? 'No light rain after all' : 'Light rain',
-      note: lightRainToday ? 'Takes the light rain off today.' : 'A little rain, not a storm. Your seasons stay as they are.',
+      label: lightRainToday ? t('update.noLightRain') : LIGHT_RAIN.label,
+      note: lightRainToday ? t('update.noLightRainNote') : t('update.lightRainNote'),
       onPress: () => {
         setLightRain(todayISO, !lightRainToday);
         onClose();
@@ -70,7 +72,7 @@ export default function StormSheet({ currentCycle, todayISO, onClose, startOnSto
 
   return (
     <>
-      <SheetHeading title="What’s going on?" />
+      <SheetHeading title={t('update.title')} />
       <Card>
         <RowList
           items={choices}
@@ -78,7 +80,7 @@ export default function StormSheet({ currentCycle, todayISO, onClose, startOnSto
           render={(choice) => <Row icon={choice.icon} label={choice.label} note={choice.note} onPress={choice.onPress} />}
         />
       </Card>
-      <Button variant="link" label="Not now" onPress={onClose} />
+      <Button variant="link" label={t('common.notNow')} onPress={onClose} />
     </>
   );
 }

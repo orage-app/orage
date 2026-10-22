@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
   formatLongDate,
+  formatMonthYear,
   getMonthGrid,
-  MONTH_NAMES,
+  getWeekdayInitials,
   monthFromIndex,
   monthIndex,
   monthOf,
 } from '../../domain/dateMath';
 import { DateBounds } from '../../domain/settings';
 import { isInBounds } from '../../domain/stormLog';
+import { t } from '../../i18n';
 import { colors, maxFontScale, opacities, radii, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
 import { PressableScale } from '../ui';
@@ -26,8 +28,6 @@ interface StormCalendarProps {
   marked?: (dateISO: string) => boolean;
   onChange: (dateISO: string) => void;
 }
-
-const WEEKDAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 // The Orage month calendar for picking storm days: a single day (onboarding, Settings) or a storm's
 // start and end (the storm screen, with its band). Only the days the storm rules allow are
@@ -59,26 +59,26 @@ export default function StormCalendar({
           disabled={!canGoBack}
           onPress={() => go(-1)}
           accessibilityRole="button"
-          accessibilityLabel="Previous month"
+          accessibilityLabel={t('calendar.previousMonth')}
         >
           {canGoBack && <Icon name="chevron-left" size={sizes.iconSm} color={colors.textSecondary} />}
         </PressableScale>
         <Text style={typography.bodyStrong}>
-          {MONTH_NAMES[month - 1]} {year}
+          {formatMonthYear(month, year)}
         </Text>
         <PressableScale
           style={styles.arrow}
           disabled={!canGoForward}
           onPress={() => go(1)}
           accessibilityRole="button"
-          accessibilityLabel="Next month"
+          accessibilityLabel={t('calendar.nextMonth')}
         >
           {canGoForward && <Icon name="chevron-right" size={sizes.iconSm} color={colors.textSecondary} />}
         </PressableScale>
       </View>
 
       <View style={styles.week}>
-        {WEEKDAY_INITIALS.map((initial, i) => (
+        {getWeekdayInitials().map((initial, i) => (
           <Text
             key={i}
             style={[typography.caption, styles.cell, styles.weekday]}

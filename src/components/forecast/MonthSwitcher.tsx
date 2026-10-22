@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { MONTH_NAMES, MonthKey } from '../../domain/dateMath';
+import { formatMonthName, formatMonthShort, formatMonthYear, MonthKey } from '../../domain/dateMath';
+import { t } from '../../i18n';
 import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
 import { PressableScale } from '../ui';
@@ -11,7 +12,7 @@ interface MonthSwitcherProps {
   onChange: (month: MonthKey, direction: -1 | 1) => void;
 }
 
-const shortName = ({ month }: MonthKey) => MONTH_NAMES[month - 1].slice(0, 3);
+const shortName = ({ month }: MonthKey) => formatMonthShort(month);
 
 // "← May   [June 2025]   July →". The way back to this month is the screen's "Today" pill.
 export default function MonthSwitcher({ shown, previous, next, onChange }: MonthSwitcherProps) {
@@ -27,7 +28,7 @@ export default function MonthSwitcher({ shown, previous, next, onChange }: Month
         disabled={!previous}
         onPress={() => go(previous, -1)}
         accessibilityRole="button"
-        accessibilityLabel={previous ? `Previous month, ${MONTH_NAMES[previous.month - 1]}` : undefined}
+        accessibilityLabel={previous ? t('calendar.previousMonthNamed', { month: formatMonthName(previous.month) }) : undefined}
       >
         {previous && (
           <>
@@ -41,7 +42,7 @@ export default function MonthSwitcher({ shown, previous, next, onChange }: Month
 
       <View style={styles.current} accessibilityRole="header">
         <Text style={typography.bodyStrong} maxFontSizeMultiplier={maxFontScale.pill}>
-          {MONTH_NAMES[shown.month - 1]} {shown.year}
+          {formatMonthYear(shown.month, shown.year)}
         </Text>
       </View>
 
@@ -50,7 +51,7 @@ export default function MonthSwitcher({ shown, previous, next, onChange }: Month
         disabled={!next}
         onPress={() => go(next, 1)}
         accessibilityRole="button"
-        accessibilityLabel={next ? `Next month, ${MONTH_NAMES[next.month - 1]}` : undefined}
+        accessibilityLabel={next ? t('calendar.nextMonthNamed', { month: formatMonthName(next.month) }) : undefined}
       >
         {next && (
           <>

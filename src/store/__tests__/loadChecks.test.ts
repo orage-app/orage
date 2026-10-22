@@ -58,7 +58,12 @@ describe('loading saved data', () => {
       forecastView: 'list',
       reminders: DEFAULT_REMINDER_PREFS,
       remindersOffered: NO_REMINDERS_OFFERED,
+      language: 'auto',
     });
+  });
+
+  it('keeps the language picked in Settings', () => {
+    expect(launchWith({ language: JSON.stringify('fr') }).prefs.getState().language).toBe('fr');
   });
 
   it('drops only the unusable journal page, setting the saved pages aside and saving the rest', () => {
@@ -107,11 +112,12 @@ describe('loading saved data', () => {
   });
 
   it('puts unusable prefs back to their defaults', () => {
-    const { prefs } = launchWith({ forecastView: 'grid', reminders: 'on', remindersOffered: { storm: 'maybe' } });
+    const { prefs } = launchWith({ forecastView: 'grid', reminders: 'on', remindersOffered: { storm: 'maybe' }, language: JSON.stringify('de') });
     expect(prefs.getState()).toMatchObject({
       forecastView: 'list',
       reminders: DEFAULT_REMINDER_PREFS,
       remindersOffered: NO_REMINDERS_OFFERED,
+      language: 'auto',
     });
   });
 });

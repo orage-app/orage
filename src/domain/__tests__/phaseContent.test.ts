@@ -99,9 +99,9 @@ describe('getSeasonDay', () => {
 
 describe('getStageLabel', () => {
   it('reads as a point in the season', () => {
-    expect(getStageLabel('early', 'Spring')).toBe('Early spring');
-    expect(getStageLabel('mid', 'Autumn')).toBe('Mid autumn');
-    expect(getStageLabel('late', 'Winter')).toBe('Late winter');
+    expect(getStageLabel('early', 'follicular')).toBe('Early spring');
+    expect(getStageLabel('mid', 'luteal')).toBe('Mid autumn');
+    expect(getStageLabel('late', 'menstrual')).toBe('Late winter');
   });
 });
 

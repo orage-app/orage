@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native';
 import { Button, Card, Stepper } from '../../components/ui';
 import { LengthKind, LENGTH_BOUNDS, stepLength } from '../../domain/settings';
 import { spacing } from '../../theme';
+import { t } from '../../i18n';
 
 interface LengthPickerProps {
   kind: LengthKind;
@@ -20,16 +21,16 @@ export default function LengthPicker({ kind, value, onChange, varies = false, on
     <>
       <Card style={styles.card}>
         <Stepper
-          value={varies ? 'It varies' : `${value} days`}
+          value={varies ? t('lengths.varies') : t('cycles.days', { count: value })}
           onMinus={() => onChange(stepLength(kind, value, -1))}
           onPlus={() => onChange(stepLength(kind, value, 1))}
           minusDisabled={value <= min}
           plusDisabled={value >= max}
-          minusLabel="Fewer days"
-          plusLabel="More days"
+          minusLabel={t('lengths.fewer')}
+          plusLabel={t('lengths.more')}
         />
       </Card>
-      {onVaries && <Button variant="link" label="It varies a lot" onPress={onVaries} />}
+      {onVaries && <Button variant="link" label={t('lengths.variesALot')} onPress={onVaries} />}
     </>
   );
 }

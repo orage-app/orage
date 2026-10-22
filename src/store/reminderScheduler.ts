@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as Notifications from 'expo-notifications';
-import { getTodayISO } from '../domain/dateMath';
+import { addDays, formatWeekday, getTodayISO } from '../domain/dateMath';
 import { getCycleStatus } from '../domain/cycleStatus';
 import { getStatusPhase } from '../domain/forecast';
 import { getJournalReminderText, planReminders, REMINDER_COPY, ReminderKind, reminderMoment } from '../domain/reminders';
@@ -81,7 +81,7 @@ export async function sendTestReminders(): Promise<void> {
   const todayISO = getTodayISO();
   const phase = settings && currentCycle ? getStatusPhase(getCycleStatus(settings, currentCycle, history, todayISO)) : 'luteal';
   const samples = [
-    { kind: 'stormComing' as const, ...REMINDER_COPY.stormComing.twoDaysBefore('Thursday') },
+    { kind: 'stormComing' as const, ...REMINDER_COPY.stormComing.twoDaysBefore(formatWeekday(addDays(todayISO, 2))) },
     { kind: 'stormComing' as const, ...REMINDER_COPY.stormComing.dayBefore },
     { kind: 'stormLate' as const, ...REMINDER_COPY.stormLate },
     { kind: 'stormStillLogged' as const, ...REMINDER_COPY.stormStillLogged(8) },

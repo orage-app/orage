@@ -1,3 +1,6 @@
+import { capitalize, getLanguage, t } from '../i18n';
+import { dateNames, dayOfMonth } from '../i18n/dates';
+
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 // A "YYYY-MM-DD" day as a count of days since 1970-01-01, in plain integer maths (days from civil,
@@ -46,46 +49,75 @@ export function addDays(dateISO: string, days: number): string {
   return toISODate(new Date((dayNumber(dateISO) + days) * MS_PER_DAY));
 }
 
-export const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
+// Dates in words, in the app's language (src/i18n/dates.ts). French ones start lowercase where a
+// sentence carries them and take a capital where they start a label.
 
-const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-// "Jun 1"
+// "Jun 1" · "1er juin"
 export function formatMonthDay(dateISO: string): string {
   const date = parseISODate(dateISO);
-  return `${MONTH_NAMES[date.getUTCMonth()].slice(0, 3)} ${date.getUTCDate()}`;
+  const month = dateNames().monthsShort[date.getUTCMonth()];
+  return getLanguage() === 'fr' ? `${dayOfMonth(date.getUTCDate())} ${month}` : `${month} ${date.getUTCDate()}`;
 }
 
-// "Sun 1"
+// "Jun 1, 2025" · "1er juin 2025"
+export function formatMonthDayYear(dateISO: string): string {
+  const year = parseISODate(dateISO).getUTCFullYear();
+  return getLanguage() === 'fr' ? `${formatMonthDay(dateISO)} ${year}` : `${formatMonthDay(dateISO)}, ${year}`;
+}
+
+// "Sun 1" · "Dim. 1"
 export function formatWeekdayDay(dateISO: string): string {
   const date = parseISODate(dateISO);
-  return `${WEEKDAY_SHORT[date.getUTCDay()]} ${date.getUTCDate()}`;
+  return `${capitalize(dateNames().weekdaysShort[date.getUTCDay()])} ${date.getUTCDate()}`;
 }
 
-const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+// "Sunday" · "dimanche", for a sentence.
+export function formatWeekday(dateISO: string): string {
+  return dateNames().weekdays[parseISODate(dateISO).getUTCDay()];
+}
 
 // Home forecast rows: "Today", "Tomorrow", the weekday name within the week, then "Sun 12".
 export function formatRelativeDay(dateISO: string, todayISO: string): string {
   const offset = daysBetween(todayISO, dateISO);
-  if (offset === 0) return 'Today';
-  if (offset === 1) return 'Tomorrow';
-  if (offset > 1 && offset < 7) return WEEKDAY_NAMES[parseISODate(dateISO).getUTCDay()];
+  if (offset === 0) return t('date.today');
+  if (offset === 1) return t('date.tomorrow');
+  if (offset > 1 && offset < 7) return capitalize(formatWeekday(dateISO));
   return formatWeekdayDay(dateISO);
 }
 
-// "Tuesday, June 10"
+// "Tuesday, June 10" · "Mardi 10 juin"
 export function formatLongDate(dateISO: string): string {
-  const date = parseISODate(dateISO);
-  return `${WEEKDAY_NAMES[date.getUTCDay()]}, ${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCDate()}`;
+  const weekday = capitalize(formatWeekday(dateISO));
+  return getLanguage() === 'fr'
+    ? `${weekday} ${formatFullMonthDay(dateISO)}`
+    : `${weekday}, ${formatFullMonthDay(dateISO)}`;
 }
 
-// "June 10"
+// "June 10" · "10 juin"
 export function formatFullMonthDay(dateISO: string): string {
   const date = parseISODate(dateISO);
-  return `${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCDate()}`;
+  const month = dateNames().months[date.getUTCMonth()];
+  return getLanguage() === 'fr' ? `${dayOfMonth(date.getUTCDate())} ${month}` : `${month} ${date.getUTCDate()}`;
+}
+
+// A calendar's title: "June 2026" · "Juin 2026". month is 1-12.
+export function formatMonthYear(month: number, year: number): string {
+  return `${capitalize(dateNames().months[month - 1])} ${year}`;
+}
+
+// "June" · "juin". month is 1-12.
+export function formatMonthName(month: number): string {
+  return dateNames().months[month - 1];
+}
+
+// A month switcher's neighbour: "Jun" · "Juin". month is 1-12.
+export function formatMonthShort(month: number): string {
+  return capitalize(dateNames().monthsShort[month - 1]);
+}
+
+// The calendars' column heads, Monday first: M T W T F S S · L M M J V S D.
+export function getWeekdayInitials(): readonly string[] {
+  return dateNames().weekdayInitials;
 }
 
 // A month as calendar weeks, Monday first; null fills the days outside the month. month is 1-12.

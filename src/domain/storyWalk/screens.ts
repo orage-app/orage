@@ -112,7 +112,7 @@ export function readScreens(state: Onboarded, full: boolean): Screens {
   const daily = getDailyPhaseContent(season.phase, season.dayWithinPhase, season.stage);
   const dayText = formatCycleDay(getCycleDayNumber(currentCycle.periodStartDate, todayISO), averages.cycleLength);
   const phaseLabel = getPhaseLabel(season.phase);
-  const title = season.betweenSeasons ? 'Between seasons' : daily.content.displayName;
+  const title = season.betweenSeasons ? getPhaseLabel('late') : daily.content.displayName;
   const passed = passedCycles(state);
 
   const { from, to } = forecastReach(state, full);

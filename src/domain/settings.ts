@@ -1,5 +1,7 @@
 import type { ReminderPrefs, RemindersOffered } from './reminders';
 import { CurrentCycle, CycleRecord, CycleSettings, DayLog } from './types';
+import { t } from '../i18n';
+import type { LanguagePref } from '../i18n';
 
 export type LengthKind = 'storm' | 'cycle';
 
@@ -45,7 +47,7 @@ export function getEditableLengths(isFromHistory: boolean, stormsLearnedFrom: nu
 
 // The note under a length learned from the log: "Learned from your last 3 storms".
 export function learnedNote(count: number): string {
-  return count === 1 ? 'Learned from your last storm' : `Learned from your last ${count} storms`;
+  return t('settings.learnedFrom', { count });
 }
 
 export interface DateBounds {
@@ -73,11 +75,13 @@ export function isExportFileName(name: string): boolean {
 export const FORECAST_VIEWS = ['list', 'calendar'] as const;
 export type ForecastView = (typeof FORECAST_VIEWS)[number];
 
-// The choices kept beside the data: reminders and the Forecast's view (review N11).
+// The choices kept beside the data: reminders, the Forecast's view (review N11) and the language
+// picked in Settings (files exported before it read as « Automatic »).
 export interface ExportPrefs {
   reminders: ReminderPrefs;
   remindersOffered: RemindersOffered;
   forecastView: ForecastView;
+  language?: LanguagePref;
 }
 
 export interface OrageExport {

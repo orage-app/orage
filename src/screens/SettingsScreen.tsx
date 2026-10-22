@@ -23,7 +23,7 @@ import {
 } from '../components/ui';
 import { getCycleLengths, getPeriodLengths } from '../domain/cycleStats';
 import { getCycleDayNumber } from '../domain/cycleStatus';
-import { daysBetween, formatMonthDay, parseISODate } from '../domain/dateMath';
+import { daysBetween, formatMonthDay, formatMonthDayYear, parseISODate } from '../domain/dateMath';
 import {
   formatJournalTimeRow,
   formatReminderTime,
@@ -45,6 +45,7 @@ import type { MainTabsParamList } from '../navigation/TabNavigator';
 import { usePrefsStore } from '../store/prefsStore';
 import { clearAllData, exportAllData } from '../store/userData';
 import { colors, gradients, spacing, typography } from '../theme';
+import { t } from '../i18n';
 
 type EditingRow = LengthKind | null;
 
@@ -109,64 +110,64 @@ export default function SettingsScreen() {
   return (
     <>
       <ScrollScreen gradient={gradients.settings} reveal statusBarBackdrop>
-        <ScreenTitle title="Settings" />
+        <ScreenTitle title={t('settings.title')} />
 
         <Card>
           <View style={styles.statusRow}>
             <Text style={typography.bodyStrong}>
-              {today.seasonName} · {today.phaseLabel} · Day {getCycleDayNumber(currentCycle.periodStartDate, todayISO)}
+              {today.seasonName} · {today.phaseLabel} · {t('cycle.dayN', { day: getCycleDayNumber(currentCycle.periodStartDate, todayISO) })}
             </Text>
             <AccentDot />
           </View>
         </Card>
 
         <View style={styles.section}>
-          <SectionHeader label="Your rhythm" inset />
+          <SectionHeader label={t('settings.yourRhythm')} inset />
           <Card>
             <Row
-              label="Last storm"
+              label={t('settings.lastStorm')}
               value={formatStartDate(currentCycle.periodStartDate, todayISO)}
               onPress={openStorm}
             />
             <Divider />
             <Row
-              label="Storm length"
-              value={`${averages.periodLength} days`}
+              label={t('settings.stormLength')}
+              value={t('cycles.days', { count: averages.periodLength })}
               note={stormLearned ? learnedNote(stormsLearnedFrom) : undefined}
               onPress={stormLearned ? undefined : () => toggle('storm')}
             />
             {editing === 'storm' && !stormLearned && (
               <Stepper
-                value={`${settings.averagePeriodLength} days`}
+                value={t('cycles.days', { count: settings.averagePeriodLength })}
                 onMinus={() => changeLength('storm', -1)}
                 onPlus={() => changeLength('storm', 1)}
                 minusDisabled={settings.averagePeriodLength <= LENGTH_BOUNDS.storm.min}
                 plusDisabled={settings.averagePeriodLength >= LENGTH_BOUNDS.storm.max}
-                minusLabel="One day less"
-                plusLabel="One day more"
+                minusLabel={t('settings.oneDayLess')}
+                plusLabel={t('settings.oneDayMore')}
               />
             )}
             <Divider />
             <Row
-              label="Days between storms"
-              value={settings.cycleVaries && !cycleLearned ? 'It varies' : `${averages.cycleLength} days`}
+              label={t('settings.daysBetween')}
+              value={settings.cycleVaries && !cycleLearned ? t('lengths.varies') : t('cycles.days', { count: averages.cycleLength })}
               note={cycleLearned ? learnedNote(cyclesLearnedFrom) : undefined}
               onPress={cycleLearned ? undefined : () => toggle('cycle')}
             />
             {editing === 'cycle' && !cycleLearned && (
               <Stepper
-                value={settings.cycleVaries ? 'It varies' : `${settings.averageCycleLength} days`}
+                value={settings.cycleVaries ? t('lengths.varies') : t('cycles.days', { count: settings.averageCycleLength })}
                 onMinus={() => changeLength('cycle', -1)}
                 onPlus={() => changeLength('cycle', 1)}
                 minusDisabled={settings.averageCycleLength <= LENGTH_BOUNDS.cycle.min}
                 plusDisabled={settings.averageCycleLength >= LENGTH_BOUNDS.cycle.max}
-                minusLabel="Fewer days"
-                plusLabel="More days"
+                minusLabel={t('lengths.fewer')}
+                plusLabel={t('lengths.more')}
               />
             )}
             {editing === 'cycle' && !cycleLearned && (
               <View style={styles.varies}>
-                <Button variant="link" label="It varies a lot" onPress={() => setSettings({ ...settings, cycleVaries: true })} />
+                <Button variant="link" label={t('lengths.variesALot')} onPress={() => setSettings({ ...settings, cycleVaries: true })} />
               </View>
             )}
           </Card>
@@ -175,25 +176,25 @@ export default function SettingsScreen() {
         {notificationsSupported && <RemindersSection todayISO={todayISO} />}
 
         <View style={styles.section}>
-          <SectionHeader label="Your data" inset />
+          <SectionHeader label={t('settings.yourData')} inset />
           <Card>
             <Row
-              label="Export my data"
-              note={exportError ? 'Couldn’t export, please try again' : undefined}
+              label={t('settings.export')}
+              note={exportError ? t('settings.exportFailed') : undefined}
               onPress={runExport}
             />
             <Divider />
-            <Row label="Restore from a file" onPress={restore.choose} />
+            <Row label={t('backup.restoreFromFile')} onPress={restore.choose} />
             <Divider />
             <Row
-              label="Delete my data"
+              label={t('settings.deleteData')}
               labelColor={colors.caution}
               onPress={() => deleteSheet.current?.present()}
             />
           </Card>
         </View>
 
-        <Text style={[typography.caption, styles.version]}>Orage v{appConfig.expo.version}</Text>
+        <Text style={[typography.caption, styles.version]}>{t('settings.version', { version: appConfig.expo.version })}</Text>
 
         {SettingsDevTools && <SettingsDevTools />}
       </ScrollScreen>
@@ -211,26 +212,23 @@ export default function SettingsScreen() {
       {restore.sheet}
 
       <SheetModal sheetRef={deleteSheet}>
-        <Text style={typography.cardTitle}>Clear the whole sky?</Text>
-        <Text style={[typography.body, styles.secondary]}>
-          This removes your storms, forecast and journal pages from this phone. It can’t be undone.
-        </Text>
-        <Button label="Delete my data" variant="secondary" color={colors.caution} onPress={deleteEverything} />
-        <Button label="Keep my data" variant="link" onPress={() => deleteSheet.current?.dismiss()} />
+        <Text style={typography.cardTitle}>{t('settings.delete.title')}</Text>
+        <Text style={[typography.body, styles.secondary]}>{t('settings.delete.body')}</Text>
+        <Button label={t('settings.deleteData')} variant="secondary" color={colors.caution} onPress={deleteEverything} />
+        <Button label={t('backup.keepData')} variant="link" onPress={() => deleteSheet.current?.dismiss()} />
       </SheetModal>
     </>
   );
 }
 
-// "Today", "Yesterday", or "Sep 20"
+// "Today", "Yesterday", "Sep 20", or "Sep 20, 2025" in another year
 function formatStartDate(dateISO: string, todayISO: string): string {
   const daysAgo = daysBetween(dateISO, todayISO);
-  if (daysAgo === 0) return 'Today';
-  if (daysAgo === 1) return 'Yesterday';
-  const label = formatMonthDay(dateISO);
+  if (daysAgo === 0) return t('date.today');
+  if (daysAgo === 1) return t('date.yesterday');
   return parseISODate(dateISO).getUTCFullYear() === parseISODate(todayISO).getUTCFullYear()
-    ? label
-    : `${label}, ${parseISODate(dateISO).getUTCFullYear()}`;
+    ? formatMonthDay(dateISO)
+    : formatMonthDayYear(dateISO);
 }
 
 type JournalEditing = 'frequency' | 'time' | null;
@@ -253,7 +251,7 @@ function RemindersSection({ todayISO }: { todayISO: string }) {
 
   return (
     <View style={styles.section}>
-      <SectionHeader label="Reminders" inset />
+      <SectionHeader label={t('settings.reminders')} inset />
       {showBlocked && <NotificationsOffCard onOpenSettings={openSettings} />}
       <Card>
         {STORM_REMINDER_ROWS.map(({ kind, label, note }) => (
@@ -262,11 +260,15 @@ function RemindersSection({ todayISO }: { todayISO: string }) {
             <Divider />
           </View>
         ))}
-        <Row label="Journal" note="A quiet moment to write down your inner weather" right={reminderToggle('journal', 'Journal')} />
+        <Row
+          label={t('settings.journal')}
+          note={t('settings.journalNote')}
+          right={reminderToggle('journal', t('settings.journal'))}
+        />
         {isOn('journal') && (
           <>
             <Divider />
-            <Row label="How often" value={journalFrequencyLabel(journalEvery)} onPress={() => editJournal('frequency')} />
+            <Row label={t('settings.howOften')} value={journalFrequencyLabel(journalEvery)} onPress={() => editJournal('frequency')} />
             {journalEditing === 'frequency' && (
               <View style={styles.choices}>
                 {JOURNAL_FREQUENCIES.map((every: JournalFrequency) => (
@@ -282,7 +284,7 @@ function RemindersSection({ todayISO }: { todayISO: string }) {
               </View>
             )}
             <Divider />
-            <Row label="Time" value={formatJournalTimeRow(journalTime)} onPress={() => editJournal('time')} />
+            <Row label={t('settings.time')} value={formatJournalTimeRow(journalTime)} onPress={() => editJournal('time')} />
             {journalEditing === 'time' && (
               <Stepper
                 value={formatReminderTime(journalTime)}
@@ -290,8 +292,8 @@ function RemindersSection({ todayISO }: { todayISO: string }) {
                 onPlus={() => setJournalTime(shiftJournalTime(journalTime, 1))}
                 minusDisabled={isJournalTimeAtBound(journalTime, 'earliest')}
                 plusDisabled={isJournalTimeAtBound(journalTime, 'latest')}
-                minusLabel="Half an hour earlier"
-                plusLabel="Half an hour later"
+                minusLabel={t('settings.halfHourEarlier')}
+                plusLabel={t('settings.halfHourLater')}
               />
             )}
           </>
@@ -310,7 +312,7 @@ function NotificationsOffCard({ onOpenSettings }: { onOpenSettings: () => void }
       <Text style={typography.bodyStrong}>{title}</Text>
       <Text style={[typography.body, styles.secondary]}>{body}</Text>
       <View style={styles.offAction}>
-        <Button label="Open settings" onPress={onOpenSettings} compact />
+        <Button label={t('reminders.openSettings')} onPress={onOpenSettings} compact />
       </View>
     </Card>
   );

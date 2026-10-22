@@ -39,7 +39,7 @@ export function useTodayStatus() {
     painting: getDayPainting(todayISO, status, lightRainToday), // today's sky, light rain included
     season,
     daily,
-    seasonName: season.betweenSeasons ? 'Between seasons' : daily.content.displayName,
+    seasonName: season.betweenSeasons ? getPhaseLabel('late') : daily.content.displayName,
     phaseLabel,
     subtitle: formatSeasonSubtitle(phaseLabel, dayText),
     seasonKey,

@@ -42,6 +42,13 @@ describe('readBackup', () => {
     });
   });
 
+  it('reads the language picked in Settings, and a file from before it was kept', () => {
+    const read = readBackup(file({ prefs: { ...source.prefs, language: 'fr' } }));
+    expect(read.ok && read.backup.prefs?.language).toBe('fr');
+    const older = readBackup(file());
+    expect(older.ok && older.backup.prefs && 'language' in older.backup.prefs).toBe(false);
+  });
+
   it('reads an export made before the prefs and light rain were kept', () => {
     const older = JSON.parse(file());
     delete older.prefs;
@@ -84,6 +91,7 @@ describe('readBackup', () => {
     ['a bad light rain day', file({ lightRainDays: ['soon'] })],
     ['bad prefs', file({ prefs: { ...source.prefs, forecastView: 'grid' } })],
     ['a bad reminder', file({ prefs: { ...source.prefs, reminders: { journalEvery: 5 } } })],
+    ['a language Orage doesn’t speak', file({ prefs: { ...source.prefs, language: 'de' } })],
   ])('refuses a file with %s, as damaged', (_, text) => {
     expect(readBackup(text)).toEqual({ ok: false, problem: 'damaged' });
   });

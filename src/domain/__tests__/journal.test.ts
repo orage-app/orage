@@ -16,7 +16,7 @@ import {
   getNeighbourJournalDays,
   getSkyChoices,
   isWrittenPage,
-  JOURNAL_CONFIRM_COPY,
+  getJournalConfirmCopy,
   MAX_MOODS,
   replaceMood,
   SKY_CHOICE_COUNT,
@@ -269,9 +269,9 @@ describe('getPagePrompts', () => {
   });
 });
 
-describe('JOURNAL_CONFIRM_COPY', () => {
+describe('getJournalConfirmCopy', () => {
   it('leaving keeps the writer on the page with "Keep writing", not a backwards "Not yet"', () => {
-    expect(JOURNAL_CONFIRM_COPY.leave).toEqual({
+    expect(getJournalConfirmCopy('leave')).toEqual({
       message: 'Close without saving today’s page?',
       confirmLabel: 'Close',
       cancelLabel: 'Keep writing',
@@ -279,6 +279,6 @@ describe('JOURNAL_CONFIRM_COPY', () => {
   });
 
   it('letting the page rest can still be put off', () => {
-    expect(JOURNAL_CONFIRM_COPY.skip.cancelLabel).toBe('Not yet');
+    expect(getJournalConfirmCopy('skip').cancelLabel).toBe('Not yet');
   });
 });

@@ -6,6 +6,7 @@ import { colors, spacing } from '../../theme';
 import Icon from '../Icon';
 import SheetHeading from '../home/SheetHeading';
 import { Button, Card, haptics, PressableScale, Row, RowList } from '../ui';
+import { t } from '../../i18n';
 
 interface StormDetailProps {
   index: number; // oldest first, the current cycle's last
@@ -20,10 +21,6 @@ interface Fact {
   icon: 'cloud-lightning' | 'calendar' | 'sun';
   label: string;
   value: string;
-}
-
-function plural(count: number, unit: string): string {
-  return `${count} ${unit}${count === 1 ? '' : 's'}`;
 }
 
 // Your cycles: one storm, read-only, before changing it. Its days, its cycle and the sunny peak;
@@ -46,11 +43,11 @@ export default function StormDetail({ index, todayISO, onBack, onChangeDates, on
     return (
       <>
         <SheetHeading
-          title="Delete this storm?"
-          hint="Its days join the cycle before it, and your seasons and forecast are worked out again."
+          title={t('storm.delete.title')}
+          hint={t('storm.delete.hint')}
         />
         <Button
-          label="Delete"
+          label={t('common.delete')}
           variant="secondary"
           color={colors.caution}
           onPress={() => {
@@ -58,7 +55,7 @@ export default function StormDetail({ index, todayISO, onBack, onChangeDates, on
             onDeleted();
           }}
         />
-        <Button variant="link" label="Keep it" onPress={() => setConfirmingDelete(false)} />
+        <Button variant="link" label={t('storm.delete.keep')} onPress={() => setConfirmingDelete(false)} />
       </>
     );
   }
@@ -70,35 +67,35 @@ export default function StormDetail({ index, todayISO, onBack, onChangeDates, on
       key: 'storm',
       icon: 'cloud-lightning',
       label: end
-        ? `${formatMonthDay(start)} – ${summary.endLogged ? '' : '~'}${formatMonthDay(end)}`
-        : `${formatMonthDay(start)} –`,
-      value: summary.ongoing ? `Day ${summary.stormDays}` : plural(summary.stormDays, 'day'),
+        ? t('date.range', { from: formatMonthDay(start), to: `${summary.endLogged ? '' : '~'}${formatMonthDay(end)}` })
+        : t('date.openRange', { from: formatMonthDay(start) }),
+      value: summary.ongoing ? t('cycle.dayN', { day: summary.stormDays }) : t('cycles.days', { count: summary.stormDays }),
     },
     {
       key: 'cycle',
       icon: 'calendar',
-      label: 'Cycle',
+      label: t('storm.cycle'),
       value: summary.cycleLength
-        ? `${formatMonthDay(start)} – ${formatMonthDay(addDays(start, summary.cycleLength - 1))} · ${plural(summary.cycleLength, 'day')}`
-        : `Day ${summary.cycleDay} now`,
+        ? `${t('date.range', { from: formatMonthDay(start), to: formatMonthDay(addDays(start, summary.cycleLength - 1)) })} · ${t('cycles.days', { count: summary.cycleLength })}`
+        : t('cycles.dayNow', { day: summary.cycleDay ?? 1 }),
     },
   ];
   if (summary.sunnyPeak) {
-    facts.push({ key: 'peak', icon: 'sun', label: 'Sunny peak', value: `~${formatMonthDay(summary.sunnyPeak)}` });
+    facts.push({ key: 'peak', icon: 'sun', label: t('storm.sunnyPeak'), value: `~${formatMonthDay(summary.sunnyPeak)}` });
   }
   const canDelete = history.length > 0;
 
   return (
     <>
       <SheetHeading
-        title="Your storm"
+        title={t('storm.yourStorm')}
         right={
           canDelete && (
             <PressableScale
               onPress={() => setConfirmingDelete(true)}
               hitSlop={spacing.sm}
               accessibilityRole="button"
-              accessibilityLabel="Delete this storm"
+              accessibilityLabel={t('storm.delete.a11y')}
             >
               <Icon name="delete" color={colors.caution} />
             </PressableScale>
@@ -112,8 +109,8 @@ export default function StormDetail({ index, todayISO, onBack, onChangeDates, on
           render={(fact) => <Row icon={fact.icon} label={fact.label} value={fact.value} />}
         />
       </Card>
-      <Button label="Change the dates" onPress={onChangeDates} />
-      {onBack && <Button variant="link" label="Back" onPress={onBack} />}
+      <Button label={t('storm.changeDates')} onPress={onChangeDates} />
+      {onBack && <Button variant="link" label={t('common.back')} onPress={onBack} />}
     </>
   );
 }

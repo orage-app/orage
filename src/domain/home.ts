@@ -3,6 +3,7 @@ import { addDays, formatRelativeDay } from './dateMath';
 import { getDayStatus, NextStorm } from './forecast';
 import { getStormBanner, getStormDayBanner } from './stormRange';
 import { CurrentCycle, CycleRecord, CycleSettings } from './types';
+import { t } from '../i18n';
 import { DayWeather, getDayWeather, LIGHT_RAIN, WeatherIcon } from './weather';
 
 // What Home's banner and strip say about today and the next days (HomeScreen; the story tests
@@ -17,11 +18,11 @@ export interface HomeBanner {
 // late), else the plain question. An ordinary day takes the icon of today's painting.
 export function getHomeBanner(status: CycleStatus, next: NextStorm, todayISO: string, lightRainToday: boolean): HomeBanner {
   if (status.kind === 'period') return { message: getStormDayBanner(status.overdue), icon: 'cloud-lightning' };
-  if (lightRainToday) return { message: 'Light rain today, not a storm.', icon: LIGHT_RAIN.icon };
+  if (lightRainToday) return { message: t('banner.lightRainToday'), icon: LIGHT_RAIN.icon };
   const stormNews = getStormBanner(next, todayISO);
   // The storm's day only; late, it never counts the days.
   if (stormNews) return { message: stormNews, icon: next.late ? 'cloud' : 'cloud-lightning' };
-  return { message: 'How is the weather today?', icon: getDayWeather(status, todayISO).icon };
+  return { message: t('banner.question'), icon: getDayWeather(status, todayISO).icon };
 }
 
 export const HOME_STRIP_DAYS = 3;

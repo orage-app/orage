@@ -1,0 +1,180 @@
+{
+  "phases": [
+    {
+      "id": "menstrual",
+      "season": "winter",
+      "displayName": "Winter",
+      "clinicalName": "Menstrual Phase",
+      "skyMood": "Muted, low light, slow-moving clouds, a still gray-blue.",
+      "overview": {
+        "summary": "Your inner tide is at its lowest point. The storm clears out what the last season built up, and it takes real energy to do it. This is the quietest stretch of the cycle, a time to slow down and let the weather pass.",
+        "early": "The storm is at its strongest in these first days, and the ache that comes with it usually is too. Feeling drained is normal right now. It’s a seasonal low, not a personal failing.",
+        "mid": "The storm is easing and the aches usually soften from here. The sky is still heavy, but it’s starting to move.",
+        "late": "Only the last drops are left. Underneath, the tide has already started to turn, which is often why energy begins to lift again near the end."
+      },
+      "intro": {
+        "eat": "The storm takes more than it gives. Warm, simple meals and foods rich in iron and magnesium help you refill while it passes.",
+        "move": "Your energy is at its lowest, and that’s the weather, not you. Gentle movement and real rest both count this week.",
+        "plan": "A quiet sky is a good time to pause. Keep the week light, look back on the last cycle and let big calls wait for spring."
+      },
+      "traits": [
+        { "id": "menstrual-energy", "kind": "energy", "label": "Resting energy" },
+        { "id": "menstrual-focus", "kind": "focus", "label": "Inward focus" },
+        { "id": "menstrual-mood", "kind": "mood", "label": "Gentle mood" }
+      ],
+      "eat": [
+        { "id": "menstrual-eat-0", "text": "Iron matters this week.", "detail": "Lentils, spinach, red meat or pumpkin seeds help you refill what the storm takes." },
+        { "id": "menstrual-eat-1", "text": "Try ginger or turmeric tea.", "detail": "Both are soothing and can take the edge off the aches." },
+        { "id": "menstrual-eat-2", "text": "Reach for magnesium.", "detail": "Dark chocolate, almonds and black beans can ease the aches and lift your mood." },
+        { "id": "menstrual-eat-3", "text": "Go warm and mineral-rich.", "detail": "Soups and broths are easy to digest when energy is low." },
+        { "id": "menstrual-eat-4", "text": "Get your B vitamins in.", "detail": "Eggs, leafy greens and whole grains support your energy while it runs low." }
+      ],
+      "move": [
+        { "id": "menstrual-move-0", "text": "Take a slow walk outside.", "detail": "No pace pressure, just movement and daylight." },
+        { "id": "menstrual-move-1", "text": "Try restorative or yin yoga.", "detail": "Child’s pose, reclined twists, legs up the wall." },
+        { "id": "menstrual-move-2", "text": "Full rest is a valid choice today.", "detail": "Aches and tiredness are real signals, not excuses." },
+        { "id": "menstrual-move-3", "text": "Stretch your lower back and hips.", "detail": "Gentle stretching here can ease the aches." },
+        { "id": "menstrual-move-4", "text": "Light mobility work, if you feel like it.", "detail": "Cat-cow, hip circles, easy walking: nothing that asks for effort." }
+      ],
+      "plan": [
+        { "id": "menstrual-plan-0", "text": "This is a natural pause point.", "detail": "Good for looking back on the cycle behind you rather than starting something new." },
+        { "id": "menstrual-plan-1", "text": "Journal or reflect.", "detail": "Less outward drive this week often comes with more room for introspection." },
+        { "id": "menstrual-plan-2", "text": "Clear small, low-stakes admin.", "detail": "The kind of task that needs no social or creative energy." },
+        { "id": "menstrual-plan-3", "text": "Protect your schedule where you can.", "detail": "Saying no to extra asks this week isn’t a lack of discipline." },
+        { "id": "menstrual-plan-4", "text": "Let big decisions wait if they can.", "detail": "The sky often clears later in the cycle." }
+      ]
+    },
+    {
+      "id": "follicular",
+      "season": "spring",
+      "displayName": "Spring",
+      "clinicalName": "Follicular Phase",
+      "skyMood": "Lightening blue, breaking clouds, fresh pale light.",
+      "overview": {
+        "summary": "After the storm, your inner tide starts a steady rise and your body begins to rebuild. Energy, mood and motivation usually climb back up day after day. This is your most outward-facing stretch: social, curious and ready for a challenge.",
+        "early": "The rise is just beginning. Energy is often clearly better than at the end of winter, but it’s still building.",
+        "mid": "The tide is rising steadily. Focus, mood and stamina tend to feel more reliable now.",
+        "late": "The tide is close to its high point. This is often the most energized, socially open stretch of the whole cycle."
+      },
+      "intro": {
+        "eat": "As your energy climbs, your body is rebuilding. Fresh, light meals with protein and fermented foods give it what it needs.",
+        "move": "The sky is clearing and your body is ready for more. A good time to pick up the pace, try something new or bring a friend.",
+        "plan": "Ideas come easily as the light returns. Start things, brainstorm, and book the meetings you’ve been putting off."
+      },
+      "traits": [
+        { "id": "follicular-energy", "kind": "energy", "label": "Rising energy" },
+        { "id": "follicular-focus", "kind": "focus", "label": "Sharp focus" },
+        { "id": "follicular-mood", "kind": "mood", "label": "Social confidence" }
+      ],
+      "eat": [
+        { "id": "follicular-eat-0", "text": "Go lighter and fresher.", "detail": "Salads, citrus and sprouted grains suit rising energy well." },
+        { "id": "follicular-eat-1", "text": "Add fermented foods.", "detail": "Yogurt, kimchi and sauerkraut look after your gut, which helps your body keep its rhythm." },
+        { "id": "follicular-eat-2", "text": "Prioritize lean protein.", "detail": "Fish, chicken, tofu and eggs help your muscles recover as you get more active." },
+        { "id": "follicular-eat-3", "text": "Get some vitamin C in.", "detail": "Berries, peppers and citrus support the changes happening this season." },
+        { "id": "follicular-eat-4", "text": "Fuel with complex carbs.", "detail": "Oats, quinoa and sweet potato give you steady energy as things ramp up." }
+      ],
+      "move": [
+        { "id": "follicular-move-0", "text": "Good week to increase intensity.", "detail": "Try a class or workout you’ve been putting off." },
+        { "id": "follicular-move-1", "text": "Strength training tends to feel productive now.", "detail": "Your energy is building to support it." },
+        { "id": "follicular-move-2", "text": "Do cardio you actually enjoy.", "detail": "Running, cycling, dancing: anything that matches the rising energy." },
+        { "id": "follicular-move-3", "text": "Try something new.", "detail": "Coordination and motivation are often at their best here." },
+        { "id": "follicular-move-4", "text": "Make it social.", "detail": "A group class or a hike with a friend suits this season well." }
+      ],
+      "plan": [
+        { "id": "follicular-plan-0", "text": "Good week to start new projects.", "detail": "Motivation and mental flexibility tend to be strong." },
+        { "id": "follicular-plan-1", "text": "Make room for brainstorming.", "detail": "Big-picture thinking comes more easily now." },
+        { "id": "follicular-plan-2", "text": "Schedule the meetings you’ve been delaying.", "detail": "Social energy is building." },
+        { "id": "follicular-plan-3", "text": "Tackle something that needs creative problem-solving.", "detail": "Rather than routine execution." },
+        { "id": "follicular-plan-4", "text": "Set intentions for the weeks ahead.", "detail": "This season often supports forward planning well." }
+      ]
+    },
+    {
+      "id": "ovulatory",
+      "season": "summer",
+      "displayName": "Summer",
+      "clinicalName": "Ovulatory Phase",
+      "skyMood": "Brightest, clearest sky of the set, warm high light.",
+      "overview": {
+        "summary": "Your inner tide reaches its high point and the sky is at its brightest. This often brings a peak in energy, confidence and desire. It’s usually the shortest of the four seasons, a few days of full sun.",
+        "early": "The tide is at or near its peak. Energy, confidence and social drive are often at their highest here.",
+        "mid": "This is the height of summer. Some people feel a brief twinge on one side of the lower belly. It’s common and usually mild.",
+        "late": "The tide turns fairly quickly toward autumn, which can bring a sudden shift in mood or energy."
+      },
+      "intro": {
+        "eat": "Full sun runs warm. Keep meals light and colorful, with berries, fiber and healthy fats, and drink a little more than usual.",
+        "move": "Your strength and stamina are near their peak. If you want to push for a personal best, this is the window.",
+        "plan": "Confidence tends to shine brightest now. Save your boldest conversations and biggest decisions for these few bright days."
+      },
+      "traits": [
+        { "id": "ovulatory-energy", "kind": "energy", "label": "Peak energy" },
+        { "id": "ovulatory-focus", "kind": "focus", "label": "Clear voice" },
+        { "id": "ovulatory-mood", "kind": "mood", "label": "Magnetic mood" }
+      ],
+      "eat": [
+        { "id": "ovulatory-eat-0", "text": "Add fiber-rich foods.", "detail": "Vegetables, flax and whole grains help your body stay balanced through the peak." },
+        { "id": "ovulatory-eat-1", "text": "Reach for antioxidant-rich berries.", "detail": "They support your body while it’s this busy." },
+        { "id": "ovulatory-eat-2", "text": "Keep meals light.", "detail": "Grain bowls and fresh vegetables suit this high-energy window well." },
+        { "id": "ovulatory-eat-3", "text": "Include healthy fats.", "detail": "Avocado, olive oil and nuts support the shifts happening these few days." },
+        { "id": "ovulatory-eat-4", "text": "Hydrate a bit more than usual.", "detail": "Water-rich foods like cucumber or watermelon help." }
+      ],
+      "move": [
+        { "id": "ovulatory-move-0", "text": "This is often the best time for high-intensity training.", "detail": "HIIT, sprints or a hard class." },
+        { "id": "ovulatory-move-1", "text": "Try a group sport or partner workout.", "detail": "Sociability is often at its peak now." },
+        { "id": "ovulatory-move-2", "text": "Push for a personal best.", "detail": "If you’ve been building toward one, this is a good window." },
+        { "id": "ovulatory-move-3", "text": "Try something with agility or coordination.", "detail": "Reaction time is often sharper now." },
+        { "id": "ovulatory-move-4", "text": "Ease intensity slightly as summer ends.", "detail": "If you notice your energy starting to dip." }
+      ],
+      "plan": [
+        { "id": "ovulatory-plan-0", "text": "Good time for your highest-stakes conversation.", "detail": "A negotiation, a pitch or a hard conversation you’ve been avoiding." },
+        { "id": "ovulatory-plan-1", "text": "Confidence tends to peak now.", "detail": "A good window for public speaking or visibility." },
+        { "id": "ovulatory-plan-2", "text": "Lean into social or collaborative work.", "detail": "It often goes especially well now." },
+        { "id": "ovulatory-plan-3", "text": "Make the big decision you’ve been sitting on.", "detail": "If you can, now is a good time." },
+        { "id": "ovulatory-plan-4", "text": "Start shifting toward lower-key plans.", "detail": "As summer winds down." }
+      ]
+    },
+    {
+      "id": "luteal",
+      "season": "autumn",
+      "displayName": "Autumn",
+      "clinicalName": "Luteal Phase",
+      "skyMood": "Deepening gold to dusk, longer shadows, a gradual dimming.",
+      "overview": {
+        "summary": "This is the longest season, often 10 to 14 days. Your body settles in and prepares, and the light slowly dims.",
+        "early": "The air is calmer. Energy is often still fairly good, sometimes with a more settled feeling than in summer.",
+        "mid": "Autumn is in full swing. Some people notice cravings, tenderness or a dip in stamina here.",
+        "late": "The tide drops sharply before the storm. This is when the heavy days are most likely: low mood, tiredness, irritability and puffiness are common, and they come from the season, not from you."
+      },
+      "intro": {
+        "eat": "As the light dims, your body asks for steadier meals. Warm, grounding food with complex carbs helps smooth the dips.",
+        "move": "Energy settles into a slower rhythm. Moderate movement suits it best, and scaling back near the end is part of the season.",
+        "plan": "Focus turns inward and to the details. A good stretch for finishing what’s open before the next storm rolls in."
+      },
+      "traits": [
+        { "id": "luteal-energy", "kind": "energy", "label": "Steadying energy" },
+        { "id": "luteal-focus", "kind": "focus", "label": "Detail focus" },
+        { "id": "luteal-mood", "kind": "mood", "label": "Tender mood" }
+      ],
+      "eat": [
+        { "id": "luteal-eat-0", "text": "Lean on complex carbs.", "detail": "Oats, brown rice and sweet potato help smooth out the mood dips common this season." },
+        { "id": "luteal-eat-1", "text": "Get magnesium and calcium in.", "detail": "Leafy greens and dairy (or fortified alternatives) can soften aches and mood swings." },
+        { "id": "luteal-eat-2", "text": "If cravings hit, pair them with protein or fiber.", "detail": "Dark chocolate with nuts, for example, keeps your energy even." },
+        { "id": "luteal-eat-3", "text": "Ease off caffeine, alcohol and salt.", "detail": "Especially in the second half of autumn, to help with puffiness and irritability." },
+        { "id": "luteal-eat-4", "text": "Go for warm, grounding meals.", "detail": "Stews and roasted vegetables suit the lower-energy end of the season." }
+      ],
+      "move": [
+        { "id": "luteal-move-0", "text": "Favor moderate, steady movement.", "detail": "Swimming, cycling or a brisk walk tend to feel better than high intensity now." },
+        { "id": "luteal-move-1", "text": "Try pilates or slower strength work.", "detail": "It suits the more inward energy of this season." },
+        { "id": "luteal-move-2", "text": "Scale back if tiredness hits.", "detail": "Rather than pushing through it." },
+        { "id": "luteal-move-3", "text": "Try a stretch-focused session.", "detail": "It can help with the puffiness or tension common late in the season." },
+        { "id": "luteal-move-4", "text": "Rest is a legitimate choice.", "detail": "Tiredness in the last days before the storm comes from the season, not a lack of willpower." }
+      ],
+      "plan": [
+        { "id": "luteal-plan-0", "text": "Favor detail-oriented, administrative work.", "detail": "This season often favors getting things done over new ideas." },
+        { "id": "luteal-plan-1", "text": "Good week to wrap up existing projects.", "detail": "Rather than start new ones." },
+        { "id": "luteal-plan-2", "text": "Name irritability or low mood if it shows up.", "detail": "It helps to see it as part of the season rather than something to fix about yourself." },
+        { "id": "luteal-plan-3", "text": "Hold off on big new commitments.", "detail": "In the last days, it’s reasonable to wait on high-stakes decisions until your energy lifts again." },
+        { "id": "luteal-plan-4", "text": "Protect downtime deliberately.", "detail": "Setting boundaries tends to matter more this season than any other." }
+      ]
+    }
+  ]
+}

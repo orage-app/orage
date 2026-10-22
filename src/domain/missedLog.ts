@@ -1,6 +1,7 @@
 import { addDays, daysBetween } from './dateMath';
 import { estimateCycleLength, LengthPrior } from './cycleModel';
 import { getCyclePattern } from './cyclePattern';
+import { t } from '../i18n';
 
 // A possible missed log (docs/features/forecast.md §3.5): a past cycle about 2× or 3× the usual, for
 // someone whose other cycles are steady, may hide a storm that was never logged. Orage asks in
@@ -73,8 +74,14 @@ export function getMissedLogQuestion(
 
 // Your cycles' question, in Orage's voice.
 export const MISSED_LOG_COPY = {
-  title: 'A long stretch between storms',
-  body: (from: string, to: string, days: number) => `${from} – ${to}, ${days} days. Did a storm pass without being logged?`,
-  add: 'Add a storm',
-  keep: 'No, it was just long',
+  get title() {
+    return t('missedLog.title');
+  },
+  body: (from: string, to: string, days: number) => t('missedLog.body', { from, to, count: days }),
+  get add() {
+    return t('cycles.addStorm');
+  },
+  get keep() {
+    return t('missedLog.keep');
+  },
 };

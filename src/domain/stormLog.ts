@@ -119,16 +119,14 @@ export function followPhoneDay(log: CycleLog, todayISO: string): CycleLog | null
 
 // The storm form's rules (StormForm), for the storm at `index` (null for a new one).
 
-// What a storm starting on startISO may show instead of an end: "Not ended yet" for the latest
-// storm, "Not logged" to keep a past storm's missing end, else nothing (an end is needed).
-export function getNoEndLabel(
-  log: CycleLog,
-  index: number | null,
-  startISO: string
-): 'Not ended yet' | 'Not logged' | undefined {
-  if (isLatestStart(log, index, startISO)) return 'Not ended yet';
+// What a storm starting on startISO may show instead of an end: "Not ended yet" (notEnded) for the
+// latest storm, "Not logged" (notLogged) to keep a past storm's missing end, else nothing (an end
+// is needed).
+export type NoEnd = 'notEnded' | 'notLogged';
+export function getNoEndLabel(log: CycleLog, index: number | null, startISO: string): NoEnd | undefined {
+  if (isLatestStart(log, index, startISO)) return 'notEnded';
   const editing = index === null ? undefined : stormsOf(log)[index];
-  return editing && !editing.periodEndDate ? 'Not logged' : undefined;
+  return editing && !editing.periodEndDate ? 'notLogged' : undefined;
 }
 
 // The end that fits a storm moved to start on startISO: the current one kept if still possible

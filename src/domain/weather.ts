@@ -26,5 +26,5 @@ export function getDayWeather(status: CycleStatus, dateISO: string, isLightRain 
   return getPaintingWeather(getDayPainting(dateISO, status, isLightRain));
 }
 
-// The word and icon of a day marked "Light rain".
+// The word and icon of a day marked "Light rain" (its word read when shown).
 export const LIGHT_RAIN: DayWeather = getPaintingWeather(LIGHT_RAIN_PAINTING);

@@ -22,7 +22,7 @@ const MUTANTS = [
   [18, '"Running late" a day early', 'src/domain/reminders.ts', 'averages.cycleLength + push + averages.variationWindow + 1', 'averages.cycleLength + push + averages.variationWindow', 'I3'],
   [19, 'Cycle day counted from 0', 'src/domain/cycleStatus.ts', 'return Math.max(daysBetween(periodStartDate, todayISO) + 1, 1);', 'return Math.max(daysBetween(periodStartDate, todayISO), 1);', 'B1 B5'],
   [20, 'Storm news from 4 days', 'src/domain/weather.ts', 'export const STORM_INCOMING_DAYS = 3;', 'export const STORM_INCOMING_DAYS = 4;', 'F1'],
-  [21, "Late banner on a day that isn't late", 'src/domain/stormRange.ts', "if (next.late) return 'Your storm is running late.';", "if (next.late || daysBetween(todayISO, next.expected) > 25) return 'Your storm is running late.';", 'F1'],
+  [21, "Late banner on a day that isn't late", 'src/domain/stormRange.ts', "if (next.late) return t('banner.stormLate');", "if (next.late || daysBetween(todayISO, next.expected) > 25) return t('banner.stormLate');", 'F1'],
   [22, 'Repair drops a logged end', 'src/domain/stormLog.ts', 'kept.push({ ...cycle, periodEndDate: previous.periodEndDate });', 'kept.push({ ...cycle });', 'A6',
     'the walk never saves a broken log, so repair always meets a sound one; repairCycleLog is covered by stormLog.test.ts'],
   [23, 'A storm can be added inside another', 'src/domain/stormLog.ts', 'dateISO < storm.periodStartDate || dateISO > lastDayOf(storm)', 'dateISO < storm.periodStartDate || dateISO > storm.periodStartDate', 'A1 A2'],

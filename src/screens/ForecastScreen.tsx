@@ -12,6 +12,7 @@ import { getEffectiveAverages } from '../domain/cycleStats';
 import { formatCycleDay, getCycleDayNumber } from '../domain/cycleStatus';
 import { formatMonthDay, monthIndex, monthOf, shiftMonth } from '../domain/dateMath';
 import { useTodayISO } from '../hooks/useTodayISO';
+import { t } from '../i18n';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
@@ -22,9 +23,9 @@ const MONTHS_AHEAD = 6;
 const MONTHS_BACK = 12;
 
 type ForecastNavigation = NativeStackNavigationProp<RootStackParamList>;
-const VIEW_OPTIONS: { value: ForecastView; label: string }[] = [
-  { value: 'list', label: 'List' },
-  { value: 'calendar', label: 'Calendar' },
+const viewOptions = (): { value: ForecastView; label: string }[] => [
+  { value: 'list', label: t('forecast.view.list') },
+  { value: 'calendar', label: t('forecast.view.calendar') },
 ];
 
 // Two ways to read the same forecast: a list from today onwards, or a month calendar, reopened on
@@ -92,12 +93,15 @@ export default function ForecastScreen() {
     <ScreenBackground gradient={gradients.forecast}>
       <Reveal index={0} style={[styles.header, { paddingTop: insets.top + spacing.section }]}>
         <ScreenTitle
-          title="Forecast"
-          subtitle={`Cycle started ${formatMonthDay(currentCycle.periodStartDate)} · ${formatCycleDay(cycleDayNumber, averages.cycleLength)}`}
+          title={t('forecast.title')}
+          subtitle={t('forecast.subtitle', {
+            date: formatMonthDay(currentCycle.periodStartDate),
+            day: formatCycleDay(cycleDayNumber, averages.cycleLength),
+          })}
         />
         <View style={styles.controls}>
           <View style={styles.switch}>
-            <SegmentedControl options={VIEW_OPTIONS} value={view} onChange={setView} />
+            <SegmentedControl options={viewOptions()} value={view} onChange={setView} />
           </View>
           {/* Always in place, only faded in while today is off screen, so the switch never moves. */}
           <Animated.View
@@ -109,10 +113,10 @@ export default function ForecastScreen() {
               style={styles.todayPill}
               onPress={() => shownView.current?.goToToday()}
               accessibilityRole="button"
-              accessibilityLabel="Back to today"
+              accessibilityLabel={t('forecast.backToToday')}
             >
               <Text style={typography.bodyStrong} maxFontSizeMultiplier={maxFontScale.pill}>
-                Today
+                {t('date.today')}
               </Text>
             </PressableScale>
           </Animated.View>

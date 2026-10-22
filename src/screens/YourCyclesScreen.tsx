@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { RouteProp, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CurrentCycleRow, NO_PASSED_CYCLES, PassedCycleRow } from '../components/cycles/CycleRow';
+import { CurrentCycleRow, PassedCycleRow } from '../components/cycles/CycleRow';
 import MissedLogCard from '../components/cycles/MissedLogCard';
 import StormDetail from '../components/cycles/StormDetail';
 import SheetHeading from '../components/home/SheetHeading';
@@ -17,6 +17,7 @@ import { usePassedCycles } from '../hooks/usePassedCycles';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
 import { sizes, spacing, typography } from '../theme';
+import { t } from '../i18n';
 
 const LIST_SNAP_POINTS = ['55%', '94%'];
 
@@ -86,7 +87,7 @@ export default function YourCyclesScreen() {
   } else {
     content = (
       <>
-        <SheetHeading title="Your cycles" />
+        <SheetHeading title={t('cycles.title')} />
         {missedLog && (
           <MissedLogCard
             question={missedLog}
@@ -97,8 +98,8 @@ export default function YourCyclesScreen() {
         <Card>
           <Row
             icon="plus"
-            label="Add a storm"
-            note="One you forgot to log"
+            label={t('cycles.addStorm')}
+            note={t('cycles.addStormNote')}
             onPress={() => setView({ kind: 'dates', index: null })}
           />
         </Card>
@@ -114,10 +115,10 @@ export default function YourCyclesScreen() {
             </View>
           ))}
         </Card>
-        {passed.length === 0 && <EmptyState text={NO_PASSED_CYCLES} />}
+        {passed.length === 0 && <EmptyState text={t('cycles.noneYet')} />}
         {passed.length > 0 && (
           <Text style={[typography.label, styles.note]}>
-            Tap a storm to change its days. Sunny peak dates are estimated from each cycle’s length.
+            {t('cycles.footnote')}
           </Text>
         )}
       </>

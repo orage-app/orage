@@ -1,9 +1,10 @@
 import { memo, useEffect, useImperativeHandle, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatLongDate, getMonthWeeks, monthBounds, monthIndex, MonthKey, monthOf, shiftMonth } from '../../domain/dateMath';
+import { formatLongDate, getMonthWeeks, getWeekdayInitials, monthBounds, monthIndex, MonthKey, monthOf, shiftMonth } from '../../domain/dateMath';
 import { ForecastDay, ForecastPhase } from '../../domain/forecast';
 import { isWrittenPage } from '../../domain/journal';
+import { t } from '../../i18n';
 import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
 import { AccentDot, Badge, Card, Divider, Row } from '../ui';
@@ -11,8 +12,6 @@ import { ForecastViewProps, useForecastRange } from './forecastView';
 import { cycleDayLabel, dayA11yLabel, journalLink, JournalLink, phaseName, seasonName, stormLink } from './labels';
 import MonthSwitcher from './MonthSwitcher';
 import { isHighlightSeason } from './seasonTint';
-
-const WEEKDAY_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 // The band a day sits on: its season's (winter, summer), or none.
 function bandOf(day: ForecastDay | undefined): ForecastPhase | null {
@@ -63,7 +62,7 @@ export default function ForecastCalendar(props: ForecastViewProps) {
 
       <Card style={styles.grid}>
         <View style={styles.week}>
-          {WEEKDAY_INITIALS.map((initial, i) => (
+          {getWeekdayInitials().map((initial, i) => (
             <Text key={i} style={[typography.caption, styles.weekday]} maxFontSizeMultiplier={maxFontScale.pill}>
               {initial}
             </Text>
@@ -199,7 +198,7 @@ function DayCard({ day, link, onOpen, storm, onOpenStorm }: DayCardProps) {
       <View style={styles.dayCard}>
         <View style={styles.dayCardTitle}>
           <Text style={typography.bodyStrong}>{formatLongDate(day.date)}</Text>
-          {day.isToday && <Badge label="Today" />}
+          {day.isToday && <Badge label={t('date.today')} />}
         </View>
         <View style={styles.dayWeather}>
           <Icon name={day.weather.icon} size={sizes.iconLg} />
@@ -212,7 +211,7 @@ function DayCard({ day, link, onOpen, storm, onOpenStorm }: DayCardProps) {
       {link.canOpen && <Divider />}
       {link.canOpen && <Row icon="notebook" label={link.label} onPress={onOpen} />}
       {storm !== null && <Divider />}
-      {storm !== null && <Row icon="cloud-lightning" label="See this storm" onPress={() => onOpenStorm(storm)} />}
+      {storm !== null && <Row icon="cloud-lightning" label={t('forecast.seeStorm')} onPress={() => onOpenStorm(storm)} />}
     </Card>
   );
 }

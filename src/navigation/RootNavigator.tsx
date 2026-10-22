@@ -1,6 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBottomSheetModal } from '@gorhom/bottom-sheet';
-import { createNavigationContainerRef, NavigationContainer, NavigatorScreenParams } from '@react-navigation/native';
+import {
+  createNavigationContainerRef,
+  NavigationContainer,
+  NavigationState,
+  NavigatorScreenParams,
+} from '@react-navigation/native';
 import { createNativeStackNavigator, NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { useCycleStore } from '../store/cycleStore';
 import OnboardingScreen from '../screens/onboarding/OnboardingScreen';
@@ -12,6 +17,7 @@ import TabNavigator, { MainTabsParamList } from './TabNavigator';
 import { getTodayISO } from '../domain/dateMath';
 import { ReminderKind } from '../domain/reminders';
 import { openReminder } from './reminderAction';
+import { useAppLanguage } from '../hooks/useAppLanguage';
 import { useReminderScheduling } from '../hooks/useReminderScheduling';
 import { useTodayISO } from '../hooks/useTodayISO';
 import { useReminderTap } from '../store/reminderScheduler';
@@ -35,6 +41,11 @@ const SHEET_ROUTE: NativeStackNavigationOptions = {
 };
 
 export default function RootNavigator() {
+  // Read first, so every screen below renders in it. A new language rebuilds the screens (keyed
+  // below) where they were: the open tab and route sheets come back from the saved navigation
+  // state, small sheets close.
+  const language = useAppLanguage();
+  const navigationState = useRef<NavigationState | undefined>(undefined);
   const hasOnboarded = useCycleStore((state) => state.currentCycle !== null);
   const [navigationReady, setNavigationReady] = useState(false);
   // At launch and on each new day: a storm logged for tomorrow after the phone's date went back a
@@ -42,7 +53,7 @@ export default function RootNavigator() {
   const todayISO = useTodayISO();
   const followToday = useCycleStore((state) => state.followToday);
   useEffect(() => followToday(todayISO), [todayISO, followToday]);
-  useReminderScheduling();
+  useReminderScheduling(language);
   const { dismissAll } = useBottomSheetModal();
   useReminderTap(
     (kind: ReminderKind) => openReminder(kind, getTodayISO(), Date.now(), dismissAll, navigationRef.dispatch),
@@ -50,7 +61,13 @@ export default function RootNavigator() {
   );
 
   return (
-    <NavigationContainer ref={navigationRef} onReady={() => setNavigationReady(true)}>
+    <NavigationContainer
+      key={language}
+      ref={navigationRef}
+      initialState={navigationState.current}
+      onStateChange={(state) => (navigationState.current = state)}
+      onReady={() => setNavigationReady(true)}
+    >
       <HiddenBehindSheets>
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           {hasOnboarded ? (

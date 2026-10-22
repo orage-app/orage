@@ -333,12 +333,12 @@ describe('storm form rules', () => {
 
   describe('getNoEndLabel', () => {
     it('offers "Not ended yet" to the latest storm, a new one after it included', () => {
-      expect(getNoEndLabel(log, 2, '2026-09-25')).toBe('Not ended yet');
-      expect(getNoEndLabel(log, null, '2026-09-27')).toBe('Not ended yet');
+      expect(getNoEndLabel(log, 2, '2026-09-25')).toBe('notEnded');
+      expect(getNoEndLabel(log, null, '2026-09-27')).toBe('notEnded');
     });
 
     it('offers "Not logged" to a past storm never ended, nothing to one ended', () => {
-      expect(getNoEndLabel(log, 1, '2026-08-29')).toBe('Not logged');
+      expect(getNoEndLabel(log, 1, '2026-08-29')).toBe('notLogged');
       expect(getNoEndLabel(log, 0, '2026-08-01')).toBeUndefined();
     });
 

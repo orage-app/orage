@@ -1,9 +1,11 @@
 import { CurrentCycle, CycleRecord, CycleSettings } from './types';
-import { addDays, formatRelativeDay } from './dateMath';
+import { addDays, formatWeekday } from './dateMath';
 import { getEffectiveAverages } from './cycleStats';
 import { getStormPush } from './cycleStatus';
 import { ForecastPhase, getDayStatus, getStatusPhase } from './forecast';
 import { hashDate } from './skies';
+import { MessageKey, t } from '../i18n';
+import { formatTime } from '../i18n/dates';
 
 export type ReminderKind = 'stormComing' | 'stormLate' | 'stormStillLogged' | 'journal';
 
@@ -42,16 +44,16 @@ export function isJournalTimeAtBound(time: ReminderTime, bound: keyof typeof JOU
   return toMinutes(time) === toMinutes(JOURNAL_TIME_BOUNDS[bound]);
 }
 
-// "9:00 PM" or "21:00", as the phone shows times.
+// "9:00 PM" or "21:00" as the phone shows times; "21 h" in French.
 export function formatReminderTime({ hour, minute }: ReminderTime): string {
-  return new Date(2000, 0, 1, hour, minute).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return formatTime(hour, minute);
 }
 
 // Settings' journal Time row. Android books reminders as inexact alarms, a few minutes late or
 // up to an hour (exact ones need a permission Play keeps for alarm apps), so the row doesn't
 // promise the minute (TEST_FINDINGS E12). The stepper picking it shows the time itself.
 export function formatJournalTimeRow(time: ReminderTime): string {
-  return `Around ${formatReminderTime(time)}`;
+  return t('reminders.around', { time: formatReminderTime(time) });
 }
 
 export const STORM_COMING_DAYS_BEFORE = [2, 1];
@@ -65,15 +67,8 @@ export const DEFAULT_JOURNAL_FREQUENCY: JournalFrequency = 1;
 const JOURNAL_PLAN_AHEAD_DAYS = 28;
 const JOURNAL_MIN_NUDGES_AHEAD = 2;
 
-const FREQUENCY_LABELS: Record<JournalFrequency, string> = {
-  1: 'Every day',
-  3: 'Every 3 days',
-  7: 'Every week',
-  14: 'Every 2 weeks',
-};
-
 export function journalFrequencyLabel(days: JournalFrequency): string {
-  return FREQUENCY_LABELS[days];
+  return t(`reminders.every.${days}`);
 }
 
 
@@ -112,48 +107,35 @@ interface ReminderText {
   body: string;
 }
 
-// The storm is always "your storm".
+// The storm is always "your storm". Read when used (getters), in the app's language.
+const text = (key: string, values?: Record<string, string | number>): ReminderText => ({
+  title: t(`${key}.title` as MessageKey, values),
+  body: t(`${key}.body` as MessageKey, values),
+});
+
+// Three messages a season, picked by the season of the nudge's day to meet the mood it usually brings.
+const JOURNAL_TEXTS_PER_SEASON = 3;
+const JOURNAL_PHASES: ForecastPhase[] = ['menstrual', 'follicular', 'ovulation', 'luteal', 'late'];
+
 export const REMINDER_COPY = {
   stormComing: {
-    twoDaysBefore: (dayName: string): ReminderText => ({
-      title: 'Clouds are gathering',
-      body: `Your storm may roll in around ${dayName}.`,
-    }),
-    dayBefore: { title: 'The sky is darkening', body: 'Your storm may roll in tomorrow.' },
+    twoDaysBefore: (dayName: string): ReminderText => text('reminders.stormComing.twoDaysBefore', { day: dayName }),
+    get dayBefore(): ReminderText {
+      return text('reminders.stormComing.dayBefore');
+    },
   },
-  stormLate: { title: 'Your storm is running late', body: 'Has it arrived? Tap to update your sky.' },
-  stormStillLogged: (days: number): ReminderText => ({
-    title: 'Has your storm stopped?',
-    body: `Your storm has been going for ${days} days. Tap to update your sky.`,
-  }),
-  // Picked by the season of the nudge's day, to meet the mood it usually brings.
-  journal: {
-    menstrual: [
-      { title: 'Feeling stormy inside?', body: 'Writing it down can help you channel what’s rumbling.' },
-      { title: 'Heavy clouds today?', body: 'Naming your feelings can lighten the load. Your journal is listening.' },
-      { title: 'Thunder in your head?', body: 'Let your thoughts pour onto the page and give your mind some shelter.' },
-    ],
-    follicular: [
-      { title: 'Clearing skies inside?', body: 'Jot down what’s blooming in your mind before it drifts away.' },
-      { title: 'Fresh air in your thoughts?', body: 'A good season to set intentions. Plant a few in your journal.' },
-      { title: 'Something sprouting?', body: 'Writing down new ideas helps them take root.' },
-    ],
-    ovulation: [
-      { title: 'Sunshine in your mood?', body: 'Capture what’s lighting you up. Gratitude grows when it’s written down.' },
-      { title: 'Clear skies in your head?', body: 'A bright mind is a good time to reflect. What’s going well?' },
-      { title: 'Feeling radiant?', body: 'Keep a trace of this glow for cloudier days.' },
-    ],
-    luteal: [
-      { title: 'A change in the wind?', body: 'Moods can shift fast this season. Writing helps you notice what’s moving.' },
-      { title: 'Gray patches inside?', body: 'Your feelings make sense. Your journal can help you untangle them.' },
-      { title: 'Leaves falling in your mind?', body: 'Let go of what’s weighing on you, one line at a time.' },
-    ],
-    late: [
-      { title: 'Waiting for the weather to turn?', body: 'Uncertainty can stir up a lot. Writing can bring some calm.' },
-      { title: 'Fog in your head?', body: 'Putting your thoughts into words can help the mist lift.' },
-      { title: 'Restless skies?', body: 'Pause, breathe, and check in with yourself in your journal.' },
-    ],
-  } satisfies Record<ForecastPhase, ReminderText[]>,
+  get stormLate(): ReminderText {
+    return text('reminders.stormLate');
+  },
+  stormStillLogged: (days: number): ReminderText => text('reminders.stormStillLogged', { count: days }),
+  get journal(): Record<ForecastPhase, ReminderText[]> {
+    return Object.fromEntries(
+      JOURNAL_PHASES.map((phase) => [
+        phase,
+        Array.from({ length: JOURNAL_TEXTS_PER_SEASON }, (_, i) => text(`reminders.journal.${phase}.${i}`)),
+      ])
+    ) as Record<ForecastPhase, ReminderText[]>;
+  },
 };
 
 // Offered once each, in context (Home for the storm, a saved journal page for the journal), until
@@ -171,27 +153,37 @@ export const NO_REMINDERS_OFFERED: RemindersOffered = { storm: false, journal: f
 
 // Notifications refused: Settings' card and the offers say the same (REMINDER_OFFER_COPY.refused).
 export const NOTIFICATIONS_OFF = {
-  label: 'Notifications are off for Orage',
-  note: 'Allow them in your phone’s settings',
+  get label() {
+    return t('reminders.notificationsOff.label');
+  },
+  get note() {
+    return t('reminders.notificationsOff.note');
+  },
 };
 
 // Settings' storm reminder rows, one per switch, worded alike ("your storm").
-export const STORM_REMINDER_ROWS: { kind: Exclude<ReminderKind, 'journal'>; label: string; note: string }[] = [
-  { kind: 'stormComing', label: 'Before your storm', note: '2 days and 1 day before, in the evening' },
-  { kind: 'stormLate', label: 'If your storm is late', note: 'When it hasn’t come by the last day it was expected' },
-  { kind: 'stormStillLogged', label: 'If your storm runs long', note: 'A morning check if it lasts longer than usual' },
-];
+export const STORM_REMINDER_ROWS: { kind: Exclude<ReminderKind, 'journal'>; label: string; note: string }[] = (
+  ['stormComing', 'stormLate', 'stormStillLogged'] as const
+).map((kind) => ({
+  kind,
+  get label() {
+    return t(`reminders.row.${kind}.label`);
+  },
+  get note() {
+    return t(`reminders.row.${kind}.note`);
+  },
+}));
 
 export const REMINDER_OFFER_COPY = {
-  storm: {
-    title: 'A heads-up before your storm?',
-    body: 'A note when clouds gather, and a quiet check if your storm runs late or long.',
+  get storm(): ReminderText {
+    return text('reminders.offer.storm');
   },
-  journal: {
-    title: 'A nudge to write again?',
-    body: 'Each evening you haven’t written, a quiet note to check in with your inner weather.',
+  get journal(): ReminderText {
+    return text('reminders.offer.journal');
   },
-  refused: { title: NOTIFICATIONS_OFF.label, body: `${NOTIFICATIONS_OFF.note}.` },
+  get refused(): ReminderText {
+    return { title: NOTIFICATIONS_OFF.label, body: t('common.sentence', { text: NOTIFICATIONS_OFF.note }) };
+  },
 } satisfies Record<ReminderOffer | 'refused', ReminderText>;
 
 // The prefs after a change in Settings or an offer (prefsStore and the story tests share these).
@@ -250,7 +242,7 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
     const text =
       daysBefore === 1
         ? REMINDER_COPY.stormComing.dayBefore
-        : REMINDER_COPY.stormComing.twoDaysBefore(formatRelativeDay(expectedNextStart, date));
+        : REMINDER_COPY.stormComing.twoDaysBefore(formatWeekday(expectedNextStart));
     add('stormComing', date, STORM_REMINDER_TIMES.stormComing, text);
   }
 

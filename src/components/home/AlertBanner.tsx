@@ -4,6 +4,7 @@ import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon, { IconName } from '../Icon';
 import { PressableScale, SheetModal } from '../ui';
+import { t } from '../../i18n';
 
 interface AlertBannerProps {
   icon: IconName;
@@ -17,7 +18,7 @@ interface AlertBannerProps {
 // What TalkBack / VoiceOver reads: the message, then the action, closed by one full stop (the copy
 // may already end with one: "…longer than usual." read as "usual.. Update").
 export function getBannerLabel(message: string): string {
-  return `${/[.?!…]$/.test(message) ? message : `${message}.`} Update`;
+  return `${/[.?!…]$/.test(message) ? message : `${message}.`} ${t('home.update')}`;
 }
 
 // Rounded pill under the season title: today's sky news, with "Update" opening a small sheet
@@ -71,7 +72,7 @@ export default function AlertBanner({ icon, message, renderSheet, openSignal }: 
           {message}
         </Text>
         <Text style={[typography.body, styles.actionText]} maxFontSizeMultiplier={maxFontScale.pill}>
-          Update
+          {t('home.update')}
         </Text>
       </PressableScale>
 

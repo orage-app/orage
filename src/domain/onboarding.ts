@@ -2,6 +2,7 @@ import { addDays, daysBetween } from './dateMath';
 import { DateBounds, LENGTH_BOUNDS } from './settings';
 import { VARIES_PRIOR } from './cycleModel';
 import { CurrentCycle, CycleSettings } from './types';
+import { t } from '../i18n';
 
 export type OnboardingStep = 'welcome' | 'start' | 'start-approx' | 'duration' | 'cycle';
 
@@ -30,13 +31,13 @@ export const ONBOARDING_DEFAULTS = { stormLength: 5, cycleLength: 28 } as const;
 
 // Rough, not exact: a best-guess anchor is far better for the forecast than none,
 // and it can be corrected in Settings until a real storm is logged.
-export const APPROX_START_OPTIONS = [
-  { label: 'Today', daysAgo: 0 },
-  { label: 'A few days ago', daysAgo: 3 },
-  { label: 'About a week ago', daysAgo: 7 },
-  { label: 'About two weeks ago', daysAgo: 14 },
-  { label: 'More than two weeks ago', daysAgo: 21 },
-] as const;
+const APPROX_DAYS_AGO = [0, 3, 7, 14, 21] as const;
+export const APPROX_START_OPTIONS = APPROX_DAYS_AGO.map((daysAgo) => ({
+  daysAgo,
+  get label() {
+    return t(`onboarding.approx.${daysAgo}`);
+  },
+}));
 
 // The last storm's start: not in the future, and no further back than the longest cycle.
 export function getOnboardingStartBounds(todayISO: string): DateBounds {

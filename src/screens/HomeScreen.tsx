@@ -20,6 +20,7 @@ import { RootStackParamList } from '../navigation/RootNavigator';
 import { MainTabsParamList } from '../navigation/TabNavigator';
 import { useLogStore } from '../store/logStore';
 import { spacing } from '../theme';
+import { t } from '../i18n';
 
 type HomeNavigation = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabsParamList, 'Home'>,
@@ -61,7 +62,7 @@ export default function HomeScreen() {
         <Wordmark />
         <IconButton
           icon="notebook"
-          label={todayPageBlank ? 'Journal, today’s page is still blank' : 'Journal'}
+          label={todayPageBlank ? t('home.journalBlank') : t('home.journal')}
           marker={todayPageBlank}
           onPress={() => navigation.navigate('Journal', { date: todayISO })}
         />
@@ -93,7 +94,7 @@ export default function HomeScreen() {
       />
 
       <View style={styles.group}>
-        <SectionHeader label="Today’s forecast" />
+        <SectionHeader label={t('home.todaysForecast')} />
         <PhaseCard
           seasonName={today.seasonName}
           phaseLabel={today.phaseLabel}

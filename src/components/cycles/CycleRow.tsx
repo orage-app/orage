@@ -5,13 +5,7 @@ import { CurrentCycleSummary, PassedCycle } from '../../domain/forecast';
 import { colors, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
 import { Badge, PressableScale } from '../ui';
-
-// Shown while no storm has passed yet (Home's card and the Your cycles sheet).
-export const NO_PASSED_CYCLES = 'Past storms will gather here once you’ve lived through a few.';
-
-function plural(count: number, unit: string): string {
-  return `${count} ${unit}${count === 1 ? '' : 's'}`;
-}
+import { t } from '../../i18n';
 
 interface LayoutProps {
   title: string;
@@ -46,7 +40,7 @@ function Layout({ title, detail, badge, onPress }: LayoutProps) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint="Opens this storm"
+      accessibilityHint={t('cycles.opensStorm')}
     >
       {content}
     </PressableScale>
@@ -58,8 +52,8 @@ function Layout({ title, detail, badge, onPress }: LayoutProps) {
 export function PassedCycleRow({ cycle, onPress }: { cycle: PassedCycle; onPress?: () => void }) {
   return (
     <Layout
-      title={`${formatMonthDay(cycle.startDate)} – ${cycle.endLogged ? '' : '~'}${formatMonthDay(cycle.endDate)}`}
-      detail={`${plural(cycle.stormDays, 'day')} · ${cycle.cycleLength}-day cycle`}
+      title={t('date.range', { from: formatMonthDay(cycle.startDate), to: `${cycle.endLogged ? '' : '~'}${formatMonthDay(cycle.endDate)}` })}
+      detail={`${t('cycles.days', { count: cycle.stormDays })} · ${t('cycles.cycleLength', { count: cycle.cycleLength })}`}
       badge={cycle.sunnyPeak && <Badge label={`~${formatMonthDay(cycle.sunnyPeak)}`} icon="sun" />}
       onPress={onPress}
     />
@@ -69,14 +63,16 @@ export function PassedCycleRow({ cycle, onPress }: { cycle: PassedCycle; onPress
 // The cycle under way: open-ended while the storm lasts.
 export function CurrentCycleRow({ cycle, onPress }: { cycle: CurrentCycleSummary; onPress?: () => void }) {
   const title = cycle.endDate
-    ? `${formatMonthDay(cycle.startDate)} – ${formatMonthDay(cycle.endDate)}`
-    : `${formatMonthDay(cycle.startDate)} –`;
-  const detail = cycle.endDate ? `${plural(cycle.stormDays, 'day')} · Day ${cycle.cycleDay} now` : `Day ${cycle.stormDays} so far`;
+    ? t('date.range', { from: formatMonthDay(cycle.startDate), to: formatMonthDay(cycle.endDate) })
+    : t('date.openRange', { from: formatMonthDay(cycle.startDate) });
+  const detail = cycle.endDate
+    ? `${t('cycles.days', { count: cycle.stormDays })} · ${t('cycles.dayNow', { day: cycle.cycleDay })}`
+    : t('cycles.daySoFar', { day: cycle.stormDays });
   return (
     <Layout
       title={title}
       detail={detail}
-      badge={<Badge label="Current" background={colors.badgeCurrent} />}
+      badge={<Badge label={t('cycles.current')} background={colors.badgeCurrent} />}
       onPress={onPress}
     />
   );

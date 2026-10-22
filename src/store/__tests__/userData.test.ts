@@ -24,6 +24,7 @@ const source: ExportSource = {
     reminders: { ...DEFAULT_REMINDER_PREFS, enabled: { ...DEFAULT_REMINDER_PREFS.enabled, stormComing: true } },
     remindersOffered: { storm: true, journal: false },
     forecastView: 'calendar',
+    language: 'fr',
   },
 };
 
@@ -37,8 +38,8 @@ function backupOf(text: string) {
 function snapshot() {
   const { settings, currentCycle, history } = useCycleStore.getState();
   const { logsByDate, lightRainDays } = useLogStore.getState();
-  const { reminders, remindersOffered, forecastView } = usePrefsStore.getState();
-  return { settings, currentCycle, history, logsByDate, lightRainDays, prefs: { reminders, remindersOffered, forecastView } };
+  const { reminders, remindersOffered, forecastView, language } = usePrefsStore.getState();
+  return { settings, currentCycle, history, logsByDate, lightRainDays, prefs: { reminders, remindersOffered, forecastView, language } };
 }
 
 describe('restoreAllData', () => {
@@ -47,6 +48,7 @@ describe('restoreAllData', () => {
     useCycleStore.getState().completeOnboarding({ averageCycleLength: 26, averagePeriodLength: 4 }, { periodStartDate: '2026-10-01' });
     useLogStore.getState().setLog({ date: '2026-10-02', notes: 'On this phone.' });
     usePrefsStore.getState().setReminderEnabled('journal', true, '2026-10-02');
+    usePrefsStore.getState().setLanguage('en');
     storage.set('dayLogs.corrupt', '{}');
   });
 
@@ -62,14 +64,21 @@ describe('restoreAllData', () => {
     expect(saved('reminders')).toEqual(source.prefs.reminders);
     expect(saved('remindersOffered')).toEqual(source.prefs.remindersOffered);
     expect(saved('forecastView')).toEqual('calendar');
+    expect(saved('language')).toEqual('fr');
     expect(storage.contains('dayLogs.corrupt')).toBe(false);
   });
 
   it('puts the prefs back to their defaults when the backup has none', () => {
     const older = { ...buildExport(source, '2026-10-03T08:00:00.000Z'), prefs: undefined };
     restoreAllData(backupOf(JSON.stringify(older)));
-    expect(snapshot().prefs).toEqual({ reminders: DEFAULT_REMINDER_PREFS, remindersOffered: NO_REMINDERS_OFFERED, forecastView: 'list' });
+    expect(snapshot().prefs).toEqual({
+      reminders: DEFAULT_REMINDER_PREFS,
+      remindersOffered: NO_REMINDERS_OFFERED,
+      forecastView: 'list',
+      language: 'auto',
+    });
     expect(storage.contains('reminders')).toBe(false);
+    expect(storage.contains('language')).toBe(false);
   });
 
   it('round-trips: an export of the restored data is the same file', () => {

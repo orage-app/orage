@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors, maxFontScale, opacities, radii, sizes, spacing, typography } from '../../theme';
 import Icon, { IconName } from '../Icon';
 import PressableScale from './PressableScale';
+import { t } from '../../i18n';
 
 interface StepperProps {
   value: string;
@@ -17,7 +18,7 @@ interface StepperProps {
 export default function Stepper({ value, onMinus, onPlus, minusDisabled, plusDisabled, minusLabel, plusLabel }: StepperProps) {
   return (
     <View style={styles.stepper}>
-      <StepButton icon="chevron-left" label={minusLabel ?? 'Less'} onPress={onMinus} disabled={!!minusDisabled} />
+      <StepButton icon="chevron-left" label={minusLabel ?? t('stepper.less')} onPress={onMinus} disabled={!!minusDisabled} />
       <Text
         style={[typography.bodyStrong, styles.value]}
         accessibilityLiveRegion="polite"
@@ -25,7 +26,7 @@ export default function Stepper({ value, onMinus, onPlus, minusDisabled, plusDis
       >
         {value}
       </Text>
-      <StepButton icon="chevron-right" label={plusLabel ?? 'More'} onPress={onPlus} disabled={!!plusDisabled} />
+      <StepButton icon="chevron-right" label={plusLabel ?? t('stepper.more')} onPress={onPlus} disabled={!!plusDisabled} />
     </View>
   );
 }

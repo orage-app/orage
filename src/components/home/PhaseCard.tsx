@@ -3,6 +3,7 @@ import { DailyPhaseContent } from '../../domain/phaseContent';
 import { colors, fontFamilies, radii, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
 import { Divider, PressableScale } from '../ui';
+import { t } from '../../i18n';
 
 interface PhaseCardProps {
   seasonName: string;
@@ -14,13 +15,13 @@ interface PhaseCardProps {
 // "Today's forecast": the season with today's Eat / Move / Plan tips; opens the Season tab.
 export default function PhaseCard({ seasonName, phaseLabel, daily, onPress }: PhaseCardProps) {
   const blocks = [
-    { title: 'Eat', text: daily.eatTip.text },
-    { title: 'Move', text: daily.moveTip.text },
-    { title: 'Plan', text: daily.planTip.text },
+    { title: t('season.section.eat'), text: daily.eatTip.text },
+    { title: t('season.section.move'), text: daily.moveTip.text },
+    { title: t('season.section.plan'), text: daily.planTip.text },
   ];
 
   return (
-    <PressableScale style={styles.card} onPress={onPress} accessibilityRole="button" accessibilityHint="Opens the Season tab">
+    <PressableScale style={styles.card} onPress={onPress} accessibilityRole="button" accessibilityHint={t('home.opensSeason')}>
       <View style={styles.header}>
         <Text style={[typography.cardTitle, styles.title]}>
           {seasonName} · <Text style={styles.italic}>{phaseLabel}</Text>

@@ -16,27 +16,26 @@ import {
 import { getStageLabel } from '../domain/phaseContent';
 import { PhaseTip } from '../domain/types';
 import { useTodayStatus } from '../hooks/useTodayStatus';
+import { MessageKey, t } from '../i18n';
 import { colors, fontFamilies, sizes, spacing, typography } from '../theme';
 
 type Section = 'overview' | 'eat' | 'move' | 'plan';
 type TipSection = Exclude<Section, 'overview'>;
 
-const SECTIONS: { value: Section; label: string }[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'eat', label: 'Eat' },
-  { value: 'move', label: 'Move' },
-  { value: 'plan', label: 'Plan' },
-];
+const SECTIONS: Section[] = ['overview', 'eat', 'move', 'plan'];
+const sectionOptions = () => SECTIONS.map((value) => ({ value, label: t(`season.section.${value}`) }));
 
 // The title sits where Home's does, below its wordmark and journal button row, so it doesn't jump between tabs.
 const TITLE_TOP = spacing.xl + sizes.journalButton - spacing.sm + spacing.xxl;
 
 const TIP_SECTIONS: TipSection[] = ['eat', 'move', 'plan'];
-const TIP_STYLE: Record<TipSection, { title: string; icon: IconName; verb: string; noun: string }> = {
-  eat: { title: 'Eat', icon: 'utensils', verb: 'What to', noun: 'eat' },
-  move: { title: 'Move', icon: 'activity', verb: 'How to', noun: 'move' },
-  plan: { title: 'Plan', icon: 'target', verb: 'What to', noun: 'plan' },
-};
+const TIP_ICONS: Record<TipSection, IconName> = { eat: 'utensils', move: 'activity', plan: 'target' };
+const tipTitle = (section: TipSection) => t(`season.section.${section}`);
+// The card heading, its first words in italic: "*What to* eat".
+const heading = (key: 'overview' | TipSection) => ({
+  lead: t(`season.heading.${key}.lead` as MessageKey),
+  rest: t(`season.heading.${key}.rest` as MessageKey),
+});
 
 // A card's serif heading with its first words in italic ("*What to* eat"), an optional label under it.
 function CardHeading({ lead, rest, label }: { lead: string; rest: string; label?: string }) {
@@ -85,7 +84,7 @@ export default function SeasonScreen() {
       </InkOnSky>
 
       <View style={styles.tabs}>
-        <SegmentedControl options={SECTIONS} value={section} onChange={pickSection} />
+        <SegmentedControl options={sectionOptions()} value={section} onChange={pickSection} />
       </View>
 
       {/* Keyed by section so each tab fades in when picked. */}
@@ -93,11 +92,7 @@ export default function SeasonScreen() {
         {section === 'overview' ? (
           // One card: what's happening, then today's tips, each row opening its tab.
           <Card>
-            <CardHeading
-              lead="What’s"
-              rest="happening"
-              label={getStageLabel(today.season.stage, content.displayName)}
-            />
+            <CardHeading {...heading('overview')} label={getStageLabel(today.season.stage, content.phase)} />
             <Divider />
             <View style={styles.paragraphs}>
               <Text style={[typography.body, styles.secondaryText]}>{content.overview.summary}</Text>
@@ -111,12 +106,12 @@ export default function SeasonScreen() {
                   style={styles.tipRow}
                   onPress={() => pickSection(key)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${TIP_STYLE[key].title}: ${todaysTips[key].text}`}
-                  accessibilityHint={`Opens the ${TIP_STYLE[key].title} tab`}
+                  accessibilityLabel={`${tipTitle(key)}: ${todaysTips[key].text}`}
+                  accessibilityHint={t('season.opensTab', { tab: tipTitle(key) })}
                 >
-                  <Icon name={TIP_STYLE[key].icon} />
+                  <Icon name={TIP_ICONS[key]} />
                   <View style={styles.tipText}>
-                    <Text style={typography.bodyStrong}>{TIP_STYLE[key].title}</Text>
+                    <Text style={typography.bodyStrong}>{tipTitle(key)}</Text>
                     <Text style={[typography.body, styles.secondaryText]}>{todaysTips[key].text}</Text>
                   </View>
                   <Icon name="chevron-right" size={sizes.iconSm} color={colors.textTertiary} />
@@ -149,9 +144,9 @@ function TipSectionView({ section, intro, today, allTips }: TipSectionViewProps)
       <Text style={[typography.body, styles.secondaryText]}>{intro}</Text>
 
       <View style={styles.group}>
-        <SectionHeader label="Today" />
+        <SectionHeader label={t('date.today')} />
         <Card style={styles.todayCard}>
-          <Icon name={TIP_STYLE[section].icon} />
+          <Icon name={TIP_ICONS[section]} />
           <View style={styles.tipText}>
             <Text style={typography.bodyStrong}>{today.text}</Text>
             <Text style={[typography.body, styles.secondaryText]}>{today.detail}</Text>
@@ -161,10 +156,10 @@ function TipSectionView({ section, intro, today, allTips }: TipSectionViewProps)
 
       {others.length > 0 && (
         <View style={styles.group}>
-          <SectionHeader label="Also this season" />
+          <SectionHeader label={t('season.alsoThisSeason')} />
           {/* Like Home's "Today's forecast": a serif heading over plain rows (the landing page's Advice card). */}
           <Card>
-            <CardHeading lead={TIP_STYLE[section].verb} rest={TIP_STYLE[section].noun} />
+            <CardHeading {...heading(section)} />
             <Divider />
             <View style={styles.otherList}>
               {others.map((tip) => (

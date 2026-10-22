@@ -3,6 +3,7 @@ import { ForecastDay, ForecastPhase, PhaseGroup } from '../../domain/forecast';
 import { canOpenJournal } from '../../domain/journal';
 import { getPhaseContent, getPhaseLabel } from '../../domain/phaseContent';
 import { findStormOn } from '../../domain/stormLog';
+import { t } from '../../i18n';
 import { CurrentCycle, CycleRecord, DayLog } from '../../domain/types';
 
 // Season first, the clinical name only as the quiet second word ("Autumn · Luteal").
@@ -19,20 +20,23 @@ export function seasonName(phase: ForecastPhase): string {
 export function groupDatesLabel(group: PhaseGroup): string {
   const first = group.days[0].date;
   const last = group.days[group.days.length - 1].date;
-  const dates = first === last ? formatMonthDay(first) : `${formatMonthDay(first)} – ${formatMonthDay(last)}`;
-  return `${phaseName(group.phase)} · ${dates}${group.isEstimated ? ' · estimated' : ''}`;
+  const dates = first === last ? formatMonthDay(first) : t('date.range', { from: formatMonthDay(first), to: formatMonthDay(last) });
+  const label = `${phaseName(group.phase)} · ${dates}`;
+  return group.isEstimated ? `${label} · ${t('forecast.estimated')}` : label;
 }
 
 // "Day 12": the day's place in its cycle.
 export function cycleDayLabel(day: ForecastDay): string {
-  return `Day ${day.cycleDay}`;
+  return t('cycle.dayN', { day: day.cycleDay });
 }
 
 // "Tuesday, June 10, day 12, Storm incoming, today": what a screen reader says for a day (the
 // Calendar adds ", journal page" for a day with a written page, which it marks with a dot).
 export function dayA11yLabel(day: ForecastDay, written = false): string {
-  const marks = `${day.isToday ? ', today' : ''}${written ? ', journal page' : ''}`;
-  return `${formatLongDate(day.date)}, day ${day.cycleDay}, ${day.weather.label}${marks}`;
+  const parts = [formatLongDate(day.date), t('forecast.a11y.day', { day: day.cycleDay }), day.weather.label];
+  if (day.isToday) parts.push(t('forecast.a11y.today'));
+  if (written) parts.push(t('forecast.a11y.journalPage'));
+  return parts.join(', ');
 }
 
 export interface JournalLink {
@@ -47,7 +51,7 @@ export function journalLink(dateISO: string, todayISO: string, logsByDate: Recor
   return {
     canOpen: canOpenJournal(dateISO, todayISO, hasPage),
     hasPage,
-    label: hasPage ? 'Open the journal page' : 'Write today’s page',
+    label: hasPage ? t('forecast.openJournalPage') : t('forecast.writeTodaysPage'),
   };
 }
 

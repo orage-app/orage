@@ -5,6 +5,7 @@ import { getPhaseContent } from './phaseContent';
 import { DayLog, JournalSky, Phase } from './types';
 import type { PaintingId } from '../content/skies';
 import { getPaintingWeather } from './skies';
+import { t } from '../i18n';
 
 export const MAX_MOODS = 4;
 
@@ -136,14 +137,17 @@ export function isWrittenPage(log: DayLog | undefined): boolean {
 // The headings over a page's moods and note: today's page asks, a past page looks back.
 export function getPagePrompts(dateISO: string, todayISO: string): { mood: string; note: string } {
   return dateISO === todayISO
-    ? { mood: 'How do you feel today?', note: 'Write something about today:' }
-    : { mood: 'How you felt', note: 'What you wrote' };
+    ? { mood: t('journal.moodPrompt'), note: t('journal.notePrompt') }
+    : { mood: t('journal.moodPast'), note: t('journal.notePast') };
 }
 
 export type JournalConfirm = 'skip' | 'leave';
 
 // The journal's confirm cards. Cancel stays on the page, so its label says so.
-export const JOURNAL_CONFIRM_COPY: Record<JournalConfirm, { message: string; confirmLabel: string; cancelLabel: string }> = {
-  skip: { message: 'Let today’s page rest?', confirmLabel: 'Let it rest', cancelLabel: 'Not yet' },
-  leave: { message: 'Close without saving today’s page?', confirmLabel: 'Close', cancelLabel: 'Keep writing' },
-};
+export function getJournalConfirmCopy(confirm: JournalConfirm): { message: string; confirmLabel: string; cancelLabel: string } {
+  return {
+    message: t(`journal.confirm.${confirm}.message`),
+    confirmLabel: t(`journal.confirm.${confirm}.confirm`),
+    cancelLabel: t(`journal.confirm.${confirm}.cancel`),
+  };
+}

@@ -5,6 +5,7 @@ import SeasonScreen from '../screens/SeasonScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import FloatingTabBar from './FloatingTabBar';
 import HiddenWhenCovered from './HiddenWhenCovered';
+import { t } from '../i18n';
 
 export type MainTabsParamList = {
   Home: { openUpdate?: number } | undefined; // openUpdate: a new value opens the Update sheet (a reminder tap)
@@ -22,10 +23,10 @@ export default function TabNavigator() {
         tabBar={(props) => <FloatingTabBar {...props} />}
         screenOptions={{ headerShown: false }}
       >
-        <Tab.Screen name="Home" component={HomeScreen} />
-        <Tab.Screen name="Forecast" component={ForecastScreen} />
-        <Tab.Screen name="Season" component={SeasonScreen} />
-        <Tab.Screen name="Settings" component={SettingsScreen} />
+        <Tab.Screen name="Home" component={HomeScreen} options={{ title: t('tabs.home') }} />
+        <Tab.Screen name="Forecast" component={ForecastScreen} options={{ title: t('tabs.forecast') }} />
+        <Tab.Screen name="Season" component={SeasonScreen} options={{ title: t('tabs.season') }} />
+        <Tab.Screen name="Settings" component={SettingsScreen} options={{ title: t('tabs.settings') }} />
       </Tab.Navigator>
     </HiddenWhenCovered>
   );

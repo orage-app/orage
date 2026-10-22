@@ -22,6 +22,7 @@ import { colors, radii, sizes, spacing, typography } from '../../theme';
 import { Button, Chip, haptics, PressableScale } from '../ui';
 import SheetHeading from './SheetHeading';
 import StormCalendar from './StormCalendar';
+import { t } from '../../i18n';
 
 interface StormFormProps {
   index: number | null; // the storm to edit (oldest first, the current cycle's last), null for a new one
@@ -36,11 +37,12 @@ type Field = 'start' | 'end';
 
 // The line under the calendar: the storm and its cycle, as they'd be once saved.
 function summaryText(summary: StormSummary): string {
-  if (summary.ongoing) return `Day ${summary.stormDays} of the storm`;
-  const parts = [`${summary.endLogged ? '' : '~'}${summary.stormDays}-day storm`];
-  if (summary.cycleLength) parts.push(`${summary.cycleLength}-day cycle`);
-  if (summary.cycleDay) parts.push(`day ${summary.cycleDay} of the cycle`);
-  if (summary.sunnyPeak) parts.push(`sunny peak ~${formatMonthDay(summary.sunnyPeak)}`);
+  if (summary.ongoing) return t('stormForm.dayOfStorm', { day: summary.stormDays });
+  const length = t('stormForm.stormLength', { count: summary.stormDays });
+  const parts = [summary.endLogged ? length : `~${length}`];
+  if (summary.cycleLength) parts.push(t('cycles.cycleLength', { count: summary.cycleLength }));
+  if (summary.cycleDay) parts.push(t('stormForm.dayOfCycle', { day: summary.cycleDay }));
+  if (summary.sunnyPeak) parts.push(t('stormForm.sunnyPeak', { date: formatMonthDay(summary.sunnyPeak) }));
   return parts.join(' · ');
 }
 
@@ -80,7 +82,8 @@ export default function StormForm({ index, todayISO, onClose, onCancel, endOnly 
   const startBounds: DateBounds = editing ? getStartBounds(log, index!, todayISO) : { max: todayISO };
   const allowsStart = editing ? undefined : (dateISO: string) => canAddStormOn(log, dateISO, todayISO);
   const endBounds = getEndBounds(log, index, start, todayISO);
-  const noneLabel = getNoEndLabel(log, index, start);
+  const noEnd = getNoEndLabel(log, index, start);
+  const noneLabel = noEnd && t(noEnd === 'notEnded' ? 'stormForm.notEnded' : 'stormForm.notLogged');
   const mayHaveNone = mayHaveNoEnd(log, index);
 
   const storm: CycleRecord = end ? { periodStartDate: start, periodEndDate: end } : { periodStartDate: start };
@@ -97,7 +100,7 @@ export default function StormForm({ index, todayISO, onClose, onCancel, endOnly 
   const isOtherStormDay = (dateISO: string) =>
     others.some((s) => dateISO >= s.periodStartDate && dateISO <= (s.periodEndDate ?? s.periodStartDate));
   // Not ended yet: the band runs to today.
-  const bandEnd = end ?? (noneLabel === 'Not ended yet' && start <= todayISO ? todayISO : start);
+  const bandEnd = end ?? (noEnd === 'notEnded' && start <= todayISO ? todayISO : start);
 
   const pick = (dateISO: string) => {
     if (field === 'end') {
@@ -116,19 +119,19 @@ export default function StormForm({ index, todayISO, onClose, onCancel, endOnly 
   return (
     <>
       <SheetHeading
-        title={!editing ? 'A new storm' : endOnly ? 'Your storm' : 'Change the dates'}
-        hint={fixedStart ? 'To move its start or delete it, go to Your cycles.' : undefined}
+        title={!editing ? t('stormForm.newStorm') : endOnly ? t('storm.yourStorm') : t('storm.changeDates')}
+        hint={fixedStart ? t('stormForm.endOnlyHint') : undefined}
       />
       <View style={styles.dates}>
         <View style={styles.fields}>
           <DateField
-            label="Started"
+            label={t('stormForm.started')}
             value={formatMonthDay(start)}
             active={field === 'start'}
             onPress={fixedStart ? undefined : () => setField('start')}
           />
           <DateField
-            label="Ended"
+            label={t('stormForm.ended')}
             value={end ? formatMonthDay(end) : (noneLabel ?? '–')}
             active={field === 'end'}
             onPress={() => setField('end')}
@@ -162,8 +165,8 @@ export default function StormForm({ index, todayISO, onClose, onCancel, endOnly 
       <Text style={[typography.label, styles.summary]} numberOfLines={1} adjustsFontSizeToFit>
         {summary ? summaryText(summary) : ' '}
       </Text>
-      <Button label="Save" disabled={!canSave} onPress={save} />
-      <Button variant="link" label={onCancel ? 'Cancel' : 'Not now'} onPress={onCancel ?? onClose} />
+      <Button label={t('common.save')} disabled={!canSave} onPress={save} />
+      <Button variant="link" label={onCancel ? t('common.cancel') : t('common.notNow')} onPress={onCancel ?? onClose} />
     </>
   );
 }

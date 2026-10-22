@@ -5,6 +5,7 @@ import { useReminderOffer } from '../../hooks/useReminderOffer';
 import { usePrefsStore } from '../../store/prefsStore';
 import SheetHeading from '../home/SheetHeading';
 import { Button, SheetModal } from '../ui';
+import { t } from '../../i18n';
 
 // The journal nudge, offered once in a small sheet right after the journal closes on a freshly
 // written page (not inside the page, where it sat below the fold). Any answer is final: Turn on,
@@ -36,8 +37,8 @@ export default function JournalOfferSheet() {
   return (
     <SheetModal sheetRef={sheetRef} onDismiss={onDismiss}>
       <SheetHeading title={title} hint={body} />
-      <Button label={refused ? 'Open settings' : 'Turn on'} onPress={refused ? openSettings : turnOn} />
-      <Button label="Not now" variant="link" onPress={() => sheetRef.current?.dismiss()} />
+      <Button label={refused ? t('reminders.openSettings') : t('reminders.turnOn')} onPress={refused ? openSettings : turnOn} />
+      <Button label={t('common.notNow')} variant="link" onPress={() => sheetRef.current?.dismiss()} />
     </SheetModal>
   );
 }

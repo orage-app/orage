@@ -2,6 +2,7 @@ import { CurrentCycle, CycleRecord, CycleSettings, Phase } from './types';
 import { addDays, daysBetween, getTodayISO } from './dateMath';
 import { EffectiveAverages, getEffectiveAverages } from './cycleStats';
 import { getIllustrationIndex } from './gradient';
+import { t } from '../i18n';
 
 export type PhaseStage = 'early' | 'mid' | 'late';
 
@@ -87,7 +88,7 @@ export function getCycleDayNumber(periodStartDate: string, todayISO: string): nu
 
 // "Day 12 of 28"; past the usual length there's no "of 28" to count towards, so just "Day 40".
 export function formatCycleDay(cycleDay: number, cycleLength: number): string {
-  return cycleDay <= cycleLength ? `Day ${cycleDay} of ${cycleLength}` : `Day ${cycleDay}`;
+  return cycleDay <= cycleLength ? t('cycle.dayNofM', { day: cycleDay, length: cycleLength }) : t('cycle.dayN', { day: cycleDay });
 }
 
 export function getStage(dayWithinPhase: number, phaseLengthInDays: number): PhaseStage {

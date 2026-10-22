@@ -19,6 +19,7 @@ import { colors, durations, opacities, radii, shadows, sizes, spacing, springs, 
 import Icon from '../Icon';
 import MoodIcon from '../MoodIcon';
 import { activateProps, haptics, hiddenProps } from '../ui';
+import { t } from '../../i18n';
 
 interface MoodBubbleProps {
   id: string;
@@ -191,7 +192,7 @@ export function MoodBoard({ moods, skyPhase, seed, onChange }: MoodBoardProps) {
 
       <View style={styles.dropHint} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Icon name="arrow-up-left" size={sizes.iconMd} color={colors.handInk} />
-        <Text style={typography.handButton}>{isFull ? 'drop one on a mood to swap it' : 'drop them here'}</Text>
+        <Text style={typography.handButton}>{isFull ? t('journal.moods.dropToSwap') : t('journal.moods.dropHere')}</Text>
       </View>
 
       <View onLayout={onPileLayout} style={[styles.pile, pile && { height: pile.height }]}>
@@ -212,7 +213,7 @@ export function MoodBoard({ moods, skyPhase, seed, onChange }: MoodBoardProps) {
 
       {!showAll && (
         <Pressable accessibilityRole="button" onPress={() => setShowAll(true)} hitSlop={spacing.sm} style={styles.more}>
-          <Text style={typography.handButton}>more moods</Text>
+          <Text style={typography.handButton}>{t('journal.moods.more')}</Text>
         </Pressable>
       )}
     </View>

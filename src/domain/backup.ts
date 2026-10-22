@@ -9,10 +9,11 @@ import {
   Checked,
   DayLogsByDate,
 } from './dataValidation';
-import { formatMonthDay, parseISODate, toLocalISODate } from './dateMath';
+import { formatMonthDay, formatMonthDayYear, parseISODate, toLocalISODate } from './dateMath';
 import { isWrittenPage } from './journal';
 import { ExportPrefs, FORECAST_VIEWS } from './settings';
 import { CurrentCycle, CycleRecord, CycleSettings } from './types';
+import { LANGUAGE_PREFS, t } from '../i18n';
 
 // Reading an export file back (docs/features/export-import.md): the whole file is checked before
 // anything is written, with the same checks as the saved data at launch, and refused if any part
@@ -35,8 +36,12 @@ export type BackupProblem = 'damaged' | 'newer';
 export type BackupRead = { ok: true; backup: Backup } | { ok: false; problem: BackupProblem };
 
 export const BACKUP_PROBLEM_COPY: Record<BackupProblem, string> = {
-  damaged: 'This file isn’t an Orage backup, or it’s damaged.',
-  newer: 'This backup comes from a newer Orage. Update the app first.',
+  get damaged() {
+    return t('backup.problem.damaged');
+  },
+  get newer() {
+    return t('backup.problem.newer');
+  },
 };
 
 type Fields = Record<string, unknown>;
@@ -55,7 +60,9 @@ function readPrefs(saved: unknown): ExportPrefs | undefined {
   const reminders = whole(checkReminderPrefs(saved.reminders));
   const remindersOffered = whole(checkRemindersOffered(saved.remindersOffered));
   const forecastView = whole(checkOneOf(saved.forecastView, FORECAST_VIEWS));
-  return reminders && remindersOffered && forecastView ? { reminders, remindersOffered, forecastView } : undefined;
+  const language = saved.language === undefined ? undefined : whole(checkOneOf(saved.language, LANGUAGE_PREFS));
+  if (!reminders || !remindersOffered || !forecastView || (saved.language !== undefined && !language)) return undefined;
+  return { reminders, remindersOffered, forecastView, ...(language && { language }) };
 }
 
 export function readBackup(text: string): BackupRead {
@@ -85,20 +92,16 @@ export function readBackup(text: string): BackupRead {
   };
 }
 
-function count(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
-
 // What the file holds, for the confirm sheet: "12 storms and 40 journal pages, saved Oct 3"
 // (the year added when it isn't this one). Pages left to rest aren't counted.
 export function describeBackup(backup: Backup, todayISO: string): string {
-  const storms = count(backup.history.length + 1, 'storm', 'storms');
+  const storms = t('backup.storms', { count: backup.history.length + 1 });
   const written = Object.values(backup.logsByDate).filter(isWrittenPage).length;
-  const pages = written === 0 ? 'no journal pages' : count(written, 'journal page', 'journal pages');
+  const pages = written === 0 ? t('backup.noPages') : t('backup.pages', { count: written });
   const day = toLocalISODate(new Date(backup.exportedAt));
-  const year = parseISODate(day).getUTCFullYear();
-  const date = year === parseISODate(todayISO).getUTCFullYear() ? formatMonthDay(day) : `${formatMonthDay(day)}, ${year}`;
-  return `${storms} and ${pages}, saved ${date}`;
+  const sameYear = parseISODate(day).getUTCFullYear() === parseISODate(todayISO).getUTCFullYear();
+  const date = sameYear ? formatMonthDay(day) : formatMonthDayYear(day);
+  return t('backup.summary', { storms, pages, date });
 }
 
 // What the restore sheet shows after a file is picked: the backup to confirm, or why it can't be used.
@@ -115,21 +118,21 @@ export interface RestoreCopy {
 export function getRestoreCopy(offer: RestoreOffer, replacing: boolean, todayISO: string): RestoreCopy {
   if (offer.kind === 'problem') {
     return {
-      title: 'This file can’t be restored',
+      title: t('backup.problem.title'),
       body: BACKUP_PROBLEM_COPY[offer.problem],
-      confirm: 'Choose another file',
-      dismiss: 'Close',
+      confirm: t('backup.chooseAnother'),
+      dismiss: t('common.close'),
     };
   }
-  const summary = `${describeBackup(offer.backup, todayISO)}.`;
+  const summary = t('common.sentence', { text: describeBackup(offer.backup, todayISO) });
   return replacing
     ? {
-        title: 'Restore this backup?',
-        body: `${summary} It replaces everything Orage holds on this phone now. This can’t be undone.`,
-        confirm: 'Replace my data',
-        dismiss: 'Keep my data',
+        title: t('backup.confirm.title'),
+        body: t('backup.confirm.replacing', { summary }),
+        confirm: t('backup.replaceData'),
+        dismiss: t('backup.keepData'),
       }
-    : { title: 'Restore this backup?', body: summary, confirm: 'Restore my data', dismiss: 'Cancel' };
+    : { title: t('backup.confirm.title'), body: summary, confirm: t('backup.restoreData'), dismiss: t('common.cancel') };
 }
 
 // Whether the backup switches a reminder on, so the phone's permission is asked for after restoring.

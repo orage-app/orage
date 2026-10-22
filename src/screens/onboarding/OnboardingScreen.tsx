@@ -30,6 +30,7 @@ import { useTodayISO } from '../../hooks/useTodayISO';
 import { useCycleStore } from '../../store/cycleStore';
 import LengthPicker from './LengthPicker';
 import { colors, gradients, radii, sizes, spacing, typography } from '../../theme';
+import { t } from '../../i18n';
 
 type Step = OnboardingStep;
 
@@ -133,7 +134,7 @@ export default function OnboardingScreen() {
     ) : step === 'duration' ? (
       <Footer onBack={goBack} onNext={() => goTo('cycle')} />
     ) : step === 'cycle' ? (
-      <Footer onBack={goBack} onNext={finish} nextLabel="See my forecast" />
+      <Footer onBack={goBack} onNext={finish} nextLabel={t('onboarding.seeForecast')} />
     ) : null;
 
   return (
@@ -163,15 +164,13 @@ export default function OnboardingScreen() {
             <>
               <View style={styles.welcome}>
                 <Text style={typography.display} accessibilityRole="header">
-                  Your personal weather app.
+                  {t('onboarding.welcome.title')}
                 </Text>
-                <Text style={[typography.body, styles.lead]}>
-                  Orage translates your cycle into a sky, so you can check it like the weather.
-                </Text>
+                <Text style={[typography.body, styles.lead]}>{t('onboarding.welcome.lead')}</Text>
               </View>
               <View style={styles.actions}>
-                <Button label="Let’s begin" onPress={() => goTo('start')} />
-                <Button variant="link" label="Restore from a file" onPress={restore.choose} />
+                <Button label={t('onboarding.begin')} onPress={() => goTo('start')} />
+                <Button variant="link" label={t('backup.restoreFromFile')} onPress={restore.choose} />
                 {__DEV__ && <Button variant="link" label="Skip with sample data (dev)" onPress={skipWithSampleData} />}
               </View>
             </>
@@ -180,18 +179,18 @@ export default function OnboardingScreen() {
           {step === 'start' && (
             <>
               <View style={styles.middle}>
-                <Question title="When was your last storm?" hint="Tap the day it began, then the day it ended." />
+                <Question title={t('onboarding.start.title')} hint={t('onboarding.start.hint')} />
                 <View style={styles.stormDates}>
                   <View style={styles.fields}>
                     <DateField
-                      label="Started"
+                      label={t('stormForm.started')}
                       value={formatMonthDay(startDate)}
                       active={field === 'start'}
                       onPress={() => setField('start')}
                     />
                     <DateField
-                      label="Ended"
-                      value={endDate ? formatMonthDay(endDate) : 'Not ended yet'}
+                      label={t('stormForm.ended')}
+                      value={endDate ? formatMonthDay(endDate) : t('stormForm.notEnded')}
                       active={field === 'end'}
                       onPress={() => setField('end')}
                     />
@@ -202,7 +201,7 @@ export default function OnboardingScreen() {
                       accessibilityRole="button"
                       accessibilityState={{ selected: endDate === undefined }}
                     >
-                      <Chip label="Not ended yet" selected={endDate === undefined} />
+                      <Chip label={t('stormForm.notEnded')} selected={endDate === undefined} />
                     </PressableScale>
                   </View>
                   <StormCalendar
@@ -213,7 +212,7 @@ export default function OnboardingScreen() {
                     onChange={pickDay}
                   />
                 </View>
-                <Button variant="link" label="I’m not sure of the exact day" onPress={() => goTo('start-approx')} />
+                <Button variant="link" label={t('onboarding.notSure')} onPress={() => goTo('start-approx')} />
               </View>
             </>
           )}
@@ -222,13 +221,13 @@ export default function OnboardingScreen() {
             <>
               <View style={styles.middle}>
                 <Question
-                  title="Roughly, when did it start?"
-                  hint="A good guess is enough. You can change it later in Settings."
+                  title={t('onboarding.approx.title')}
+                  hint={t('onboarding.approx.hint')}
                 />
                 <View style={styles.chips}>
                   {APPROX_START_OPTIONS.map((option) => (
                     <PressableScale
-                      key={option.label}
+                      key={option.daysAgo}
                       onPress={() => pickApproxStart(option.daysAgo)}
                       accessibilityRole="button"
                       accessibilityLabel={option.label}
@@ -245,8 +244,8 @@ export default function OnboardingScreen() {
             <>
               <View style={styles.middle}>
                 <Question
-                  title="How many days does a storm usually last?"
-                  hint={`Not sure? Keep ${ONBOARDING_DEFAULTS.stormLength} days. Orage learns your real rhythm after a few storms.`}
+                  title={t('onboarding.duration.title')}
+                  hint={t('onboarding.duration.hint', { count: ONBOARDING_DEFAULTS.stormLength })}
                 />
                 <LengthPicker kind="storm" value={stormLength} onChange={setStormLength} />
               </View>
@@ -257,8 +256,8 @@ export default function OnboardingScreen() {
             <>
               <View style={styles.middle}>
                 <Question
-                  title="How many days usually pass between storms?"
-                  hint={`Count from the start of one storm to the start of the next. Not sure? Keep ${ONBOARDING_DEFAULTS.cycleLength} days, or tell Orage it varies.`}
+                  title={t('onboarding.cycle.title')}
+                  hint={t('onboarding.cycle.hint', { count: ONBOARDING_DEFAULTS.cycleLength })}
                 />
                 <LengthPicker
                   kind="cycle"
@@ -292,7 +291,7 @@ function Question({ title, hint }: { title: string; hint: string }) {
 function Footer({
   onBack,
   onNext,
-  nextLabel = 'Continue',
+  nextLabel = t('common.continue'),
 }: {
   onBack: () => void;
   onNext?: () => void;
@@ -300,7 +299,7 @@ function Footer({
 }) {
   return (
     <View style={styles.footerRow}>
-      <Button variant="link" icon="arrow-left" label="Back" onPress={onBack} />
+      <Button variant="link" icon="arrow-left" label={t('common.back')} onPress={onBack} />
       {onNext && <Button label={nextLabel} onPress={onNext} />}
     </View>
   );
@@ -312,7 +311,7 @@ function ProgressDots({ index, count }: { index: number; count: number }) {
       style={styles.dots}
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={`Question ${index + 1} of ${count}`}
+      accessibilityLabel={t('onboarding.progress', { index: index + 1, count })}
     >
       {Array.from({ length: count }, (_, i) => (
         <View key={i} style={[styles.dot, i === index && styles.dotActive, i < index && styles.dotDone]} />

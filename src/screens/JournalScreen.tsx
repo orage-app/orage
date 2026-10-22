@@ -28,7 +28,7 @@ import {
   JournalDraft,
   MAX_MOODS,
   getPagePrompts,
-  JOURNAL_CONFIRM_COPY,
+  getJournalConfirmCopy,
   JournalConfirm,
 } from '../domain/journal';
 import { getDayPainting } from '../domain/skies';
@@ -39,6 +39,7 @@ import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
 import { usePrefsStore } from '../store/prefsStore';
 import { colors, opacities, radii, sizes, spacing, typography } from '../theme';
+import { t } from '../i18n';
 
 type JournalRouteProp = RouteProp<RootStackParamList, 'Journal'>;
 
@@ -113,10 +114,10 @@ export default function JournalScreen() {
   // "Next" on the steps (on the sky step once one is picked), "Save this page" on the review.
   const forward =
     step === 'review'
-      ? { label: 'Save this page', onPress: () => save(buildDayLog(date, draft)) }
+      ? { label: t('journal.savePage'), onPress: () => save(buildDayLog(date, draft)) }
       : step === 'intro' || (step === 'sky' && !draft.sky)
         ? null
-        : { label: 'Next', arrow: 'right' as const, onPress: () => goToStep(1) };
+        : { label: t('journal.next'), arrow: 'right' as const, onPress: () => goToStep(1) };
 
   // Pinned at the bottom above the nav bar, under the thumb: Back and the way forward while
   // writing (Close then sits top left), "Close" alone on the opening and read pages.
@@ -128,11 +129,11 @@ export default function JournalScreen() {
         <View style={styles.footerBar} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
           {stepping ? (
             <View style={styles.stepRow}>
-              <TextLink label="Back" arrow="left" onPress={() => goToStep(-1)} />
+              <TextLink label={t('common.back')} arrow="left" onPress={() => goToStep(-1)} />
               {forward && <TextLink {...forward} forward />}
             </View>
           ) : (
-            <HandButton label="Close" tone="quiet" onPress={() => sheet.current?.close()} />
+            <HandButton label={t('common.close')} tone="quiet" onPress={() => sheet.current?.close()} />
           )}
         </View>
       </SheetFooter>
@@ -159,7 +160,7 @@ export default function JournalScreen() {
         <View style={styles.topBar}>
           {stepping ? (
             <View style={styles.navRow}>
-              <TextLink label="Close" onPress={() => sheet.current?.close()} />
+              <TextLink label={t('common.close')} onPress={() => sheet.current?.close()} />
             </View>
           ) : (
             <DayNav {...neighbours} onChange={setDate} />
@@ -194,9 +195,9 @@ export default function JournalScreen() {
 
         <ConfirmCard
           visible={confirming !== null}
-          message={confirming ? JOURNAL_CONFIRM_COPY[confirming].message : ''}
-          confirmLabel={confirming ? JOURNAL_CONFIRM_COPY[confirming].confirmLabel : ''}
-          cancelLabel={confirming ? JOURNAL_CONFIRM_COPY[confirming].cancelLabel : ''}
+          message={confirming ? getJournalConfirmCopy(confirming).message : ''}
+          confirmLabel={confirming ? getJournalConfirmCopy(confirming).confirmLabel : ''}
+          cancelLabel={confirming ? getJournalConfirmCopy(confirming).cancelLabel : ''}
           onConfirm={confirm}
           onCancel={() => setConfirming(null)}
         />
@@ -246,7 +247,7 @@ function DayNav({ previous, next, onChange }: DayNavProps) {
         <TextLink
           label={formatFullMonthDay(previous)}
           arrow="left"
-          accessibilityLabel={`Previous page, ${formatFullMonthDay(previous)}`}
+          accessibilityLabel={t('journal.previousPage', { date: formatFullMonthDay(previous) })}
           onPress={() => onChange(previous)}
         />
       ) : (
@@ -256,7 +257,7 @@ function DayNav({ previous, next, onChange }: DayNavProps) {
         <TextLink
           label={formatFullMonthDay(next)}
           arrow="right"
-          accessibilityLabel={`Next page, ${formatFullMonthDay(next)}`}
+          accessibilityLabel={t('journal.nextPage', { date: formatFullMonthDay(next) })}
           onPress={() => onChange(next)}
         />
       ) : (
@@ -280,13 +281,11 @@ function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onSkip 
   if (step === 'intro') {
     return (
       <View style={styles.intro}>
-        <Text style={[typography.prompt, styles.centered]}>How do you feel today?</Text>
-        <Text style={[typography.body, styles.hint, styles.centered]}>
-          Pick a sky, a few moods and some words for today, or let the page rest.
-        </Text>
+        <Text style={[typography.prompt, styles.centered]}>{t('journal.moodPrompt')}</Text>
+        <Text style={[typography.body, styles.hint, styles.centered]}>{t('journal.intro')}</Text>
         <View style={styles.introActions}>
-          <HandButton label="Start journaling" onPress={onNext} />
-          <HandButton label="I don’t feel like journaling today" tone="quiet" onPress={onSkip} />
+          <HandButton label={t('journal.start')} onPress={onNext} />
+          <HandButton label={t('journal.skip')} tone="quiet" onPress={onSkip} />
         </View>
       </View>
     );
@@ -299,8 +298,8 @@ function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onSkip 
   if (step === 'mood') {
     return (
       <>
-        <Text style={[typography.prompt, styles.stepPrompt]}>How do you feel today?</Text>
-        <Text style={[typography.body, styles.hint]}>Drag or tap up to {MAX_MOODS} moods into the circles.</Text>
+        <Text style={[typography.prompt, styles.stepPrompt]}>{t('journal.moodPrompt')}</Text>
+        <Text style={[typography.body, styles.hint]}>{t('journal.moodHint', { count: MAX_MOODS })}</Text>
         <MoodBoard
           moods={draft.mood}
           skyPhase={draft.sky?.phase}
@@ -314,13 +313,13 @@ function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onSkip 
   if (step === 'note') {
     return (
       <>
-        <Text style={[typography.prompt, styles.stepPrompt]}>Write something about today:</Text>
-        <Text style={[typography.body, styles.hint]}>Optional: write as much or as little as you like.</Text>
+        <Text style={[typography.prompt, styles.stepPrompt]}>{t('journal.notePrompt')}</Text>
+        <Text style={[typography.body, styles.hint]}>{t('journal.noteHint')}</Text>
         <NoteInput
           style={[typography.hand, styles.noteInput]}
           value={draft.notes}
           onChangeText={(notes) => onDraftChange({ ...draft, notes })}
-          placeholder="Woke up feeling light and ready to go…"
+          placeholder={t('journal.notePlaceholder')}
           placeholderTextColor={colors.handInkFaint}
           {...colors.textInput}
           multiline
@@ -333,7 +332,7 @@ function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onSkip 
   // The page as it will be saved: what's confirmed is exactly what opens later.
   return (
     <>
-      <Text style={[typography.body, styles.hint, styles.centered]}>Here is your page. Once saved, it stays as it is.</Text>
+      <Text style={[typography.body, styles.hint, styles.centered]}>{t('journal.review')}</Text>
       <ReadPage log={buildDayLog(date, draft)} todayISO={todayISO} />
     </>
   );
@@ -367,14 +366,12 @@ function SkyStep({ todayISO, sky, onPick }: SkyStepProps) {
           <SkyPolaroid key={sky.painting} sky={sky} tilted animateIn />
         ) : (
           <View style={styles.skyFrame}>
-            <Text style={[typography.label, styles.skyFrameText]}>Place your sky here</Text>
+            <Text style={[typography.label, styles.skyFrameText]}>{t('journal.placeSky')}</Text>
           </View>
         )}
       </View>
 
-      <Text style={[typography.body, styles.hint]}>
-        Each sky belongs to a season of your cycle. Choose the one that feels right today, or pick freely.
-      </Text>
+      <Text style={[typography.body, styles.hint]}>{t('journal.skyHint')}</Text>
 
       <View style={styles.skyGrid}>
         {choices.map(({ isToday, ...choice }) => {
@@ -383,7 +380,7 @@ function SkyStep({ todayISO, sky, onPick }: SkyStepProps) {
             <Pressable
               key={choice.painting}
               accessibilityRole="button"
-              accessibilityLabel={`${isToday ? 'Today’s sky, ' : ''}${skyCaption(choice)}`}
+              accessibilityLabel={isToday ? t('journal.todaysSky', { sky: skyCaption(choice) }) : skyCaption(choice)}
               accessibilityState={{ selected: picked }}
               onPress={() => onPick(picked ? undefined : choice)}
               style={picked && styles.pickedCard}
@@ -400,7 +397,7 @@ function SkyStep({ todayISO, sky, onPick }: SkyStepProps) {
 function ReadPage({ log, todayISO }: { log: DayLog; todayISO: string }) {
   const prompts = getPagePrompts(log.date, todayISO);
   if (log.skipped) {
-    return <Text style={[typography.hand, styles.pageNote]}>You let this page rest.</Text>;
+    return <Text style={[typography.hand, styles.pageNote]}>{t('journal.rested')}</Text>;
   }
   return (
     <>

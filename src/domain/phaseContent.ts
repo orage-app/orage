@@ -1,6 +1,7 @@
 import { PHASE_CONTENT } from '../content/phaseContent.data';
 import { CycleStatus, getStage, PhaseStage } from './cycleStatus';
 import { Phase, PhaseContent, PhaseTip } from './types';
+import { getLanguage, t } from '../i18n';
 
 function getTipForDay(tips: PhaseTip[], dayWithinPhase: number): PhaseTip {
   const index = (Math.max(dayWithinPhase, 1) - 1) % tips.length; // dayWithinPhase is 1-indexed
@@ -16,7 +17,7 @@ export interface DailyPhaseContent {
 }
 
 export function getPhaseContent(phase: Phase): PhaseContent {
-  return PHASE_CONTENT[phase];
+  return PHASE_CONTENT[getLanguage()][phase];
 }
 
 export function getDailyPhaseContent(phase: Phase, dayWithinPhase: number, stage: PhaseStage): DailyPhaseContent {
@@ -30,14 +31,15 @@ export function getDailyPhaseContent(phase: Phase, dayWithinPhase: number, stage
   };
 }
 
-// "Menstrual", "Follicular", … or "Between seasons" once the storm is overdue.
+// "Menstrual", "Follicular", … or "Between seasons" once the storm is overdue: the clinical name
+// without "Phase", in every language (user, 2026-10-22).
 export function getPhaseLabel(phase: Phase | 'late'): string {
-  return phase === 'late' ? 'Between seasons' : getPhaseContent(phase).clinicalName.replace(/ Phase$/, '');
+  return t(`phase.label.${phase}`);
 }
 
 // The line under the season's title on Home and Season: "Menstrual · Day 2 of 28".
 export function formatSeasonSubtitle(phaseLabel: string, dayText: string): string {
-  return `${phaseLabel} · ${dayText}`;
+  return t('season.subtitle', { phase: phaseLabel, day: dayText });
 }
 
 // The season a day belongs to, with the stage and day count the Season screen needs.
@@ -66,8 +68,7 @@ export function getSeasonDay(status: CycleStatus, stormLength: number): SeasonDa
   }
 }
 
-// "Early spring", "Mid autumn", …
-export function getStageLabel(stage: PhaseStage, displayName: string): string {
-  const prefix = stage === 'early' ? 'Early' : stage === 'mid' ? 'Mid' : 'Late';
-  return `${prefix} ${displayName.toLowerCase()}`;
+// "Early spring", "Mid autumn", … (French needs its article: « Début du printemps »).
+export function getStageLabel(stage: PhaseStage, phase: Phase): string {
+  return t(`season.${stage}.${phase}`);
 }

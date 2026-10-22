@@ -1,8 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { CurrentCycleSummary, PassedCycle } from '../../domain/forecast';
 import { colors, spacing, typography } from '../../theme';
-import { CurrentCycleRow, NO_PASSED_CYCLES, PassedCycleRow } from '../cycles/CycleRow';
+import { CurrentCycleRow, PassedCycleRow } from '../cycles/CycleRow';
 import { Card, Divider, PressableScale } from '../ui';
+import { t } from '../../i18n';
 
 const SHOWN_ON_HOME = 2; // latest passed cycles under the current one
 
@@ -18,14 +19,14 @@ export default function YourCyclesCard({ current, passed, onOpen }: YourCyclesCa
   return (
     <View style={styles.group}>
       <View style={styles.header}>
-        <Text style={[typography.label, styles.label]}>Your cycles</Text>
+        <Text style={[typography.label, styles.label]}>{t('cycles.title')}</Text>
         <PressableScale
           onPress={() => onOpen()}
           hitSlop={spacing.sm}
           accessibilityRole="button"
-          accessibilityLabel="See all your cycles"
+          accessibilityLabel={t('home.seeAllCycles')}
         >
-          <Text style={[typography.body, styles.seeAllText]}>See all</Text>
+          <Text style={[typography.body, styles.seeAllText]}>{t('home.seeAll')}</Text>
         </PressableScale>
       </View>
       <Card>
@@ -37,7 +38,7 @@ export default function YourCyclesCard({ current, passed, onOpen }: YourCyclesCa
           </View>
         ))}
       </Card>
-      {passed.length === 0 && <Text style={[typography.label, styles.empty]}>{NO_PASSED_CYCLES}</Text>}
+      {passed.length === 0 && <Text style={[typography.label, styles.empty]}>{t('cycles.noneYet')}</Text>}
     </View>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import type { Language } from '../i18n';
 import { AppState } from 'react-native';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
@@ -9,8 +10,9 @@ import { remindersSupported, rescheduleReminders } from '../store/reminderSchedu
 const SETTLE_MS = 500;
 
 // Books the reminders again when the app opens or comes back (a new day may have started), and
-// whenever the cycle, the journal pages or the reminder switches change.
-export function useReminderScheduling(): void {
+// whenever the cycle, the journal pages, the reminder switches or the app's language change (a
+// reminder booked earlier keeps the words of its day).
+export function useReminderScheduling(language: Language): void {
   useEffect(() => {
     if (!remindersSupported) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -34,5 +36,5 @@ export function useReminderScheduling(): void {
       unsubscribes.forEach((unsubscribe) => unsubscribe());
       appState.remove();
     };
-  }, []);
+  }, [language]);
 }

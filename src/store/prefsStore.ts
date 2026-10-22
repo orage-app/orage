@@ -15,16 +15,20 @@ import {
 import { ExportPrefs, FORECAST_VIEWS, ForecastView } from '../domain/settings';
 import { checkOneOf, checkReminderPrefs, checkRemindersOffered } from '../domain/dataValidation';
 import { getCheckedJSON, removeKey, setJSON } from './storage';
+import { LANGUAGE_PREFS, LanguagePref } from '../i18n';
 
 const FORECAST_VIEW_KEY = 'forecastView';
 const REMINDERS_KEY = 'reminders';
 const REMINDERS_OFFERED_KEY = 'remindersOffered';
+const LANGUAGE_KEY = 'language';
 
 export type { ForecastView };
 
 interface PrefsStore {
   forecastView: ForecastView; // the Forecast opens on the view last picked, the list at first
   setForecastView: (view: ForecastView) => void;
+  language: LanguagePref; // Settings' Language: « Automatic » (the phone's) until one is picked
+  setLanguage: (language: LanguagePref) => void;
   reminders: ReminderPrefs;
   setReminderEnabled: (kind: ReminderKind, enabled: boolean, todayISO: string) => void;
   setJournalTime: (time: ReminderTime) => void;
@@ -51,6 +55,7 @@ export const usePrefsStore = create<PrefsStore>((set, get) => {
 
   return {
     forecastView: getCheckedJSON(FORECAST_VIEW_KEY, (saved) => checkOneOf(saved, FORECAST_VIEWS)) ?? 'list',
+    language: getCheckedJSON(LANGUAGE_KEY, (saved) => checkOneOf(saved, LANGUAGE_PREFS)) ?? 'auto',
     reminders: loadReminders(),
     journalOfferDue: false,
     remindersOffered: getCheckedJSON(REMINDERS_OFFERED_KEY, checkRemindersOffered) ?? NO_REMINDERS_OFFERED,
@@ -58,6 +63,11 @@ export const usePrefsStore = create<PrefsStore>((set, get) => {
     setForecastView: (forecastView) => {
       setJSON(FORECAST_VIEW_KEY, forecastView);
       set({ forecastView });
+    },
+
+    setLanguage: (language) => {
+      setJSON(LANGUAGE_KEY, language);
+      set({ language });
     },
 
     setReminderEnabled: (kind, enabled, todayISO) => {
@@ -87,14 +97,16 @@ export const usePrefsStore = create<PrefsStore>((set, get) => {
       setJSON(FORECAST_VIEW_KEY, prefs.forecastView);
       setJSON(REMINDERS_KEY, prefs.reminders);
       setJSON(REMINDERS_OFFERED_KEY, prefs.remindersOffered);
-      set(prefs);
+      if (prefs.language) setJSON(LANGUAGE_KEY, prefs.language);
+      set({ ...prefs, language: prefs.language ?? 'auto' });
     },
 
     clearPrefs: () => {
       removeKey(FORECAST_VIEW_KEY);
       removeKey(REMINDERS_KEY);
       removeKey(REMINDERS_OFFERED_KEY);
-      set({ forecastView: 'list', reminders: DEFAULT_REMINDER_PREFS, remindersOffered: NO_REMINDERS_OFFERED });
+      removeKey(LANGUAGE_KEY);
+      set({ forecastView: 'list', reminders: DEFAULT_REMINDER_PREFS, remindersOffered: NO_REMINDERS_OFFERED, language: 'auto' });
     },
   };
 });

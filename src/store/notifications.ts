@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Linking } from 'react-native';
+import { t } from '../i18n';
 
 // Android never lets an app change a channel's sound or vibration once made: the first one
 // ('reminders') was made without vibration, so reminders only buzzed on a phone set to vibrate
@@ -15,7 +16,7 @@ export const notificationsSupported = true;
 // Android 13+ asks only once a channel exists, so the channel is made first.
 export async function ensureChannel(): Promise<void> {
   await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
-    name: 'Reminders',
+    name: t('settings.reminders'),
     importance: Notifications.AndroidImportance.DEFAULT,
     enableVibrate: true, // the phone's usual pattern
   });

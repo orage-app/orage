@@ -4,6 +4,7 @@ import { ReminderOfferState } from '../../hooks/useReminderOffer';
 import { colors, spacing, typography } from '../../theme';
 import Icon from '../Icon';
 import { Button, Card } from '../ui';
+import { t } from '../../i18n';
 
 // Home's one-time offer of the storm reminders, until it's answered (Turn on or Not now). Home
 // mounts it only while the offer is visible.
@@ -18,8 +19,8 @@ export default function ReminderOfferCard({ refused, turnOn, notNow, openSetting
       </View>
       <Text style={[typography.body, styles.body]}>{body}</Text>
       <View style={styles.actions}>
-        <Button label={refused ? 'Open settings' : 'Turn on'} onPress={refused ? openSettings : turnOn} compact />
-        <Button label="Not now" variant="link" onPress={notNow} />
+        <Button label={refused ? t('reminders.openSettings') : t('reminders.turnOn')} onPress={refused ? openSettings : turnOn} compact />
+        <Button label={t('common.notNow')} variant="link" onPress={notNow} />
       </View>
     </Card>
   );

@@ -1,6 +1,7 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { isExportFileName, OrageExport } from '../domain/settings';
+import { t } from '../i18n';
 
 // Writes the export to a .json file in the cache and opens the system share sheet. The file stays
 // until the next export, the next launch or Delete my data (removeExportFiles): the app it was
@@ -13,7 +14,7 @@ export async function shareExport(data: OrageExport, fileName: string): Promise<
   await Sharing.shareAsync(file.uri, {
     mimeType: 'application/json',
     UTI: 'public.json',
-    dialogTitle: 'Export your Orage data',
+    dialogTitle: t('backup.shareTitle'),
   });
 }
 
