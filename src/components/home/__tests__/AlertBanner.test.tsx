@@ -5,12 +5,22 @@ import AlertBanner, { getBannerLabel } from '../AlertBanner';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-// The sheet stands in as always shown, so a second opening lands on an open sheet.
+// The sheet records its calls; the test ends a dismissal by calling its onDismiss.
+const mockSheet = { calls: [] as string[], onDismiss: undefined as undefined | (() => void) };
 jest.mock('../../ui', () => {
   const { createElement } = jest.requireActual('react');
   const { View } = jest.requireActual('react-native');
-  const SheetModal = ({ sheetRef, children }: { sheetRef: { current: unknown }; children: unknown }) => {
-    sheetRef.current = { present: () => {}, dismiss: () => {} };
+  const SheetModal = ({
+    sheetRef,
+    children,
+    onDismiss,
+  }: {
+    sheetRef: { current: unknown };
+    children: unknown;
+    onDismiss?: () => void;
+  }) => {
+    sheetRef.current = { present: () => mockSheet.calls.push('present'), dismiss: () => mockSheet.calls.push('dismiss') };
+    mockSheet.onDismiss = onDismiss;
     return children;
   };
   const PressableScale = ({ children }: { children: unknown }) => createElement(View, null, children);
@@ -36,19 +46,48 @@ function banner(openSignal?: number) {
 }
 
 describe('AlertBanner', () => {
-  it('a reminder tapped while the Update sheet is open goes to the storm step', () => {
+  beforeEach(() => {
+    mockSheet.calls = [];
+  });
+
+  it('a reminder tapped from plain Home opens the storm step at once', () => {
     let renderer!: ReactTestRenderer;
     act(() => {
       renderer = create(banner());
     });
-    expect(renderer.toJSON()).toContain('choose');
-
     act(() => renderer.update(banner(1)));
+    expect(mockSheet.calls).toEqual(['present']);
+    expect(renderer.toJSON()).toContain('storm');
+  });
+
+  it('a reminder tapped while the Update sheet is open opens it again once it is gone (E16)', () => {
+    let renderer!: ReactTestRenderer;
+    act(() => {
+      renderer = create(banner());
+    });
+    act(() => renderer.root.findByProps({ accessibilityRole: 'button' }).props.onPress());
+    expect(renderer.toJSON()).toContain('choose');
+    mockSheet.calls = [];
+
+    // The reminder closes the sheet (openReminder); presenting it while it closes lost to the close.
+    act(() => renderer.update(banner(1)));
+    expect(mockSheet.calls).toEqual(['dismiss']);
+
+    act(() => mockSheet.onDismiss?.());
+    expect(mockSheet.calls).toEqual(['dismiss', 'present']);
     expect(renderer.toJSON()).toContain('storm');
 
-    // A second reminder starts it afresh too.
+    // A second reminder over the sheet the first one opened starts it afresh too.
+    mockSheet.calls = [];
     act(() => renderer.update(banner(2)));
+    act(() => mockSheet.onDismiss?.());
+    expect(mockSheet.calls).toEqual(['dismiss', 'present']);
     expect(renderer.toJSON()).toContain('storm');
+
+    // Closed for good afterwards: nothing more opens on its own.
+    mockSheet.calls = [];
+    act(() => mockSheet.onDismiss?.());
+    expect(mockSheet.calls).toEqual([]);
   });
 
   it('shows only the message, then Update (no second line, TEST_FINDINGS P4)', () => {

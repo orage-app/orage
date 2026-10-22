@@ -28,14 +28,33 @@ export default function AlertBanner({ icon, message, renderSheet, openSignal }: 
   // Each opening starts the content afresh, even over an open sheet (a reminder tapped while the
   // Update sheet is up goes straight to the storm step).
   const [opening, setOpening] = useState(0);
+  // Whether the sheet is up (or still closing), and a reminder waiting for it to be gone: a
+  // reminder tap closes every small sheet first (openReminder), and presenting the same sheet while
+  // it closes lost to the close, so nothing opened (TEST_FINDINGS E16).
+  const shown = useRef(false);
+  const signalWaiting = useRef(false);
   const open = (signal: boolean) => {
     setFromSignal(signal);
     setOpening((n) => n + 1);
+    shown.current = true;
     sheetRef.current?.present();
+  };
+  const onDismiss = () => {
+    shown.current = false;
+    if (signalWaiting.current) {
+      signalWaiting.current = false;
+      open(true);
+    }
   };
 
   useEffect(() => {
-    if (openSignal) open(true);
+    if (!openSignal) return;
+    if (shown.current) {
+      signalWaiting.current = true;
+      sheetRef.current?.dismiss();
+    } else {
+      open(true);
+    }
   }, [openSignal]);
 
   return (
@@ -56,7 +75,7 @@ export default function AlertBanner({ icon, message, renderSheet, openSignal }: 
         </Text>
       </PressableScale>
 
-      <SheetModal sheetRef={sheetRef}>
+      <SheetModal sheetRef={sheetRef} onDismiss={onDismiss}>
         <Fragment key={opening}>{renderSheet(() => sheetRef.current?.dismiss(), fromSignal)}</Fragment>
       </SheetModal>
     </>
