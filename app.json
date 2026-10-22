@@ -67,7 +67,13 @@
       ],
       "./plugins/withDevVariant",
       "./plugins/withReleaseNoInternet",
-      "expo-localization"
+      [
+        "expo-localization",
+        {
+          "supportedLocales": ["en", "fr"],
+          "allowDynamicLocaleChangesAndroid": true
+        }
+      ]
     ]
   }
 }

@@ -19,6 +19,7 @@ import { fr } from '../fr';
 import { capitalize, getLanguage, LANGUAGES, pluralForm, resolveLanguage, setLanguage, t, translate } from '..';
 import { formatTime } from '../dates';
 import type { Message } from '../catalog';
+import app from '../../../app.json';
 
 afterEach(() => setLanguage('en'));
 
@@ -38,6 +39,15 @@ describe('resolveLanguage', () => {
   it('falls back to English when the phone speaks none of them', () => {
     expect(resolveLanguage('auto', ['de-DE', 'es-ES'])).toBe('en');
     expect(resolveLanguage('auto', [])).toBe('en');
+  });
+});
+
+describe('the phone', () => {
+  it('lists every language Orage speaks, so its per-app language setting offers them (expo-localization)', () => {
+    const plugin = app.expo.plugins.find((p) => Array.isArray(p) && p[0] === 'expo-localization') as [string, { supportedLocales: string[]; allowDynamicLocaleChangesAndroid: boolean }];
+    expect(plugin[1].supportedLocales).toEqual([...LANGUAGES]);
+    // A change there reaches the app in place (useLocales), without restarting the screen.
+    expect(plugin[1].allowDynamicLocaleChangesAndroid).toBe(true);
   });
 });
 
