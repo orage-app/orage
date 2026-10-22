@@ -59,18 +59,27 @@ export default function SheetScreen({
   const leaving = useRef(false);
   const bypass = useRef(false);
   const pendingAction = useRef<NavigationAction | null>(null);
+  // What the last blocked close was asked by: a navigation (a reminder tapped over a draft), or
+  // nothing (drag, backdrop, back, close()). Close on the "Close without saving?" card carries it
+  // out; dropping it ended every such close on a plain goBack (TEST_FINDINGS E17).
+  const blockedAction = useRef<NavigationAction | null>(null);
   // Latest props for the callbacks below, which gorhom and the navigator hold on to.
   const guard = useRef({ canClose, onBlockedClose });
   guard.current = { canClose, onBlockedClose };
   const isBlocked = () => !bypass.current && !guard.current.canClose;
+  const askFirst = (action: NavigationAction | null) => {
+    blockedAction.current = action;
+    guard.current.onBlockedClose?.();
+  };
 
   useImperativeHandle(ref, () => ({
     close: () => {
-      if (isBlocked()) guard.current.onBlockedClose?.();
+      if (isBlocked()) askFirst(null);
       else sheetRef.current?.close();
     },
     forceClose: () => {
       bypass.current = true;
+      pendingAction.current = blockedAction.current;
       sheetRef.current?.close();
     },
   }));
@@ -95,7 +104,7 @@ export default function SheetScreen({
         if (leaving.current) return;
         e.preventDefault();
         if (isBlocked()) {
-          guard.current.onBlockedClose?.();
+          askFirst(e.data.action);
           return;
         }
         pendingAction.current = e.data.action;
@@ -108,7 +117,7 @@ export default function SheetScreen({
   const onAnimate = useCallback((_from: number, to: number) => {
     if (to !== -1 || !isBlocked()) return;
     sheetRef.current?.snapToIndex(0);
-    guard.current.onBlockedClose?.();
+    askFirst(null);
   }, []);
 
   const onChange = useCallback(
@@ -116,7 +125,7 @@ export default function SheetScreen({
       if (index !== -1) return;
       if (isBlocked()) {
         sheetRef.current?.snapToIndex(0);
-        guard.current.onBlockedClose?.();
+        askFirst(null);
         return;
       }
       leaving.current = true;
@@ -135,7 +144,7 @@ export default function SheetScreen({
         disappearsOnIndex={-1}
         opacity={1}
         pressBehavior={canClose ? 'close' : 0}
-        onPress={canClose ? undefined : () => guard.current.onBlockedClose?.()}
+        onPress={canClose ? undefined : () => askFirst(null)}
         style={[props.style, styles.scrim]}
       />
     ),
