@@ -322,6 +322,7 @@ function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onSkip 
           onChangeText={(notes) => onDraftChange({ ...draft, notes })}
           placeholder="Woke up feeling light and ready to go…"
           placeholderTextColor={colors.handInkFaint}
+          {...colors.textInput}
           multiline
           textAlignVertical="top"
         />

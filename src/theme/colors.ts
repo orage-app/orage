@@ -47,6 +47,9 @@ export const colors = {
   // The app's one action colour, navy like the primary buttons (TEST_FINDINGS P3: teal left the theme).
   handAccent: palette.ink, // journal: "Next" / "Save this page" links, filled buttons ("Start journaling")
   scrim: 'rgba(15, 23, 42, 0.25)', // behind the confirm card
+  // Typing: the cursor and selection handles in the action navy, the selected text under a light
+  // navy wash (Android's default accent was teal, TEST_FINDINGS E23). Spread on every text field.
+  textInput: { cursorColor: palette.ink, selectionHandleColor: palette.ink, selectionColor: 'rgba(15, 23, 42, 0.2)' },
 
   // Bottom sheets, toggles, destructive rows.
   // Opaque: at 96% the Welcome's "Restore from a file" link showed through the restore sheets (TEST_FINDINGS E2).

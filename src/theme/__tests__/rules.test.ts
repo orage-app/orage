@@ -30,6 +30,19 @@ describe('action colour', () => {
     expect(colors.handAccent).toBe(colors.textPrimary);
   });
 
+  // TEST_FINDINGS E23: the journal note's cursor was Android's teal.
+  it('the cursor and selection are navy, on every text field', () => {
+    expect(colors.textInput.cursorColor).toBe(colors.textPrimary);
+    expect(colors.textInput.selectionHandleColor).toBe(colors.textPrimary);
+    expect(colors.textInput.selectionColor).toBe('rgba(15, 23, 42, 0.2)');
+    const fields = sourceFiles().flatMap((file) => {
+      const source = fs.readFileSync(file, 'utf8');
+      return [...source.matchAll(/<(\w*TextInput|NoteInput)\b[\s\S]*?\/>/g)].map((m) => ({ file: relative(file), tag: m[0] }));
+    });
+    expect(fields.length).toBeGreaterThan(0);
+    expect(fields.filter(({ tag }) => !tag.includes('{...colors.textInput}'))).toEqual([]);
+  });
+
   it('no teal anywhere in the source or the theme', () => {
     const files = [...sourceFiles(), path.join(SRC, 'theme/colors.ts')];
     expect(files.filter((file) => /#5f958d/i.test(fs.readFileSync(file, 'utf8'))).map(relative)).toEqual([]);
