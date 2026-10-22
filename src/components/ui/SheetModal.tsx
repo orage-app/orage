@@ -1,4 +1,4 @@
-import { ReactNode, RefObject, useCallback, useState } from 'react';
+import { ReactNode, RefObject, useCallback, useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import {
   BottomSheetBackdrop,
@@ -9,6 +9,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHardwareBack } from '../../hooks/useHardwareBack';
 import { colors, radii, shadows, sizes, spacing } from '../../theme';
+import { useOpenSheets } from './openSheets';
 
 interface SheetModalProps {
   sheetRef: RefObject<BottomSheetModal | null>;
@@ -22,6 +23,12 @@ export default function SheetModal({ sheetRef, children, onDismiss }: SheetModal
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   useHardwareBack(open, () => sheetRef.current?.dismiss());
+  // Counted while up, so the screens behind are hidden from screen readers (HiddenBehindSheets).
+  useEffect(() => {
+    if (!open) return;
+    useOpenSheets.getState().opened();
+    return () => useOpenSheets.getState().closed();
+  }, [open]);
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={1} style={[props.style, styles.scrim]} />

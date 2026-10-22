@@ -7,6 +7,7 @@ import OnboardingScreen from '../screens/onboarding/OnboardingScreen';
 import JournalOfferSheet from '../components/journal/JournalOfferSheet';
 import JournalScreen from '../screens/JournalScreen';
 import YourCyclesScreen from '../screens/YourCyclesScreen';
+import HiddenBehindSheets from './HiddenBehindSheets';
 import TabNavigator, { MainTabsParamList } from './TabNavigator';
 import { getTodayISO } from '../domain/dateMath';
 import { ReminderKind } from '../domain/reminders';
@@ -50,17 +51,19 @@ export default function RootNavigator() {
 
   return (
     <NavigationContainer ref={navigationRef} onReady={() => setNavigationReady(true)}>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {hasOnboarded ? (
-          <>
-            <Stack.Screen name="MainTabs" component={TabNavigator} />
-            <Stack.Screen name="Journal" component={JournalScreen} options={SHEET_ROUTE} />
-            <Stack.Screen name="YourCycles" component={YourCyclesScreen} options={SHEET_ROUTE} />
-          </>
-        ) : (
-          <Stack.Screen name="Onboarding" component={OnboardingScreen} />
-        )}
-      </Stack.Navigator>
+      <HiddenBehindSheets>
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          {hasOnboarded ? (
+            <>
+              <Stack.Screen name="MainTabs" component={TabNavigator} />
+              <Stack.Screen name="Journal" component={JournalScreen} options={SHEET_ROUTE} />
+              <Stack.Screen name="YourCycles" component={YourCyclesScreen} options={SHEET_ROUTE} />
+            </>
+          ) : (
+            <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+          )}
+        </Stack.Navigator>
+      </HiddenBehindSheets>
       {hasOnboarded && <JournalOfferSheet />}
     </NavigationContainer>
   );
