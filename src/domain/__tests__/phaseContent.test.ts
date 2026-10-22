@@ -134,6 +134,16 @@ describe('phase content copy', () => {
     const summer = phases.find((p) => p.id === 'ovulatory')!;
     expect(copyOf(summer)).not.toMatch(/\bweek/i);
   });
+
+  // TEST_FINDINGS E24: late autumn read the same list of heavy days twice, in the summary and just below.
+  it('names the heavy days of late autumn once, in the late paragraph', () => {
+    const { summary, late } = getPhaseContent('luteal').overview;
+    for (const word of ['irritability', 'low mood', 'puffiness', 'tiredness']) {
+      expect(late).toContain(word);
+      expect(summary).not.toContain(word);
+    }
+    expect(summary).toMatch(/the light slowly dims\.$/);
+  });
 });
 
 describe('formatSeasonSubtitle', () => {
