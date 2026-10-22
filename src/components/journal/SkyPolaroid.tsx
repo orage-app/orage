@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { Image, StyleSheet, Text } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
-import { getPhaseLabel } from '../../domain/phaseContent';
 import { JournalSky } from '../../domain/types';
 import { getPaintingSource } from '../../illustrations';
 import { colors, radii, shadows, sizes, spacing, springs, typography } from '../../theme';
@@ -21,8 +20,10 @@ const DROP_SCALE = 0.85;
 
 const IMAGE_RATIO = 1.35; // landscape crop, as in the mockup
 
-export function skyCaption(sky: Pick<JournalSky, 'phase' | 'weather'>): string {
-  return `${getPhaseLabel(sky.phase)} · ${sky.weather}`;
+// The weather word only: with the season's name in front, a late sky ("Between seasons · Storm
+// incoming") didn't fit the card's one line (TEST_FINDINGS E39).
+export function skyCaption(sky: Pick<JournalSky, 'weather'>): string {
+  return sky.weather;
 }
 
 export default function SkyPolaroid({ sky, width = sizes.polaroid, tilted = false, animateIn = false }: SkyPolaroidProps) {
