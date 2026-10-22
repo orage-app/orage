@@ -45,7 +45,7 @@ import type { MainTabsParamList } from '../navigation/TabNavigator';
 import { usePrefsStore } from '../store/prefsStore';
 import { clearAllData, exportAllData } from '../store/userData';
 import { colors, gradients, spacing, typography } from '../theme';
-import { t } from '../i18n';
+import { LANGUAGE_PREFS, LanguagePref, t, translate } from '../i18n';
 
 type EditingRow = LengthKind | null;
 
@@ -175,6 +175,8 @@ export default function SettingsScreen() {
 
         {notificationsSupported && <RemindersSection todayISO={todayISO} />}
 
+        <LanguageSection />
+
         <View style={styles.section}>
           <SectionHeader label={t('settings.yourData')} inset />
           <Card>
@@ -229,6 +231,36 @@ function formatStartDate(dateISO: string, todayISO: string): string {
   return parseISODate(dateISO).getUTCFullYear() === parseISODate(todayISO).getUTCFullYear()
     ? formatMonthDay(dateISO)
     : formatMonthDayYear(dateISO);
+}
+
+// « Automatique » (the phone's language, the default), or a language named in itself. A pick
+// rebuilds every screen in it at once (RootNavigator) and rebooks the reminders.
+function LanguageSection() {
+  const language = usePrefsStore((s) => s.language);
+  const setLanguage = usePrefsStore((s) => s.setLanguage);
+  const label = (pref: LanguagePref) => (pref === 'auto' ? t('settings.languageAuto') : translate(pref, 'language.name'));
+
+  return (
+    <View style={styles.section}>
+      <SectionHeader label={t('settings.language')} inset />
+      <Card>
+        <View style={[styles.choices, styles.languageChoices]}>
+          {LANGUAGE_PREFS.map((pref) => (
+            <PressableScale
+              key={pref}
+              onPress={() => setLanguage(pref)}
+              accessibilityRole="button"
+              accessibilityLabel={label(pref)}
+              accessibilityState={{ selected: pref === language }}
+            >
+              <Chip label={label(pref)} background={colors.divider} selected={pref === language} />
+            </PressableScale>
+          ))}
+        </View>
+        <Text style={[typography.label, styles.languageNote]}>{t('settings.languageNote')}</Text>
+      </Card>
+    </View>
+  );
 }
 
 type JournalEditing = 'frequency' | 'time' | null;
@@ -325,6 +357,8 @@ const styles = StyleSheet.create({
   offAction: { flexDirection: 'row', marginTop: spacing.sm },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   secondary: { color: colors.textSecondary },
+  languageChoices: { paddingTop: spacing.lg, paddingBottom: spacing.md },
+  languageNote: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   // "It varies a lot", a plain link centred under the cycle's stepper (TEST_FINDINGS P2).
   varies: { paddingBottom: spacing.lg },
   version: { textAlign: 'center' },

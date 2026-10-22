@@ -283,6 +283,10 @@ export const fr: Catalog = {
   'settings.time': 'Heure',
   'settings.halfHourEarlier': 'Une demi-heure plus tôt',
   'settings.halfHourLater': 'Une demi-heure plus tard',
+  'settings.language': 'Langue',
+  'settings.languageAuto': 'Automatique',
+  'settings.languageNote': 'Automatique suit la langue de ton téléphone\u00a0: le français sur un téléphone en français, l’anglais sinon.',
+  'language.name': 'Français',
 
   // Storm and cycle lengths (Settings and onboarding)
   'lengths.varies': 'Ça varie',

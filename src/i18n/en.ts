@@ -279,6 +279,10 @@ export const en = {
   'settings.time': 'Time',
   'settings.halfHourEarlier': 'Half an hour earlier',
   'settings.halfHourLater': 'Half an hour later',
+  'settings.language': 'Language',
+  'settings.languageAuto': 'Automatic',
+  'settings.languageNote': 'Automatic speaks your phone’s language: French on a phone in French, English otherwise.',
+  'language.name': 'English', // the language named in itself, in Settings' choices
 
   // Storm and cycle lengths (Settings and onboarding)
   'lengths.varies': 'It varies',
