@@ -23,9 +23,12 @@ export function getStatusPhase(status: CycleStatus): ForecastPhase {
 }
 
 // Status of a date inside a cycle whose storm window [start, end] is known (actual or projected).
+// A projected storm ends with its cycle at the latest (cycles shorter than a storm, rare), so its
+// sky knows its real last day.
 function statusInCycle(averages: CycleAverages, start: string, end: string, dateISO: string): DayStatus {
+  const cycleEnd = addDays(start, averages.cycleLength - 1);
   return {
-    status: getStatusForCycleDay(averages, { periodStartDate: start, periodEndDate: end }, dateISO),
+    status: getStatusForCycleDay(averages, { periodStartDate: start, periodEndDate: end < cycleEnd ? end : cycleEnd }, dateISO),
     cycleDay: daysBetween(start, dateISO) + 1,
     cycleStartDate: start,
     isEstimated: false,
@@ -184,7 +187,7 @@ export function getDayStatus(
 
   // Today and earlier in the current cycle: exactly what has been confirmed.
   if (dateISO <= todayISO) {
-    const status = getStatusForCycleDay(current, currentCycle, dateISO);
+    const status = getStatusForCycleDay(current, currentCycle, dateISO, todayISO);
     return { status, cycleDay, cycleStartDate: currentStart, isEstimated: false };
   }
 

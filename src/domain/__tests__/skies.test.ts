@@ -17,7 +17,8 @@ describe('sky table', () => {
   it('offers every picture once, under one painting', () => {
     const pictureOf = (p: PaintingId) =>
       createHash('md5').update(readFileSync(join(__dirname, `../../../assets/illustrations/${p}.webp`))).digest('hex');
-    const used = [...new Set(Object.values(SKY_DAYS).flat())];
+    // The light rain painting sits on no day: it shows only on a day the person marks (E27).
+    const used = [...new Set([...Object.values(SKY_DAYS).flat(), LIGHT_RAIN_PAINTING])];
     expect(used.every((p) => ALL_PAINTINGS.includes(p))).toBe(true);
     const usedPictures = used.map(pictureOf);
     expect(new Set(usedPictures).size).toBe(used.length);
@@ -84,30 +85,17 @@ describe('sky words', () => {
 });
 
 describe('sky stages', () => {
-  // What each reference day may show, along a storm's story: the storm builds (1-3), lets go (4-5)
-  // and clears (6); dry days after; the sky gathers before the next one (26-28) and while it's late.
+  // What each reference day may show, along a storm's story: its peak (1-2), rain (3), easing (4),
+  // its last day easing or clearing (5), clearing (6); dry days after; the sky gathers before the next one (26-28) and while it's late.
   const allowedOnDay = (day: number): SkyStage[] => {
     if (day <= 2) return ['peak'];
-    if (day === 3) return ['peak', 'rain'];
-    if (day === 4) return ['rain', 'easing'];
+    if (day === 3) return ['rain'];
+    if (day === 4) return ['easing'];
     if (day === 5) return ['easing', 'clearing'];
     if (day === 6) return ['clearing'];
     if (day <= 25) return ['dry'];
     if (day <= 27) return ['dry', 'gathering'];
     return ['gathering'];
-  };
-
-  // Known misfits, each an open finding (docs/TEST_FINDINGS.md): take its line out with the fix.
-  const KNOWN: Record<string, string> = {
-    '3 day-05-b': 'E28 Gale in the middle of a storm',
-    '5 day-07-a': 'E27 Light rain on a storm day',
-    '29 day-07-a': 'E27 Light rain on a late day',
-    '30 day-07-a': 'E27 Light rain on a late day',
-    '29 shared-backup-storm-rain': 'E22 Heavy rain on a late day',
-    '30 shared-backup-storm-rain': 'E22 Heavy rain on a late day',
-    '31 shared-backup-storm-rain': 'E22 Heavy rain on a late day',
-    '32 shared-backup-storm-rain': 'E22 Heavy rain on a late day',
-    '33 shared-backup-storm-rain': 'E22 Heavy rain on a late day',
   };
 
   const fits = (day: number, painting: PaintingId) =>
@@ -125,14 +113,7 @@ describe('sky stages', () => {
     const misfits = Object.entries(SKY_DAYS).flatMap(([day, paintings]) =>
       paintings.filter((p) => !fits(Number(day), p)).map((p) => `${day} ${p}`)
     );
-    expect(misfits.filter((m) => !KNOWN[m])).toEqual([]);
+    expect(misfits).toEqual([]);
   });
 
-  it('lists only misfits that are still there', () => {
-    for (const key of Object.keys(KNOWN)) {
-      const [day, painting] = key.split(' ');
-      expect(SKY_DAYS[Number(day)]).toContain(painting);
-      expect(fits(Number(day), painting as PaintingId)).toBe(false);
-    }
-  });
 });

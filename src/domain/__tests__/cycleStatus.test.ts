@@ -1,6 +1,6 @@
 import { CurrentCycle, CycleSettings } from '../types';
 import { getEffectiveAverages } from '../cycleStats';
-import { formatCycleDay, getCycleDayNumber, getCycleStatus, getSeasonLengths, getStatusForCycleDay } from '../cycleStatus';
+import { formatCycleDay, getCycleDayNumber, getCycleStatus, getSeasonLengths, getStatusForCycleDay, getStormReferenceDay } from '../cycleStatus';
 import { addDays } from '../dateMath';
 
 const fallback: CycleSettings = { averageCycleLength: 28, averagePeriodLength: 5 };
@@ -15,9 +15,61 @@ describe('getCycleStatus — period (still bleeding)', () => {
     expect(status).toEqual({ kind: 'period', dayOfPeriod: 3, overdue: false, referenceDay: 3 });
   });
 
-  it('flags overdue once past the average period length, capping the reference day at 5', () => {
+  it('flags overdue once past the average period length, on an easing sky (no end yet: it might go on)', () => {
     const status = statusOn({ periodStartDate: '2026-03-01' }, '2026-03-07');
-    expect(status).toEqual({ kind: 'period', dayOfPeriod: 7, overdue: true, referenceDay: 5 });
+    expect(status).toEqual({ kind: 'period', dayOfPeriod: 7, overdue: true, referenceDay: 4 });
+  });
+
+  it('a storm’s logged last day is sky day 5, or 4 (easing) for a storm under 5 days', () => {
+    const status = statusOn({ periodStartDate: '2026-03-01', periodEndDate: '2026-03-06' }, '2026-03-06');
+    expect(status).toEqual({ kind: 'period', dayOfPeriod: 6, overdue: false, referenceDay: 5 });
+    const short = statusOn({ periodStartDate: '2026-03-01', periodEndDate: '2026-03-03' }, '2026-03-03');
+    expect(short).toEqual({ kind: 'period', dayOfPeriod: 3, overdue: false, referenceDay: 4 });
+  });
+
+  it('before a one-day storm’s start (the phone’s date went back), storm day 1 on its peak', () => {
+    const status = statusOn({ periodStartDate: '2026-03-10', periodEndDate: '2026-03-10' }, '2026-03-08');
+    expect(status).toEqual({ kind: 'period', dayOfPeriod: 1, overdue: false, referenceDay: 1 });
+  });
+});
+
+// TEST_FINDINGS E21, E29, E35: a storm's days spread over the sky days 1-5 by its length.
+describe('getStormReferenceDay', () => {
+  const daysOf = (length: number) => Array.from({ length }, (_, i) => getStormReferenceDay(i + 1, length, { usualLength: 5, daysSoFar: length }));
+
+  it('keeps the first days and eases after them; a storm of 5 days or more ends on day 5', () => {
+    expect(daysOf(1)).toEqual([4]);
+    expect(daysOf(2)).toEqual([1, 4]);
+    expect(daysOf(3)).toEqual([1, 2, 4]);
+    expect(daysOf(4)).toEqual([1, 2, 3, 4]);
+    expect(daysOf(5)).toEqual([1, 2, 3, 4, 5]);
+    expect(daysOf(7)).toEqual([1, 2, 3, 4, 4, 4, 5]);
+    expect(daysOf(10)).toEqual([1, 2, 3, 4, 4, 4, 4, 4, 4, 5]);
+  });
+
+  it('never steps back, ends easing, and only a last day after an easing one is 5, whatever the length', () => {
+    for (let length = 1; length <= 15; length++) {
+      const days = daysOf(length);
+      for (let i = 1; i < days.length; i++) expect(days[i]).toBeGreaterThanOrEqual(days[i - 1]);
+      expect(days.at(-1)).toBeGreaterThanOrEqual(4);
+      days.forEach((d, i) => d === 5 && expect([i, days[i - 1]]).toEqual([length - 1, 4]));
+    }
+  });
+
+  it('a storm with no end yet: today eases from its usual last day, past its usual length too, never day 5', () => {
+    // Each morning of a storm with no end: today's sky day.
+    const todays = (usual: number) =>
+      Array.from({ length: 7 }, (_, i) => getStormReferenceDay(i + 1, undefined, { usualLength: usual, daysSoFar: i + 1 }));
+    expect(todays(5)).toEqual([1, 2, 3, 4, 4, 4, 4]);
+    expect(todays(3)).toEqual([1, 2, 4, 4, 4, 4, 4]);
+    expect(todays(1)).toEqual([4, 4, 4, 4, 4, 4, 4]);
+    // Day 7 of a storm with no end: its usual last day, gone past, keeps its own sky; the days
+    // after it ease (§9 Q4).
+    const pastDays = (usual: number) =>
+      Array.from({ length: 7 }, (_, i) => getStormReferenceDay(i + 1, undefined, { usualLength: usual, daysSoFar: 7 }));
+    expect(pastDays(1)).toEqual([1, 4, 4, 4, 4, 4, 4]);
+    expect(pastDays(2)).toEqual([1, 2, 4, 4, 4, 4, 4]);
+    expect(pastDays(5)).toEqual([1, 2, 3, 4, 4, 4, 4]);
   });
 });
 

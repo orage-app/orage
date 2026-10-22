@@ -458,10 +458,18 @@ const NEXT_STAGES: Record<SkyStage, SkyStage[]> = {
 
 const D7: Check = ({ now }) => {
   const out: Failure[] = [];
-  for (const [a, b] of pairs(now.screens.forecast)) {
+  const days = now.screens.forecast;
+  const after = new Map(days.map((d, i) => [d.date, days[i + 1]]));
+  // A storm of one day: its first day is also its last, which eases (D3), so it starts easing (user,
+  // 2026-10-22). On the list's last row there's no next day to tell: it may be one.
+  const oneDay = (d: ForecastDayView) => {
+    const next = after.get(d.date);
+    return !next || !isStorm(next) || next.day.cycleStartDate !== d.day.cycleStartDate;
+  };
+  for (const [a, b] of pairs(days)) {
     if (a.lightRain || b.lightRain) continue;
     // A storm may start from any sky (a storm logged early jumps dry → peak).
-    if (isStorm(b) && b.day.cycleDay === 1 && has(b.painting, 'peak')) continue;
+    if (isStorm(b) && b.day.cycleDay === 1 && (has(b.painting, 'peak') || (oneDay(b) && has(b.painting, 'easing')))) continue;
     const ok = stages(a.painting).some((sa) => stages(b.painting).some((sb) => NEXT_STAGES[sa].includes(sb)));
     if (!ok) {
       out.push(

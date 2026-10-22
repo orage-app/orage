@@ -36,7 +36,34 @@ export function getSeasonLengths(daysAfterStorm: number): [number, number, numbe
   return [spring, summer, Math.max(1, days - spring - summer)];
 }
 
-const MENSTRUAL_ART_DAY_COUNT = 5;
+// A storm's days over the sky table's storm days (src/content/skies.ts): 1-2 its peak, 3 rain,
+// 4 easing, 5 a last day after easing ones (easing or clearing). Its first days keep their own
+// number and the days after them ease (4), so a storm of any length runs through the story in
+// order and never steps back (TEST_FINDINGS E21, E29, E35); a storm of 5 days or more ends on 5,
+// a shorter one on an easing sky (4: clearing straight after rain would skip the easing). Day 5
+// needs a known last day (a logged end, or a projected one for a storm still to come). A storm
+// under way with no end might go on: its days past its usual length ease (§9 Q4 of the story
+// tests), and its usual last day eases while it's today (the Forecast ends the storm there) but
+// keeps its own sky once the storm has gone past it.
+const STORM_PEAK_DAYS = 3; // days 1-3 keep their own sky day
+const STORM_EASING_DAY = 4;
+const STORM_LAST_DAY = 5;
+
+// stormLength: the storm's days when its end is known; while it has none, its days so far (up to
+// today) and its usual length say how long it lasts at least.
+export function getStormReferenceDay(
+  dayOfPeriod: number,
+  stormLength: number | undefined,
+  { usualLength, daysSoFar }: { usualLength: number; daysSoFar: number }
+): number {
+  if (stormLength === undefined) {
+    const before = dayOfPeriod < usualLength || (dayOfPeriod === usualLength && daysSoFar > usualLength);
+    return before && dayOfPeriod <= STORM_PEAK_DAYS ? dayOfPeriod : STORM_EASING_DAY;
+  }
+  if (dayOfPeriod >= stormLength) return stormLength >= STORM_LAST_DAY ? STORM_LAST_DAY : STORM_EASING_DAY;
+  return dayOfPeriod <= STORM_PEAK_DAYS ? dayOfPeriod : STORM_EASING_DAY;
+}
+
 const LATE_ART_START_DAY = 29;
 const LATE_ART_DAY_COUNT = 5; // days 29-33; clamps and repeats the last one indefinitely beyond that
 
@@ -104,15 +131,29 @@ export function getCycleStatus(
 }
 
 // Status of one date within a given cycle, with the averages passed in so callers can
-// project past or future cycles using their own lengths.
-export function getStatusForCycleDay(averages: CycleAverages, currentCycle: CurrentCycle, todayISO: string): CycleStatus {
+// project past or future cycles using their own lengths. phoneTodayISO: the real today, when the
+// date is an earlier one (a storm with no end has lasted at least until then).
+export function getStatusForCycleDay(
+  averages: CycleAverages,
+  currentCycle: CurrentCycle,
+  todayISO: string,
+  phoneTodayISO: string = todayISO
+): CycleStatus {
   const cycleDayNumber = getCycleDayNumber(currentCycle.periodStartDate, todayISO);
 
   // Storm days run up to and including a logged end; a storm with a logged end isn't overdue.
   if (!currentCycle.periodEndDate || todayISO <= currentCycle.periodEndDate) {
     const dayOfPeriod = cycleDayNumber;
     const overdue = !currentCycle.periodEndDate && dayOfPeriod > averages.periodLength;
-    const referenceDay = Math.min(dayOfPeriod, MENSTRUAL_ART_DAY_COUNT);
+    const stormLength = currentCycle.periodEndDate && daysBetween(currentCycle.periodStartDate, currentCycle.periodEndDate) + 1;
+    // Before the storm's start (the phone's date went back) it reads as storm day 1, on its peak.
+    const referenceDay =
+      todayISO < currentCycle.periodStartDate
+        ? 1
+        : getStormReferenceDay(dayOfPeriod, stormLength || undefined, {
+            usualLength: averages.periodLength,
+            daysSoFar: getCycleDayNumber(currentCycle.periodStartDate, phoneTodayISO > todayISO ? phoneTodayISO : todayISO),
+          });
     return { kind: 'period', dayOfPeriod, overdue, referenceDay };
   }
 

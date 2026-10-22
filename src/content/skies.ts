@@ -213,17 +213,20 @@ export const PAINTING_STAGES: Record<PaintingId, readonly SkyStage[]> = {
 
 // The paintings each reference day can show (days 1-28 of a 28-day cycle, stretched onto longer
 // or shorter ones; 29-33 once the storm is late). Every painting on a day fits its meaning:
-// 1-3 storm, 4-5 clearing, 6-8 rising, 9-13 bright, 14-16 full sun, 17-24 steady,
-// 25-28 storm incoming, 29-33 storm late. A painting can sit on more than one day.
+// 1-2 the storm's peak, 3 rain, 4 easing, 5 a storm's last day (easing or clearing), 6-8 rising,
+// 9-13 bright, 14-16 full sun, 17-24 steady, 25-28 storm incoming, 29-33 storm late. A storm's
+// days are spread over 1-5 by its length (getStormReferenceDay), so each of them holds one step of
+// the story and the words never go back (TEST_FINDINGS E21, E29, E35). A painting can sit on more
+// than one day. The light rain painting sits on none: it shows only on a day the person marks (E27).
 // Four files are copies of another (day-01-a, day-12, day-13-b, day-26-b): they keep their word
 // for pages saved with them, but no day offers them, so a picture never shows under two words.
 export const SKY_DAYS: Record<number, PaintingId[]> = {
   1: ['shared-backup-storm-rain', 'day-01-b', 'day-01-c'],
   2: ['shared-backup-storm-rain', 'day-02-a', 'day-04-a'],
-  3: ['shared-backup-storm-rain', 'day-03-a', 'day-05-b'],
-  4: ['shared-backup-soft-rain', 'day-04-b', 'day-03-b'],
-  5: ['shared-backup-soft-rain', 'day-05-a', 'day-02-b', 'day-07-a'],
-  6: ['shared-backup-clearing-sky', 'day-06-a', 'day-06-b'],
+  3: ['day-03-a', 'day-03-b'],
+  4: ['day-02-b', 'day-04-b', 'shared-backup-soft-rain'],
+  5: ['day-04-b', 'shared-backup-soft-rain', 'day-05-a'],
+  6: ['shared-backup-clearing-sky', 'day-06-a', 'day-06-b', 'day-05-a'],
   7: ['shared-backup-pastel-sun', 'day-07-b', 'day-09'],
   8: ['shared-backup-pastel-sun', 'day-08-b', 'day-11'],
   9: ['day-07-b', 'day-25-a'],
@@ -244,13 +247,13 @@ export const SKY_DAYS: Record<number, PaintingId[]> = {
   24: ['day-24-b', 'day-27-a', 'day-23-c'],
   25: ['day-13-c', 'day-25-b', 'day-23-c'],
   26: ['day-26-a', 'day-28-c', 'day-28-b'],
-  27: ['day-10', 'day-24-a', 'day-26-a'],
+  27: ['day-10', 'day-24-a', 'day-26-a', 'day-05-b'],
   28: ['day-17-b', 'shared-backup-lightning', 'shared-backup-lightning-2'],
-  29: ['shared-backup-lightning', 'shared-backup-lightning-2', 'shared-backup-storm-rain', 'day-07-a'],
-  30: ['shared-backup-lightning', 'shared-backup-lightning-2', 'shared-backup-storm-rain', 'day-07-a'],
-  31: ['shared-backup-lightning', 'shared-backup-lightning-2', 'shared-backup-storm-rain'],
-  32: ['shared-backup-lightning', 'shared-backup-lightning-2', 'shared-backup-storm-rain'],
-  33: ['shared-backup-lightning', 'shared-backup-lightning-2', 'shared-backup-storm-rain'],
+  29: ['shared-backup-lightning', 'shared-backup-lightning-2', 'day-17-b'],
+  30: ['shared-backup-lightning', 'shared-backup-lightning-2', 'day-17-b'],
+  31: ['shared-backup-lightning', 'shared-backup-lightning-2', 'day-17-b'],
+  32: ['shared-backup-lightning', 'shared-backup-lightning-2', 'day-17-b'],
+  33: ['shared-backup-lightning', 'shared-backup-lightning-2', 'day-17-b'],
 };
 
 // The table before the sky re-sort (September 2026). Pages saved before it hold a reference

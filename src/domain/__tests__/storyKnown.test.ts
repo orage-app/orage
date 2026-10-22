@@ -1,22 +1,9 @@
-import { CycleStatus } from '../cycleStatus';
 import { freshApp, Onboarded } from '../storyWalk/app';
 import { KNOWN_CAUSES, knownFinding } from '../storyWalk/known';
 import { Failure, Morning } from '../storyWalk/promises';
 
 // Each open finding excuses only its exact cause (docs/features/story-tests.md §6): here, a failure
 // it must take and a near miss it must leave as new.
-
-const storm = (day: number, overdue = false): CycleStatus => ({ kind: 'period', dayOfPeriod: day, overdue, referenceDay: Math.min(day, 5) });
-const late: CycleStatus = { kind: 'late', daysLate: 1, referenceDay: 29 };
-const spring: CycleStatus = {
-  kind: 'cycle',
-  phase: 'follicular',
-  dayWithinPhase: 1,
-  phaseLengthInDays: 8,
-  stage: 'early',
-  daysUntilExpectedPeriod: 20,
-  referenceDay: 6,
-};
 
 const app: Onboarded = {
   ...freshApp('2026-05-10'),
@@ -29,33 +16,9 @@ const seen: { state: Onboarded; prev: Morning | null } = { state: app, prev: nul
 const f = (failure: Partial<Failure>): Failure => ({ promise: 'D3', date: '2026-05-10', detail: '', ...failure });
 
 const CASES: Record<string, { takes: [Failure, typeof seen]; leaves: [Failure, typeof seen] }> = {
-  E21: {
-    takes: [f({ part: 'goes back', status: storm(7), painting: 'day-02-b', before: 'day-05-a' }), seen],
-    leaves: [f({ part: 'goes back', status: storm(4), painting: 'day-02-b', before: 'day-05-a' }), seen],
-  },
-  E22: {
-    takes: [f({ promise: 'D8', status: late, painting: 'shared-backup-storm-rain' }), seen],
-    leaves: [f({ promise: 'D4', status: spring, painting: 'shared-backup-storm-rain' }), seen],
-  },
-  E27: {
-    takes: [f({ promise: 'D5', status: storm(5), painting: 'day-07-a' }), seen],
-    leaves: [f({ promise: 'D5', status: storm(3), painting: 'day-07-a' }), seen],
-  },
-  E28: {
-    takes: [f({ promise: 'D7', status: storm(3), painting: 'day-05-b' }), seen],
-    leaves: [f({ promise: 'D7', status: spring, painting: 'day-05-b' }), seen],
-  },
-  E29: {
-    takes: [f({ part: 'last day', status: storm(3), painting: 'day-03-a' }), seen],
-    leaves: [f({ part: 'last day', status: storm(5), painting: 'shared-backup-soft-rain' }), seen],
-  },
   E33: {
     takes: [f({ promise: 'B1' }), { state: back, prev: null }],
     leaves: [f({ promise: 'B1' }), seen],
-  },
-  E35: {
-    takes: [f({ promise: 'D7', status: storm(5), painting: 'day-05-a', before: 'day-03-b', beforeStatus: storm(4) }), seen],
-    leaves: [f({ promise: 'D7', status: storm(6), painting: 'day-05-a', before: 'day-03-b', beforeStatus: storm(5) }), seen],
   },
 };
 
