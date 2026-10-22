@@ -1,7 +1,11 @@
 import * as Notifications from 'expo-notifications';
 import { Linking } from 'react-native';
 
-export const REMINDER_CHANNEL_ID = 'reminders';
+// Android never lets an app change a channel's sound or vibration once made: the first one
+// ('reminders') was made without vibration, so reminders only buzzed on a phone set to vibrate
+// (TEST_FINDINGS E18). A new id carries the vibration; the old channel is deleted.
+export const REMINDER_CHANNEL_ID = 'reminders-v2';
+export const OLD_REMINDER_CHANNEL_IDS = ['reminders'];
 
 // 'blocked': refused for good, only the phone's settings can allow them now.
 export type NotificationPermission = 'granted' | 'denied' | 'blocked';
@@ -13,7 +17,9 @@ export async function ensureChannel(): Promise<void> {
   await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
     name: 'Reminders',
     importance: Notifications.AndroidImportance.DEFAULT,
+    enableVibrate: true, // the phone's usual pattern
   });
+  for (const id of OLD_REMINDER_CHANNEL_IDS) await Notifications.deleteNotificationChannelAsync(id);
 }
 
 function toPermission({ granted, canAskAgain }: Notifications.NotificationPermissionsStatus): NotificationPermission {

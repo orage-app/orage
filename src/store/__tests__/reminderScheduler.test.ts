@@ -10,6 +10,7 @@ const permission = { granted: true, canAskAgain: true };
 jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
   setNotificationChannelAsync: jest.fn(() => Promise.resolve()),
+  deleteNotificationChannelAsync: jest.fn(() => Promise.resolve()),
   getPermissionsAsync: jest.fn(() => Promise.resolve(permission)),
   getAllScheduledNotificationsAsync: jest.fn(() => Promise.resolve([...booked])),
   cancelScheduledNotificationAsync: jest.fn((id: string) => {
@@ -117,5 +118,18 @@ describe('reminder sound', () => {
       expect(content).not.toHaveProperty('sound');
       expect(content).not.toHaveProperty('vibrate');
     }
+  });
+
+  // TEST_FINDINGS E18: the first channel was made without vibration, which Android never changes.
+  it('books every reminder on a channel that vibrates, and deletes the old silent one', async () => {
+    await rescheduleReminders();
+    expect(Notifications.setNotificationChannelAsync).toHaveBeenCalledWith(
+      'reminders-v2',
+      expect.objectContaining({ name: 'Reminders', enableVibrate: true })
+    );
+    expect(Notifications.deleteNotificationChannelAsync).toHaveBeenCalledWith('reminders');
+    const scheduled = (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls;
+    expect(scheduled.length).toBeGreaterThan(0);
+    for (const [{ trigger }] of scheduled) expect(trigger.channelId).toBe('reminders-v2');
   });
 });

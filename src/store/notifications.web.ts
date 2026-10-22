@@ -1,5 +1,6 @@
 // Web has no local notifications: Settings hides the Reminders section.
-export const REMINDER_CHANNEL_ID = 'reminders';
+export const REMINDER_CHANNEL_ID = 'reminders-v2';
+export const OLD_REMINDER_CHANNEL_IDS: string[] = [];
 
 export type NotificationPermission = 'granted' | 'denied' | 'blocked';
 
