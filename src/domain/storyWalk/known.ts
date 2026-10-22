@@ -57,8 +57,6 @@ export const KNOWN_CAUSES: Record<string, (f: Failure, seen: Seen) => boolean> =
   E29: (f) =>
     (f.promise === 'D3' && f.part === 'last day' && stormDay(f) < 5) ||
     (f.promise === 'D7' && f.status?.kind !== 'period' && stormDayOf(f.beforeStatus) > 0 && stormDayOf(f.beforeStatus) < 5),
-  // The list marks a rested page, the calendar doesn't.
-  E31: (f, { state }) => f.promise === 'J5' && !!state.logsByDate[f.date]?.skipped,
   // A wrong clock (two days or more back; one day moves the storms, followPhoneDay): the Forecast
   // reads storm day 1 on several days before a storm logged after today, and the strip and nudges
   // read light rain and pages dated after today.
