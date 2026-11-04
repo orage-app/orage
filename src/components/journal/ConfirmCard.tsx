@@ -42,5 +42,6 @@ const styles = StyleSheet.create({
     gap: spacing.xxl,
   },
   message: { textAlign: 'center' },
-  actions: { flexDirection: 'row', justifyContent: 'center', gap: spacing.md },
+  // The buttons wrap when they don't fit side by side (French labels are longer, TEST_FINDINGS P13).
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md },
 });
