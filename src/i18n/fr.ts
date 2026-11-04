@@ -45,7 +45,7 @@ export const fr: Catalog = {
   'banner.stormTomorrow': 'Tempête probable demain.',
   'banner.stormInDays': { one: 'Tempête dans ~{count} jour.', other: 'Tempête dans ~{count} jours.' },
   'banner.lightRainToday': 'Juste une petite pluie.',
-  'banner.question': 'Quel temps fait-il\u00a0?', // « aujourd’hui » took a second line at 360 dp
+  'banner.question': 'Quel temps fait-il aujourd’hui\u00a0?', // two lines at 360 dp, kept (user, P12)
 
   // Sky words, one per painting
   'sky.shared-backup-clearing-sky': 'Ça se lève',
@@ -162,7 +162,7 @@ export const fr: Catalog = {
   'home.journalBlank': 'Journal, la page du jour est encore blanche',
   'home.todaysForecast': 'Prévisions du jour',
   'home.opensSeason': 'Ouvre l’onglet Saison',
-  'home.update': 'Noter',
+  'home.update': 'Modifier',
   'home.seeAll': 'Tout voir',
   'home.seeAllCycles': 'Voir tous tes cycles',
   'common.sentence': '{text}.',

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { addDays } from '../../../domain/dateMath';
 import { getStormBanner, getStormDayBanner } from '../../../domain/stormRange';
 import { sizes, spacing, typography } from '../../../theme';
+import { fr } from '../../../i18n/fr';
 
 // Every Home banner fits one line on a 360 dp phone, the narrowest common Android width
 // (TEST_FINDINGS P4), measured with Inter's own advance widths (no kerning: a little wide, so safe).
@@ -86,5 +87,36 @@ describe('Home banner width', () => {
   // shows the measure catches a line too long.
   it.each([getStormDayBanner(false), 'Light rain today, not a storm.'])('“%s” is kept, two lines at 360 dp', (line) => {
     expect(semiBold(line, typography.bodyStrong.fontSize as number)).toBeGreaterThan(room);
+  });
+});
+
+// French (TEST_FINDINGS P12): the pill's button is « Modifier ». On a 360 dp phone the question and
+// the storm under way take two lines (user, 2026-11-04); from 393 dp, the most common width, all fit.
+describe('Home banner width, French', () => {
+  const frRoom = (phone: number) => room + (phone - PHONE) + medium('Update', typography.body.fontSize as number) - medium(fr['home.update'], typography.body.fontSize as number);
+  const count = (n: number) => (fr['banner.stormInDays'] as { other: string }).other.replace('{count}', String(n));
+  const lines = [
+    fr['banner.question'],
+    fr['banner.stormUnderWay'],
+    fr['banner.longerStorm'],
+    fr['banner.stormLate'],
+    fr['banner.stormToday'],
+    fr['banner.stormTomorrow'],
+    count(3),
+    fr['banner.lightRainToday'],
+  ] as string[];
+  const wide = (phone: number) => lines.filter((line) => semiBold(line, typography.bodyStrong.fontSize as number) > frRoom(phone));
+
+  it('takes « Modifier » and the whole question', () => {
+    expect(fr['home.update']).toBe('Modifier');
+    expect(fr['banner.question']).toBe('Quel temps fait-il aujourd’hui ?');
+  });
+
+  it('only the question and the storm under way take two lines at 360 dp', () => {
+    expect(wide(360)).toEqual([fr['banner.question'], fr['banner.stormUnderWay']]);
+  });
+
+  it('every line fits one line at 393 dp', () => {
+    expect(wide(393)).toEqual([]);
   });
 });
