@@ -202,3 +202,17 @@ describe('dates', () => {
     expect(formatJournalTimeRow({ hour: 21, minute: 0 })).toBe(translate('fr', 'reminders.around', { time: '21\u00a0h' }));
   });
 });
+
+// The user's rewordings from the phone round (TEST_FINDINGS, 2026-11-02 / 04).
+describe('French settled on the phone', () => {
+  it('the storm reminder offer asks for a reminder, in plain words (P14)', () => {
+    expect(fr['reminders.offer.storm.title']).toBe('Un rappel avant ta tempête ?');
+    expect(fr['reminders.offer.storm.body']).toBe(
+      'Un message quand ta tempête approche, et un autre si elle se fait attendre ou dure plus que d’habitude.'
+    );
+    expect(fr['reminders.row.stormStillLogged.note']).toBe('Un message le matin si elle dure plus que d’habitude');
+    for (const message of Object.values(fr).flatMap((m) => (typeof m === 'string' ? [m] : Object.values(m)))) {
+      expect(message).not.toMatch(/petit point|une alerte/i);
+    }
+  });
+});
