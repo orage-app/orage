@@ -1,7 +1,9 @@
-import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import { ScrollView, Text } from 'react-native';
+import { act, create, ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import { addDays, monthOf, shiftMonth } from '../../../domain/dateMath';
 import { CycleRecord } from '../../../domain/types';
 import ForecastCalendar from '../ForecastCalendar';
+import { seasonName } from '../labels';
 import MonthSwitcher from '../MonthSwitcher';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -84,5 +86,30 @@ describe('ForecastCalendar', () => {
     }
     // Every cell keeps its icon; only a sixth week row appearing may add a few.
     expect(mockIcons.mounts - before).toBeLessThanOrEqual(7 * 3);
+  });
+
+  it('keeps the month switcher out of the scroll, the legend under the day card (P18, P19)', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(calendar());
+    });
+    const inScroll = (node: ReactTestInstance | null): boolean =>
+      !!node && (node.type === ScrollView || inScroll(node.parent));
+    expect(inScroll(tree.root.findByType(MonthSwitcher))).toBe(false);
+    // In the scroll: the calendar, then the picked day's card (today), then the legend last.
+    const scrolled = tree.root.findByType(ScrollView).props.children.filter(Boolean);
+    expect(scrolled).toHaveLength(3);
+    expect(scrolled[1].props.day.date).toBe(todayISO);
+    const texts = tree.root.findByType(ScrollView).findAllByType(Text);
+    expect(texts[texts.length - 1].props.children).toBe(seasonName('luteal'));
+  });
+
+  it('puts no gap between weeks: the bands’ insets space them (P21)', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(calendar());
+    });
+    const grid = tree.root.findByType(ScrollView).props.children.filter(Boolean)[0];
+    expect([grid.props.style].flat(3).some((s: { gap?: number } | undefined) => s?.gap)).toBe(false);
   });
 });

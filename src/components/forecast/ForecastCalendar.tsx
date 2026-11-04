@@ -22,7 +22,9 @@ const LEGEND: ForecastPhase[] = ['menstrual', 'follicular', 'ovulation', 'luteal
 // The Forecast as a month: each day's weather in a grid. Winter and summer days sit on a band in
 // their season's colour; the other seasons only tint the day number (seasonTint.ts). The storm's
 // forecast range isn't drawn (TEST_FINDINGS P6): it greyed out most of a month.
-// Tapping a day shows it in the card below; today is picked when the month holds it.
+// Tapping a day shows it in the card below; today is picked when the month holds it. The month
+// switcher stays put above the scrolling part, and the legend sits under the day card, so the card
+// shows on open above the tab bar (TEST_FINDINGS P18, P19).
 export default function ForecastCalendar(props: ForecastViewProps) {
   const { currentCycle, history, logsByDate, todayISO, earliest, latest, onOpenDay, onOpenStorm, onTodayVisibleChange, ref } =
     props;
@@ -49,49 +51,63 @@ export default function ForecastCalendar(props: ForecastViewProps) {
   const selectedDay = days.get(selected);
 
   return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + sizes.screenBottomPadding }]}
-    >
-      <MonthSwitcher
-        shown={shown}
-        previous={monthIndex(previous) >= monthIndex(earliest) ? previous : undefined}
-        next={monthIndex(next) <= monthIndex(latest) ? next : undefined}
-        onChange={showMonth}
-      />
+    <View style={styles.root}>
+      <View style={styles.switcher}>
+        <MonthSwitcher
+          shown={shown}
+          previous={monthIndex(previous) >= monthIndex(earliest) ? previous : undefined}
+          next={monthIndex(next) <= monthIndex(latest) ? next : undefined}
+          onChange={showMonth}
+        />
+      </View>
 
-      <Card style={styles.grid}>
-        <View style={styles.week}>
-          {getWeekdayInitials().map((initial, i) => (
-            <Text key={i} style={[typography.caption, styles.weekday]} maxFontSizeMultiplier={maxFontScale.pill}>
-              {initial}
-            </Text>
-          ))}
-        </View>
-        {weeks.map((week, w) => (
-          <View key={w} style={styles.week}>
-            {week.map((dateISO, d) => {
-              const day = dateISO ? days.get(dateISO) : undefined;
-              if (!day) return <View key={d} style={styles.cell} />;
-              // The band runs across the week: rounded where its phase starts or ends.
-              const before = d > 0 && week[d - 1] ? days.get(week[d - 1] as string) : undefined;
-              const after = d < 6 && week[d + 1] ? days.get(week[d + 1] as string) : undefined;
-              return (
-                <CalendarDay
-                  key={d}
-                  day={day}
-                  startsBand={bandOf(before) !== bandOf(day)}
-                  endsBand={bandOf(after) !== bandOf(day)}
-                  selected={day.date === selected}
-                  written={isWrittenPage(logsByDate[day.date])}
-                  onPress={setSelected}
-                />
-              );
-            })}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + sizes.screenBottomPadding }]}
+      >
+        <Card style={styles.grid}>
+          <View style={styles.week}>
+            {getWeekdayInitials().map((initial, i) => (
+              <Text key={i} style={[typography.caption, styles.weekday]} maxFontSizeMultiplier={maxFontScale.pill}>
+                {initial}
+              </Text>
+            ))}
           </View>
-        ))}
+          {weeks.map((week, w) => (
+            <View key={w} style={styles.week}>
+              {week.map((dateISO, d) => {
+                const day = dateISO ? days.get(dateISO) : undefined;
+                if (!day) return <View key={d} style={styles.cell} />;
+                // The band runs across the week: rounded where its phase starts or ends.
+                const before = d > 0 && week[d - 1] ? days.get(week[d - 1] as string) : undefined;
+                const after = d < 6 && week[d + 1] ? days.get(week[d + 1] as string) : undefined;
+                return (
+                  <CalendarDay
+                    key={d}
+                    day={day}
+                    startsBand={bandOf(before) !== bandOf(day)}
+                    endsBand={bandOf(after) !== bandOf(day)}
+                    selected={day.date === selected}
+                    written={isWrittenPage(logsByDate[day.date])}
+                    onPress={setSelected}
+                  />
+                );
+              })}
+            </View>
+          ))}
+        </Card>
 
-        {/* On the card's white, like the days: a band for winter and summer, a dot for the others. */}
+        {selectedDay && (
+          <DayCard
+            day={selectedDay}
+            link={journalLink(selectedDay.date, todayISO, logsByDate)}
+            onOpen={() => onOpenDay(selectedDay.date)}
+            storm={stormLink(selectedDay.date, todayISO, currentCycle, history)}
+            onOpenStorm={onOpenStorm}
+          />
+        )}
+
+        {/* A band for winter and summer, a dot for the others. */}
         <View style={styles.legend}>
           {LEGEND.map((phase) => (
             <View key={phase} style={styles.legendItem}>
@@ -107,18 +123,8 @@ export default function ForecastCalendar(props: ForecastViewProps) {
             </View>
           ))}
         </View>
-      </Card>
-
-      {selectedDay && (
-        <DayCard
-          day={selectedDay}
-          link={journalLink(selectedDay.date, todayISO, logsByDate)}
-          onOpen={() => onOpenDay(selectedDay.date)}
-          storm={stormLink(selectedDay.date, todayISO, currentCycle, history)}
-          onOpenStorm={onOpenStorm}
-        />
-      )}
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -217,10 +223,14 @@ function DayCard({ day, link, onOpen, storm, onOpenStorm }: DayCardProps) {
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
+  // Out of the scroll, so the months stay in reach; the calendar scrolls up to its edge.
+  switcher: { paddingHorizontal: sizes.screenGutter, paddingBottom: spacing.sm },
   content: { gap: spacing.xl, paddingHorizontal: sizes.screenGutter },
-  grid: { paddingHorizontal: spacing.sm, paddingVertical: spacing.md, gap: spacing.xs },
+  // Weeks touch: the bands' own insets leave 8 between two weeks (TEST_FINDINGS P21).
+  grid: { paddingHorizontal: spacing.sm, paddingVertical: spacing.md },
   week: { flexDirection: 'row' },
-  weekday: { flex: 1, textAlign: 'center', paddingBottom: spacing.xs },
+  weekday: { flex: 1, textAlign: 'center', paddingBottom: spacing.sm },
   cell: { flex: 1, height: sizes.forecastCalendarDay, alignItems: 'center', justifyContent: 'center' },
   // Behind the day, edge to edge so neighbouring days of a phase join into one band. It reaches a
   // hairline into the next day: cells have fractional widths, and two edges meeting on a half pixel
@@ -252,10 +262,10 @@ const styles = StyleSheet.create({
   numberFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radii.pill },
   dayNumber: { color: colors.textPrimary },
   todayNumber: { fontFamily: typography.bodyStrong.fontFamily },
-  // Just under the ring, in the gap between weeks, so it doesn't sit on the ring's edge.
+  // Centred in the gap between two weeks' rings (on the cell's edge), so it touches neither.
   marks: {
     position: 'absolute',
-    bottom: -(spacing.xs + spacing.xs / 2),
+    bottom: -sizes.todayDot / 2,
     height: sizes.todayDot,
     flexDirection: 'row',
     gap: spacing.xs / 2,
@@ -267,8 +277,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xs,
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   legendBand: { width: spacing.xl, height: spacing.md, borderRadius: radii.pill },
