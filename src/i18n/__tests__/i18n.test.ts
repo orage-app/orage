@@ -215,4 +215,8 @@ describe('French settled on the phone', () => {
       expect(message).not.toMatch(/petit point|une alerte/i);
     }
   });
+
+  it('the spring journal nudge opens on a clearing sky (P15)', () => {
+    expect(fr['reminders.journal.follicular.0.title']).toBe('Le ciel se dégage\u00a0?');
+  });
 });

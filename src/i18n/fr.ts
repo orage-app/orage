@@ -190,7 +190,7 @@ export const fr: Catalog = {
   'reminders.journal.menstrual.1.body': 'Mettre des mots sur ce que tu ressens peut alléger le poids. Ton journal t’écoute.',
   'reminders.journal.menstrual.2.title': 'Du tonnerre dans la tête\u00a0?',
   'reminders.journal.menstrual.2.body': 'Laisse tes pensées pleuvoir sur la page et offre un abri à ton esprit.',
-  'reminders.journal.follicular.0.title': 'Le ciel s’éclaircit en toi\u00a0?',
+  'reminders.journal.follicular.0.title': 'Le ciel se dégage\u00a0?',
   'reminders.journal.follicular.0.body': 'Note ce qui fleurit dans ta tête avant que ça ne s’envole.',
   'reminders.journal.follicular.1.title': 'Un air frais dans tes pensées\u00a0?',
   'reminders.journal.follicular.1.body': 'Une bonne saison pour poser des intentions. Sèmes-en quelques-unes dans ton journal.',
