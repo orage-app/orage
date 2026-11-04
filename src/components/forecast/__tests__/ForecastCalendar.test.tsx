@@ -2,6 +2,7 @@ import { ScrollView, Text } from 'react-native';
 import { act, create, ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import { addDays, monthOf, shiftMonth } from '../../../domain/dateMath';
 import { CycleRecord } from '../../../domain/types';
+import { colors } from '../../../theme';
 import ForecastCalendar from '../ForecastCalendar';
 import { seasonName } from '../labels';
 import MonthSwitcher from '../MonthSwitcher';
@@ -23,7 +24,7 @@ jest.mock('../../Icon', () => {
 jest.mock('../../ui', () => {
   const { View } = jest.requireActual('react-native');
   const Pass = ({ children }: { children?: unknown }) => children ?? null;
-  return { AccentDot: () => null, Badge: () => null, Card: View, Divider: () => null, Row: () => null, PressableScale: Pass };
+  return { AccentDot: () => <View testID="accent-dot" />, Badge: () => null, Card: View, Divider: () => null, Row: () => null, PressableScale: Pass };
 });
 
 // Steady storms of 8 days every 28 (TEST_FINDINGS P6 / P9).
@@ -111,5 +112,24 @@ describe('ForecastCalendar', () => {
     });
     const grid = tree.root.findByType(ScrollView).props.children.filter(Boolean)[0];
     expect([grid.props.style].flat(3).some((s: { gap?: number } | undefined) => s?.gap)).toBe(false);
+  });
+
+  it('marks today with a white number on navy, no dot', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(calendar());
+    });
+    const flat = (style: unknown) => Object.assign({}, ...[style].flat(3).filter(Boolean));
+    const numbers = tree.root
+      .findByType(ScrollView)
+      .findAllByType(Text)
+      .filter((node) => node.props.children === Number(todayISO.slice(8)));
+    const today = numbers.filter((node) => flat(node.props.style).color === colors.surfaceSolid);
+    expect(today).toHaveLength(1);
+    const fills = today[0].parent!.findAll(
+      (node) => (node.type as unknown) === 'View' && flat(node.props.style).backgroundColor === colors.handAccent
+    );
+    expect(fills).toHaveLength(1);
+    expect(tree.root.findAllByProps({ testID: 'accent-dot' })).toHaveLength(0);
   });
 });

@@ -7,7 +7,7 @@ import { isWrittenPage } from '../../domain/journal';
 import { t } from '../../i18n';
 import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
-import { AccentDot, Badge, Card, Divider, Row } from '../ui';
+import { Badge, Card, Divider, Row } from '../ui';
 import { ForecastViewProps, useForecastRange } from './forecastView';
 import { cycleDayLabel, dayA11yLabel, journalLink, JournalLink, phaseName, seasonName, stormLink } from './labels';
 import MonthSwitcher from './MonthSwitcher';
@@ -169,7 +169,12 @@ const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selec
       <View style={styles.day}>
         {selected && <View style={styles.ring} />}
         <View style={styles.number}>
-          {!highlight && <View key={day.phase} style={[styles.numberFill, { backgroundColor: tint }]} />}
+          {/* Today's number in white on navy, over its band or in place of its season's tint. */}
+          {day.isToday ? (
+            <View key="today" style={[styles.numberFill, styles.todayFill]} />
+          ) : (
+            !highlight && <View key={day.phase} style={[styles.numberFill, { backgroundColor: tint }]} />
+          )}
           <Text
             style={[typography.label, styles.dayNumber, day.isToday && styles.todayNumber]}
             maxFontSizeMultiplier={maxFontScale.pill}
@@ -179,11 +184,8 @@ const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selec
         </View>
         <Icon name={day.weather.icon} size={sizes.iconSm} color={colors.textSecondary} />
       </View>
-      {/* Today's dot, and the journal's navy one beside it when the day has a written page. */}
-      <View style={styles.marks}>
-        {day.isToday && <AccentDot size={sizes.todayDot} />}
-        {written && <View style={styles.journalDot} />}
-      </View>
+      {/* The journal's navy dot when the day has a written page. */}
+      {written && <View style={styles.journalDot} />}
     </Pressable>
   );
 });
@@ -261,17 +263,18 @@ const styles = StyleSheet.create({
   number: { minWidth: sizes.iconMd, alignItems: 'center', paddingHorizontal: spacing.xs },
   numberFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radii.pill },
   dayNumber: { color: colors.textPrimary },
-  todayNumber: { fontFamily: typography.bodyStrong.fontFamily },
-  // Centred in the gap between two weeks' rings (on the cell's edge), so it touches neither.
-  marks: {
+  todayFill: { backgroundColor: colors.handAccent },
+  todayNumber: { fontFamily: typography.bodyStrong.fontFamily, color: colors.surfaceSolid },
+  // A written journal page, in the app's action colour: centred in the gap between two weeks'
+  // rings (on the cell's edge), so it touches neither.
+  journalDot: {
     position: 'absolute',
     bottom: -sizes.todayDot / 2,
+    width: sizes.todayDot,
     height: sizes.todayDot,
-    flexDirection: 'row',
-    gap: spacing.xs / 2,
+    borderRadius: radii.pill,
+    backgroundColor: colors.handAccent,
   },
-  // A written journal page, in the app's action colour.
-  journalDot: { width: sizes.todayDot, height: sizes.todayDot, borderRadius: radii.pill, backgroundColor: colors.handAccent },
   legend: {
     flexDirection: 'row',
     flexWrap: 'wrap',
