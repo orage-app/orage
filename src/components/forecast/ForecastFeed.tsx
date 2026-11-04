@@ -137,11 +137,11 @@ const styles = StyleSheet.create({
   // Each group reads as one card: its header on top in the season's colour, then its rows, white
   // or tinted too for winter and summer (seasonTint.ts). Solid colours rather than `surface`, so
   // nothing shows through the pinned header.
+  // Its dates centred in the band (TEST_FINDINGS P16).
   header: {
     height: HEADER_HEIGHT,
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm,
     borderTopLeftRadius: radii.card,
     borderTopRightRadius: radii.card,
   },
