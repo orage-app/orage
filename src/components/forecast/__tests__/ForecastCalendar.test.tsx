@@ -1,9 +1,11 @@
 import { ScrollView, Text } from 'react-native';
+import { Path } from 'react-native-svg';
 import { act, create, ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import { addDays, monthOf, shiftMonth } from '../../../domain/dateMath';
 import { CycleRecord, DayLog } from '../../../domain/types';
 import { colors, sizes } from '../../../theme';
 import { Badge } from '../../ui';
+import { TODAY_RING_PATH } from '../../ui/TodayRing';
 import ForecastCalendar from '../ForecastCalendar';
 import { seasonName } from '../labels';
 import MonthSwitcher from '../MonthSwitcher';
@@ -26,7 +28,8 @@ jest.mock('../../Icon', () => {
 jest.mock('../../ui', () => {
   const { View } = jest.requireActual('react-native');
   const Pass = ({ children }: { children?: unknown }) => children ?? null;
-  return { Badge: () => null, Card: View, Divider: () => null, Row: () => null, PressableScale: Pass };
+  const { default: TodayRing } = jest.requireActual('../../ui/TodayRing');
+  return { Badge: () => null, Card: View, Divider: () => null, Row: () => null, PressableScale: Pass, TodayRing };
 });
 
 // Steady storms of 8 days every 28 (TEST_FINDINGS P6 / P9).
@@ -128,23 +131,24 @@ describe('ForecastCalendar', () => {
           node.props.accessibilityRole === 'button' &&
           node.findAllByType(Text).some((text) => text.props.children === Number(dateISO.slice(8)))
       );
-    const navy = (cell: ReactTestInstance, key: 'backgroundColor' | 'borderColor') =>
-      cell.findAll((node) => (node.type as unknown) === 'View' && flat(node.props.style)[key] === colors.handAccent);
+    const fills = (cell: ReactTestInstance) =>
+      cell.findAll((node) => (node.type as unknown) === 'View' && flat(node.props.style).backgroundColor === colors.handAccent);
+    const rings = (cell: ReactTestInstance) => cell.findAllByType(Path).filter((node) => node.props.d === TODAY_RING_PATH);
     const numberColor = (cell: ReactTestInstance) => flat(cell.findByType(Text).props.style).color;
 
     // Today is picked on open: its number on navy, inside its ring.
-    expect(navy(cellOf(todayISO), 'backgroundColor')).toHaveLength(1);
-    expect(navy(cellOf(todayISO), 'borderColor')).toHaveLength(1);
+    expect(fills(cellOf(todayISO))).toHaveLength(1);
+    expect(rings(cellOf(todayISO))).toHaveLength(1);
     expect(numberColor(cellOf(todayISO))).toBe(colors.surfaceSolid);
 
     // Picking another day moves the fill; the ring stays on today.
     const other = addDays(todayISO, 3);
     act(() => cellOf(other).props.onPress());
-    expect(navy(cellOf(other), 'backgroundColor')).toHaveLength(1);
-    expect(navy(cellOf(other), 'borderColor')).toHaveLength(0);
+    expect(fills(cellOf(other))).toHaveLength(1);
+    expect(rings(cellOf(other))).toHaveLength(0);
     expect(numberColor(cellOf(other))).toBe(colors.surfaceSolid);
-    expect(navy(cellOf(todayISO), 'backgroundColor')).toHaveLength(0);
-    expect(navy(cellOf(todayISO), 'borderColor')).toHaveLength(1);
+    expect(fills(cellOf(todayISO))).toHaveLength(0);
+    expect(rings(cellOf(todayISO))).toHaveLength(1);
     expect(numberColor(cellOf(todayISO))).not.toBe(colors.surfaceSolid);
   });
 

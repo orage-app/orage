@@ -14,7 +14,7 @@ import { isInBounds } from '../../domain/stormLog';
 import { t } from '../../i18n';
 import { colors, maxFontScale, opacities, radii, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
-import { PressableScale } from '../ui';
+import { PressableScale, TodayRing } from '../ui';
 
 interface StormCalendarProps {
   bounds: DateBounds; // only these days can be picked
@@ -113,7 +113,7 @@ export default function StormCalendar({
                 {/* Coloured shapes are mounted as they appear, keyed by their look, never recoloured:
                     Android drops the rounding when a view goes from no background to a colour
                     (react-native#52415), and some days came out square. Like the Forecast
-                    calendar: the picked day a white number on navy, today a navy ring. */}
+                    calendar: the picked day a white number on navy, today a hand-drawn navy ring. */}
                 {inBand && (
                   <View
                     key={`band-${isStart}-${isEnd}`}
@@ -125,7 +125,7 @@ export default function StormCalendar({
                   {selected && (
                     <View key={isToday ? 'inset' : 'full'} style={[styles.dayFill, styles.daySelected, isToday && styles.inset]} />
                   )}
-                  {isToday && <View style={styles.ring} />}
+                  {isToday && <TodayRing />}
                   <Text
                     style={[typography.body, !allowed && styles.dayDisabled, selected && styles.daySelectedText]}
                     maxFontSizeMultiplier={maxFontScale.pill}
@@ -197,15 +197,4 @@ const styles = StyleSheet.create({
   // A neighbouring month's day: lighter, unless picked (the grid never moves, so the pick shows
   // where it was tapped).
   outside: { opacity: opacities.outsideMonth },
-  // Today: a navy ring filling the day's circle.
-  ring: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    borderRadius: radii.pill,
-    borderWidth: sizes.sketchStroke,
-    borderColor: colors.handAccent,
-  },
 });

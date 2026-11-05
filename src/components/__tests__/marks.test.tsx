@@ -1,4 +1,5 @@
 import { StyleSheet, Text } from 'react-native';
+import { Path } from 'react-native-svg';
 import { act, create, ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import { formatLongDate, formatWeekdayDay } from '../../domain/dateMath';
 import { colors, typography } from '../../theme';
@@ -6,6 +7,7 @@ import * as theme from '../../theme';
 import ForecastDayRow from '../forecast/ForecastDayRow';
 import StormCalendar from '../home/StormCalendar';
 import { IconButton, PressableScale, ScreenTitle } from '../ui';
+import { TODAY_RING_PATH } from '../ui/TodayRing';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -79,8 +81,7 @@ describe('marks', () => {
     const day = (tree: ReactTestRenderer, dateISO: string) =>
       tree.root.findAllByType(PressableScale).find((node) => node.props.accessibilityLabel === formatLongDate(dateISO))!;
     const fills = (cell: ReactTestInstance) => views(cell).filter((node) => flat(node).backgroundColor === colors.handAccent);
-    const rings = (cell: ReactTestInstance) =>
-      views(cell).filter((node) => flat(node).borderColor === colors.handAccent && !!flat(node).borderWidth);
+    const rings = (cell: ReactTestInstance) => cell.findAllByType(Path).filter((node) => node.props.d === TODAY_RING_PATH);
     const number = (cell: ReactTestInstance) => flat(cell.findByType(Text));
 
     it('marks the picked day with a white number on navy, and no dot', () => {

@@ -7,7 +7,7 @@ import { isWrittenPage } from '../../domain/journal';
 import { t } from '../../i18n';
 import { colors, maxFontScale, radii, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
-import { Badge, Card, Divider, Row } from '../ui';
+import { Badge, Card, Divider, Row, TodayRing } from '../ui';
 import { ForecastViewProps, useForecastRange } from './forecastView';
 import { cycleDayLabel, dayA11yLabel, journalLink, JournalLink, phaseName, seasonName, stormLink } from './labels';
 import MonthSwitcher from './MonthSwitcher';
@@ -167,7 +167,7 @@ const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selec
         />
       )}
       <View style={styles.day}>
-        {day.isToday && <View style={styles.ring} />}
+        {day.isToday && <TodayRing />}
         <View style={styles.number}>
           {/* The picked day's number in white on navy, over its band or in place of its season's tint. */}
           {selected ? (
@@ -246,17 +246,6 @@ const styles = StyleSheet.create({
     // The cell's full width and the band's height, so today's ring fills its box.
     width: '100%',
     height: sizes.forecastCalendarDay - spacing.xs * 2,
-  },
-  // Today's ring, filling the day's box.
-  ring: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    borderRadius: radii.pill,
-    borderWidth: sizes.sketchStroke,
-    borderColor: colors.handAccent,
   },
   // The tinted pill behind a quiet season's number; clear for winter and summer, which have the band.
   number: { minWidth: sizes.iconMd, alignItems: 'center', paddingHorizontal: spacing.xs },

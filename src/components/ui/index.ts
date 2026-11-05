@@ -13,6 +13,7 @@ export { default as SectionHeader } from './SectionHeader';
 export { default as SegmentedControl } from './SegmentedControl';
 export { default as SkyHeader } from './SkyHeader';
 export { default as Stepper } from './Stepper';
+export { default as TodayRing } from './TodayRing';
 export { default as Toggle } from './Toggle';
 export { default as SheetModal, sheetStyles } from './SheetModal';
 export { default as SheetScreen, SheetFooter } from './SheetScreen';
