@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon, { IconName } from '../components/Icon';
 import { haptics } from '../components/ui';
 import { colors, maxFontScale, radii, shadows, sizes, springs, typography } from '../theme';
+import { getTabBarBottom } from './tabBarPlacement';
 
 const TAB_ICONS: Record<string, IconName> = {
   Home: 'house',
@@ -30,7 +31,7 @@ export default function FloatingTabBar({ state, navigation, descriptors }: Botto
   const capsuleStyle = useAnimatedStyle(() => ({ transform: [{ translateX: capsuleX.value }] }));
 
   return (
-    <View style={[styles.wrapper, { bottom: insets.bottom + sizes.tabBarBottomInset }]}>
+    <View style={[styles.wrapper, { bottom: getTabBarBottom(insets.bottom) }]}>
       <View style={styles.bar} accessibilityRole="tablist">
         <Animated.View style={[styles.capsuleSlot, capsuleStyle]}>
           <View style={styles.capsule} />

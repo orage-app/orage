@@ -55,7 +55,8 @@ export const sizes = {
   skyFadeHeight: 140, // bottom part of the band that fades into the gradient
   tabBarWidth: 320,
   tabLabelGap: 2, // between a tab's icon and its label
-  tabBarBottomInset: 16, // gap between the floating tab bar and the bottom safe area
+  tabBarSafeAreaGap: 4, // gap between the floating tab bar and the bottom safe area (3-button nav strip)
+  tabBarMinBottom: 16, // least distance from the tab bar to the screen's bottom edge
   screenBottomPadding: 110, // keeps content clear of the floating tab bar
   accentDot: 8,
   todayDot: 6,
