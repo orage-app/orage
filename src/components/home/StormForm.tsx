@@ -14,12 +14,12 @@ import {
   getFittingEnd,
   getNoEndLabel,
   getStartBounds,
-  mayHaveNoEnd,
 } from '../../domain/stormLog';
 import { CycleRecord } from '../../domain/types';
 import { useCycleStore } from '../../store/cycleStore';
 import { colors, radii, sizes, spacing, typography } from '../../theme';
-import { Button, Chip, haptics, PressableScale } from '../ui';
+import Icon from '../Icon';
+import { Button, haptics, PressableScale } from '../ui';
 import SheetHeading from './SheetHeading';
 import StormCalendar from './StormCalendar';
 import { t } from '../../i18n';
@@ -46,10 +46,11 @@ function summaryText(summary: StormSummary): string {
 }
 
 // One screen for a storm: "Started" and "Ended" fields over a month calendar where the storm is
-// a band (a tap sets the selected field; after a start, the end is selected), "Not ended yet" for
-// the latest storm, a line about its cycle, then Save and "Cancel" (or "Not now"). Deleting is Your cycles' StormDetail; with
-// endOnly (Home's Update) the start is fixed too. The calendar only offers days the storm rules
-// allow (domain/stormLog), so a save is never refused.
+// a band (a tap sets the selected field; after a start, the end is selected), an "×" in "Ended"
+// that clears it to "Not ended yet" for the latest storm (TEST_FINDINGS P25), a line about its
+// cycle, then Save and "Cancel" (or "Not now"). Deleting is Your cycles' StormDetail; with endOnly
+// (Home's Update) the start is fixed too. The calendar only offers days the storm rules allow
+// (domain/stormLog), so a save is never refused.
 export default function StormForm({ index, todayISO, onClose, onCancel, endOnly = false, initialStart }: StormFormProps) {
   const settings = useCycleStore((s) => s.settings);
   const currentCycle = useCycleStore((s) => s.currentCycle);
@@ -83,7 +84,6 @@ export default function StormForm({ index, todayISO, onClose, onCancel, endOnly 
   const endBounds = getEndBounds(log, index, start, todayISO);
   const noEnd = getNoEndLabel(log, index, start);
   const noneLabel = noEnd && t(noEnd === 'notEnded' ? 'stormForm.notEnded' : 'stormForm.notLogged');
-  const mayHaveNone = mayHaveNoEnd(log, index);
 
   const storm: CycleRecord = end ? { periodStartDate: start, periodEndDate: end } : { periodStartDate: start };
   const canSave = canSaveStorm(log, index, start, end, todayISO);
@@ -134,22 +134,9 @@ export default function StormForm({ index, todayISO, onClose, onCancel, endOnly 
             value={end ? formatMonthDay(end) : (noneLabel ?? '–')}
             active={field === 'end'}
             onPress={() => setField('end')}
+            onClear={noneLabel && end ? () => setEnd(undefined) : undefined}
           />
         </View>
-        {/* Its row is kept while picks could bring the chip back, so the sheet doesn't jump. */}
-        {mayHaveNone && (
-          <View style={styles.noneRow}>
-            {noneLabel && (
-              <PressableScale
-                onPress={() => setEnd(undefined)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: end === undefined }}
-              >
-                <Chip label={noneLabel} selected={end === undefined} />
-              </PressableScale>
-            )}
-          </View>
-        )}
         <StormCalendar
           bounds={field === 'start' ? startBounds : endBounds}
           allows={field === 'start' ? allowsStart : undefined}
@@ -175,13 +162,15 @@ interface DateFieldProps {
   value: string;
   active: boolean;
   onPress?: () => void; // none: shown, not changeable here
+  onClear?: () => void; // an "×" that empties the field ("Ended" back to "Not ended yet")
 }
 
 // "Started" / "Ended": the selected one is what a calendar tap sets.
-export function DateField({ label, value, active, onPress }: DateFieldProps) {
-  return (
+// The "×" sits beside the field's button, not in it, so a screen reader reaches both.
+export function DateField({ label, value, active, onPress, onClear }: DateFieldProps) {
+  const field = (
     <PressableScale
-      style={[styles.field, active && styles.fieldActive]}
+      style={[styles.field, active && styles.fieldActive, onClear && styles.fieldClearable]}
       disabled={!onPress}
       onPress={onPress}
       accessibilityRole="button"
@@ -192,10 +181,25 @@ export function DateField({ label, value, active, onPress }: DateFieldProps) {
       <Text style={typography.bodyStrong}>{value}</Text>
     </PressableScale>
   );
+  if (!onClear) return field;
+  return (
+    <View style={styles.clearable}>
+      {field}
+      <PressableScale
+        style={styles.clear}
+        onPress={onClear}
+        accessibilityRole="button"
+        accessibilityLabel={t('stormForm.clearEnd')}
+        hitSlop={spacing.xs}
+      >
+        <Icon name="x" size={sizes.iconSm} color={colors.textSecondary} />
+      </PressableScale>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  // Fields, the "Not ended yet" row and the calendar, closer together than the sheet's sections.
+  // Fields and the calendar, closer together than the sheet's sections.
   dates: { gap: spacing.sm },
   fields: { flexDirection: 'row', gap: spacing.md },
   field: {
@@ -209,6 +213,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   fieldActive: { borderColor: colors.textPrimary },
-  noneRow: { flexDirection: 'row', minHeight: sizes.chipHeight },
+  // Room on the right for the "×", which sits over the field, centred top to bottom.
+  fieldClearable: { paddingRight: spacing.md + sizes.iconSm + spacing.md },
+  clearable: { flex: 1 },
+  clear: { position: 'absolute', top: 0, bottom: 0, right: spacing.md, justifyContent: 'center' },
   summary: { textAlign: 'center' },
 });

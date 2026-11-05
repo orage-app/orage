@@ -314,6 +314,7 @@ export const en = {
   'stormForm.ended': 'Ended',
   'stormForm.notEnded': 'Not ended yet',
   'stormForm.notLogged': 'Not logged',
+  'stormForm.clearEnd': 'Clear the end date',
   'stormForm.dayOfStorm': 'Day {day} of the storm',
   'stormForm.stormLength': { one: '{approx}{count}-day storm', other: '{approx}{count}-day storm' },
   'stormForm.dayOfCycle': 'day {day} of the cycle',

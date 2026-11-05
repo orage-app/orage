@@ -16,7 +16,6 @@ import {
   getFittingEnd,
   getNoEndLabel,
   getStartBounds,
-  mayHaveNoEnd,
   isInBounds,
   isLatestStart,
   getUpdateTarget,
@@ -358,15 +357,6 @@ describe('storm form rules', () => {
       expect(getFittingEnd(log, null, '2026-09-27', undefined, 5, today)).toBeUndefined();
       expect(getFittingEnd(log, null, '2026-08-15', undefined, 5, today)).toBe('2026-08-19');
       expect(getFittingEnd(log, null, '2026-08-25', undefined, 5, today)).toBe('2026-08-28');
-    });
-  });
-
-  describe('mayHaveNoEnd', () => {
-    it('is true for a new storm, the latest one and a past one never ended', () => {
-      expect(mayHaveNoEnd(log, null)).toBe(true);
-      expect(mayHaveNoEnd(log, 2)).toBe(true);
-      expect(mayHaveNoEnd(log, 1)).toBe(true);
-      expect(mayHaveNoEnd(log, 0)).toBe(false);
     });
   });
 

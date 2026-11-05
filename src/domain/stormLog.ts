@@ -144,14 +144,6 @@ export function getFittingEnd(
   return getNoEndLabel(log, index, startISO) ? undefined : clampDate(addDays(startISO, usualLength - 1), bounds);
 }
 
-// Whether some start could offer no end: a new storm, the latest one, or a past one never ended.
-// A past storm with an end stays below the next storm, so never.
-export function mayHaveNoEnd(log: CycleLog, index: number | null): boolean {
-  if (index === null) return true;
-  const storms = stormsOf(log);
-  return index === storms.length - 1 || !storms[index]?.periodEndDate;
-}
-
 // Whether the form's start and end can be saved: the days the calendar offers, and no end only
 // where that's allowed.
 export function canSaveStorm(

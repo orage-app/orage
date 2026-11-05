@@ -318,6 +318,7 @@ export const fr: Catalog = {
   'stormForm.ended': 'Fin',
   'stormForm.notEnded': 'Pas encore finie',
   'stormForm.notLogged': 'Non notée',
+  'stormForm.clearEnd': 'Effacer la date de fin',
   'stormForm.dayOfStorm': 'Jour {day} de la tempête',
   'stormForm.stormLength': { one: 'Tempête de {approx}{count} jour', other: 'Tempête de {approx}{count} jours' },
   'stormForm.dayOfCycle': 'jour {day} du cycle',
