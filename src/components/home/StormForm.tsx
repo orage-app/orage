@@ -170,7 +170,7 @@ interface DateFieldProps {
 export function DateField({ label, value, active, onPress, onClear }: DateFieldProps) {
   const field = (
     <PressableScale
-      style={[styles.field, active && styles.fieldActive, onClear && styles.fieldClearable]}
+      style={[styles.field, onClear ? styles.fieldClearable : styles.fill, active && styles.fieldActive]}
       disabled={!onPress}
       onPress={onPress}
       accessibilityRole="button"
@@ -203,7 +203,6 @@ const styles = StyleSheet.create({
   dates: { gap: spacing.sm },
   fields: { flexDirection: 'row', gap: spacing.md },
   field: {
-    flex: 1,
     gap: spacing.xs / 2,
     paddingVertical: spacing.xs + spacing.xs / 2,
     paddingHorizontal: spacing.md,
@@ -213,9 +212,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   fieldActive: { borderColor: colors.textPrimary },
+  // Half the row each. With an "×", the wrapper takes the half and the field only stretches across
+  // it: a flex: 1 field in that column wrapper came out narrower on the phone (P25).
+  fill: { flex: 1 },
+  clearable: { flex: 1 },
   // Room on the right for the "×", which sits over the field, centred top to bottom.
   fieldClearable: { paddingRight: spacing.md + sizes.iconSm + spacing.md },
-  clearable: { flex: 1 },
   clear: { position: 'absolute', top: 0, bottom: 0, right: spacing.md, justifyContent: 'center' },
   summary: { textAlign: 'center' },
 });

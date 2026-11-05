@@ -4,6 +4,7 @@ jest.mock('react-native-mmkv', () => {
 });
 jest.mock('../../Icon', () => () => null);
 
+import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { t } from '../../../i18n';
 import { useCycleStore } from '../../../store/cycleStore';
@@ -49,5 +50,15 @@ describe('StormForm, clearing the end', () => {
 
   it('offers no × on a past storm with an end', () => {
     expect(clearButtons(form(0))).toHaveLength(0);
+  });
+
+  it('keeps both fields half the row: with the ×, the wrapper flexes, not the field (P25)', () => {
+    const tree = form(1);
+    const flat = (node: { props: { style?: StyleProp<ViewStyle> } }): ViewStyle => StyleSheet.flatten(node.props.style) ?? {};
+    const started = buttons(tree).find((node) => String(node.props.accessibilityLabel).startsWith(`${t('stormForm.started')}, `))!;
+    expect(flat(started).flex).toBe(1);
+    const ended = endField(tree);
+    expect(flat(ended).flex).toBeUndefined();
+    expect(flat(ended.parent!).flex).toBe(1);
   });
 });
