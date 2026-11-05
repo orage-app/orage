@@ -52,13 +52,20 @@ describe('StormForm, clearing the end', () => {
     expect(clearButtons(form(0))).toHaveLength(0);
   });
 
-  it('keeps both fields half the row: with the ×, the wrapper flexes, not the field (P25)', () => {
+  it('keeps both fields exactly half the row, whatever they say (P25)', () => {
     const tree = form(1);
     const flat = (node: { props: { style?: StyleProp<ViewStyle> } }): ViewStyle => StyleSheet.flatten(node.props.style) ?? {};
-    const started = buttons(tree).find((node) => String(node.props.accessibilityLabel).startsWith(`${t('stormForm.started')}, `))!;
-    expect(flat(started).flex).toBe(1);
-    const ended = endField(tree);
-    expect(flat(ended).flex).toBeUndefined();
-    expect(flat(ended.parent!).flex).toBe(1);
+    const field = (label: string) =>
+      buttons(tree).find((node) => String(node.props.accessibilityLabel).startsWith(`${label}, `))!;
+    const half = { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 };
+    const check = () => {
+      for (const label of [t('stormForm.started'), t('stormForm.ended')]) {
+        expect(flat(field(label)).flex).toBeUndefined();
+        expect(flat(field(label).parent!)).toMatchObject(half);
+      }
+    };
+    check(); // an end date, with the ×
+    act(() => clearButtons(tree)[0].props.onPress());
+    check(); // "Not ended yet", no ×
   });
 });

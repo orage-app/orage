@@ -168,32 +168,30 @@ interface DateFieldProps {
 // "Started" / "Ended": the selected one is what a calendar tap sets.
 // The "×" sits beside the field's button, not in it, so a screen reader reaches both.
 export function DateField({ label, value, active, onPress, onClear }: DateFieldProps) {
-  const field = (
-    <PressableScale
-      style={[styles.field, onClear ? styles.fieldClearable : styles.fill, active && styles.fieldActive]}
-      disabled={!onPress}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}, ${value}`}
-      accessibilityState={{ selected: active, disabled: !onPress }}
-    >
-      <Text style={typography.label}>{label}</Text>
-      <Text style={typography.bodyStrong}>{value}</Text>
-    </PressableScale>
-  );
-  if (!onClear) return field;
   return (
-    <View style={styles.clearable}>
-      {field}
+    <View style={styles.half}>
       <PressableScale
-        style={styles.clear}
-        onPress={onClear}
+        style={[styles.field, onClear && styles.fieldClearable, active && styles.fieldActive]}
+        disabled={!onPress}
+        onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={t('stormForm.clearEnd')}
-        hitSlop={spacing.xs}
+        accessibilityLabel={`${label}, ${value}`}
+        accessibilityState={{ selected: active, disabled: !onPress }}
       >
-        <Icon name="x" size={sizes.iconSm} color={colors.textSecondary} />
+        <Text style={typography.label}>{label}</Text>
+        <Text style={typography.bodyStrong}>{value}</Text>
       </PressableScale>
+      {onClear && (
+        <PressableScale
+          style={styles.clear}
+          onPress={onClear}
+          accessibilityRole="button"
+          accessibilityLabel={t('stormForm.clearEnd')}
+          hitSlop={spacing.xs}
+        >
+          <Icon name="x" size={sizes.iconSm} color={colors.textSecondary} />
+        </PressableScale>
+      )}
     </View>
   );
 }
@@ -212,10 +210,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   fieldActive: { borderColor: colors.textPrimary },
-  // Half the row each. With an "×", the wrapper takes the half and the field only stretches across
-  // it: a flex: 1 field in that column wrapper came out narrower on the phone (P25).
-  fill: { flex: 1 },
-  clearable: { flex: 1 },
+  // Exactly half the row each, whatever they say: every field sits in the same wrapper, which grows
+  // from 0 and may get narrower than its text. "Ended" shrank on the phone when its text went from
+  // "Not ended yet" to a shorter date (P25).
+  half: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
   // Room on the right for the "×", which sits over the field, centred top to bottom.
   fieldClearable: { paddingRight: spacing.md + sizes.iconSm + spacing.md },
   clear: { position: 'absolute', top: 0, bottom: 0, right: spacing.md, justifyContent: 'center' },
