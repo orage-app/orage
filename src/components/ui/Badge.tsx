@@ -8,11 +8,12 @@ interface BadgeProps {
   background?: string;
 }
 
-// Small pill: "~May 14 ☀", "Current".
+// Small pill: "~May 14 ☀", "Current", "Today". As tall as a line of text, so "Today" beside the
+// Forecast calendar's date doesn't push the day card down (TEST_FINDINGS P23).
 export default function Badge({ label, icon, background = colors.badge }: BadgeProps) {
   return (
     <View style={[styles.badge, { backgroundColor: background }]}>
-      <Text style={[typography.bodyStrong, styles.text]} maxFontSizeMultiplier={maxFontScale.pill}>{label}</Text>
+      <Text style={[typography.label, styles.text]} maxFontSizeMultiplier={maxFontScale.pill}>{label}</Text>
       {icon && <Icon name={icon} size={sizes.iconSm} color={colors.badgeText} />}
     </View>
   );
@@ -23,9 +24,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    paddingVertical: spacing.xs + spacing.xs / 2,
-    paddingHorizontal: spacing.md,
+    minHeight: sizes.badgeHeight, // grows with a large font size
+    paddingHorizontal: spacing.sm,
     borderRadius: radii.pill,
   },
-  text: { color: colors.badgeText },
+  text: { fontFamily: typography.bodyStrong.fontFamily, color: colors.badgeText },
 });

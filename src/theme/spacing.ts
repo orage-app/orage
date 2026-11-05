@@ -37,6 +37,7 @@ export const sizes = {
   // Season
   iconTile: 40, // tinted square behind the Eat / Move / Plan icons
   chipHeight: 32,
+  badgeHeight: 20, // the line height of the text beside it, so a badge never makes its row taller
   // Journal
   paperLineGap: 40, // distance between ruled lines
   scallop: 8.5, // radius of the notches cut into the journal page's top edge
