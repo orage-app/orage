@@ -286,7 +286,8 @@ const styles = StyleSheet.create({
   legendDot: { width: spacing.md, height: spacing.md, borderRadius: radii.pill },
   legendText: { color: colors.textSecondary },
   dayCard: { padding: spacing.lg, gap: spacing.sm },
-  dayCardTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // As tall with or without the "Today" badge, so the card doesn't move when another day is picked (P23).
+  dayCardTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: sizes.badgeHeight },
   dayWeather: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   dayPhase: { color: colors.textTertiary },
 });

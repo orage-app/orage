@@ -1,22 +1,22 @@
 import { StyleSheet, View } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { typography } from '../../../theme';
+import { sizes, typography } from '../../../theme';
 import Badge from '../Badge';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 jest.mock('../../Icon', () => () => null);
 
-// As tall as the line of text beside it (TEST_FINDINGS P23): "Today" next to the Forecast
-// calendar's date made the day card 12 taller on today, and its content slid on picking another day.
-it('is no taller than a line of text', () => {
+// A small pill, sizes.badgeHeight tall (TEST_FINDINGS P23): rows that show one only sometimes
+// (the Forecast calendar's day card, "Today") take that height, so they don't move.
+it('is its label’s line and 2 above and below: sizes.badgeHeight', () => {
   let tree!: ReactTestRenderer;
   act(() => {
     tree = create(<Badge label="Today" icon="sun" />);
   });
   const style = StyleSheet.flatten(tree.root.findAllByType(View)[0].props.style);
-  expect(style.minHeight).toBe(typography.bodyStrong.lineHeight);
-  expect(style.height).toBeUndefined();
-  expect(style.paddingVertical ?? style.padding ?? 0).toBe(0);
-  expect(typography.label.lineHeight).toBeLessThanOrEqual(style.minHeight as number);
+  expect(style.height).toBeUndefined(); // grows with a large font
+  expect(style.paddingVertical).toBe(2);
+  expect(typography.label.lineHeight! + 2 * style.paddingVertical).toBe(sizes.badgeHeight);
+  expect(sizes.iconSm + 2 * style.paddingVertical).toBeLessThanOrEqual(sizes.badgeHeight);
 });

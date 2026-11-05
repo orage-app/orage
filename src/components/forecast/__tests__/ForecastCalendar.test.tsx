@@ -2,7 +2,8 @@ import { ScrollView, Text } from 'react-native';
 import { act, create, ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import { addDays, monthOf, shiftMonth } from '../../../domain/dateMath';
 import { CycleRecord } from '../../../domain/types';
-import { colors } from '../../../theme';
+import { colors, sizes } from '../../../theme';
+import { Badge } from '../../ui';
 import ForecastCalendar from '../ForecastCalendar';
 import { seasonName } from '../labels';
 import MonthSwitcher from '../MonthSwitcher';
@@ -131,5 +132,15 @@ describe('ForecastCalendar', () => {
     );
     expect(fills).toHaveLength(1);
     expect(tree.root.findAllByProps({ testID: 'accent-dot' })).toHaveLength(0);
+  });
+
+  it('keeps the day card’s title row as tall with or without the Today badge (P23)', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(calendar());
+    });
+    const flat = (style: unknown) => Object.assign({}, ...[style].flat(3).filter(Boolean));
+    const title = tree.root.findByType(Badge).parent!;
+    expect(flat(title.props.style).minHeight).toBe(sizes.badgeHeight);
   });
 });

@@ -8,8 +8,7 @@ interface BadgeProps {
   background?: string;
 }
 
-// Small pill: "~May 14 ☀", "Current", "Today". As tall as a line of text, so "Today" beside the
-// Forecast calendar's date doesn't push the day card down (TEST_FINDINGS P23).
+// Small pill: "~May 14 ☀", "Current", "Today", sizes.badgeHeight tall (TEST_FINDINGS P23).
 export default function Badge({ label, icon, background = colors.badge }: BadgeProps) {
   return (
     <View style={[styles.badge, { backgroundColor: background }]}>
@@ -24,7 +23,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    minHeight: sizes.badgeHeight, // grows with a large font size
+    paddingVertical: spacing.xs / 2,
     paddingHorizontal: spacing.sm,
     borderRadius: radii.pill,
   },
