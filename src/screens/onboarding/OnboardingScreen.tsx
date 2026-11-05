@@ -353,13 +353,13 @@ const styles = StyleSheet.create({
   },
   dots: { flexDirection: 'row', gap: spacing.sm },
   dot: {
-    width: sizes.todayDot,
-    height: sizes.todayDot,
+    width: sizes.stepDot,
+    height: sizes.stepDot,
     borderRadius: radii.pill,
     backgroundColor: colors.surfaceSolid,
   },
   dotActive: {
-    width: sizes.accentDot * 2,
+    width: spacing.lg,
     backgroundColor: colors.textPrimary,
   },
   dotDone: { backgroundColor: colors.textSecondary },

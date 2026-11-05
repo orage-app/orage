@@ -80,7 +80,7 @@ export default function SeasonScreen() {
       }
     >
       <InkOnSky>
-        <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} showDot />
+        <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} />
       </InkOnSky>
 
       <View style={styles.tabs}>

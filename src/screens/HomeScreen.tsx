@@ -69,7 +69,7 @@ export default function HomeScreen() {
       </View>
 
       <InkOnSky>
-        <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} showDot />
+        <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} />
       </InkOnSky>
 
       <View style={styles.banner}>

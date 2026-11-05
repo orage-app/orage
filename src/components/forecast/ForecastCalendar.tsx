@@ -167,25 +167,24 @@ const CalendarDay = memo(function CalendarDay({ day, startsBand, endsBand, selec
         />
       )}
       <View style={styles.day}>
-        {selected && <View style={styles.ring} />}
+        {day.isToday && <View style={styles.ring} />}
         <View style={styles.number}>
-          {/* Today's number in white on navy, over its band or in place of its season's tint. */}
-          {day.isToday ? (
-            <View key="today" style={[styles.numberFill, styles.todayFill]} />
+          {/* The picked day's number in white on navy, over its band or in place of its season's tint. */}
+          {selected ? (
+            <View key="picked" style={[styles.numberFill, styles.pickedFill]} />
           ) : (
             !highlight && <View key={day.phase} style={[styles.numberFill, { backgroundColor: tint }]} />
           )}
           <Text
-            style={[typography.label, styles.dayNumber, day.isToday && styles.todayNumber]}
+            style={[typography.label, styles.dayNumber, selected && styles.pickedNumber]}
             maxFontSizeMultiplier={maxFontScale.pill}
           >
             {Number(day.date.slice(8))}
           </Text>
         </View>
-        <Icon name={day.weather.icon} size={sizes.iconSm} color={colors.textSecondary} />
+        {/* A written page shows the notebook in place of the day's weather (still in the day card). */}
+        <Icon name={written ? 'notebook' : day.weather.icon} size={sizes.iconSm} color={colors.textSecondary} />
       </View>
-      {/* The journal's navy dot when the day has a written page. */}
-      {written && <View style={styles.journalDot} />}
     </Pressable>
   );
 });
@@ -244,11 +243,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs / 2,
-    // The cell's full width and the band's height, so the picked day's ring fills its box.
+    // The cell's full width and the band's height, so today's ring fills its box.
     width: '100%',
     height: sizes.forecastCalendarDay - spacing.xs * 2,
   },
-  // The picked day's ring, filling the day's box.
+  // Today's ring, filling the day's box.
   ring: {
     position: 'absolute',
     top: 0,
@@ -257,24 +256,14 @@ const styles = StyleSheet.create({
     left: 0,
     borderRadius: radii.pill,
     borderWidth: sizes.sketchStroke,
-    borderColor: colors.textPrimary,
+    borderColor: colors.handAccent,
   },
   // The tinted pill behind a quiet season's number; clear for winter and summer, which have the band.
   number: { minWidth: sizes.iconMd, alignItems: 'center', paddingHorizontal: spacing.xs },
   numberFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radii.pill },
   dayNumber: { color: colors.textPrimary },
-  todayFill: { backgroundColor: colors.handAccent },
-  todayNumber: { fontFamily: typography.bodyStrong.fontFamily, color: colors.surfaceSolid },
-  // A written journal page, in the app's action colour: centred in the gap between two weeks'
-  // rings (on the cell's edge), so it touches neither.
-  journalDot: {
-    position: 'absolute',
-    bottom: -sizes.todayDot / 2,
-    width: sizes.todayDot,
-    height: sizes.todayDot,
-    borderRadius: radii.pill,
-    backgroundColor: colors.handAccent,
-  },
+  pickedFill: { backgroundColor: colors.handAccent },
+  pickedNumber: { fontFamily: typography.bodyStrong.fontFamily, color: colors.surfaceSolid },
   legend: {
     flexDirection: 'row',
     flexWrap: 'wrap',

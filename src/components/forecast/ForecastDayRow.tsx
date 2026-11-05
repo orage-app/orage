@@ -4,7 +4,7 @@ import { formatWeekdayDay } from '../../domain/dateMath';
 import { ForecastDay } from '../../domain/forecast';
 import { colors, maxFontScale, sizes, spacing, typography } from '../../theme';
 import Icon from '../Icon';
-import { AccentDot, cardStyles, PressableScale } from '../ui';
+import { cardStyles, PressableScale } from '../ui';
 import { cycleDayLabel, dayA11yLabel, JournalLink } from './labels';
 
 interface ForecastDayRowProps {
@@ -14,7 +14,7 @@ interface ForecastDayRowProps {
   onPress: (date: string) => void; // keep it stable: rows only redraw when their day changes
 }
 
-// [Sat 26] [• today] [icon] [Day 12] ……… [Storm incoming].
+// [Sat 26] [icon] [Day 12] ……… [Storm incoming]; today's date in bold navy.
 // Fixed columns, so every row lines up.
 // The phase isn't repeated here: the group header above names it.
 function ForecastDayRow({ day, link, onTint, onPress }: ForecastDayRowProps) {
@@ -29,10 +29,7 @@ function ForecastDayRow({ day, link, onTint, onPress }: ForecastDayRowProps) {
   const quietColor = onTint ? colors.textSecondary : colors.textTertiary;
   const content = (
     <>
-      <Text style={[typography.body, styles.date]}>{formatWeekdayDay(day.date)}</Text>
-      <View style={styles.mark}>
-        {day.isToday && <AccentDot size={sizes.todayDot} />}
-      </View>
+      <Text style={[typography.body, styles.date, day.isToday && styles.today]}>{formatWeekdayDay(day.date)}</Text>
       <View style={styles.icon}>
         {iconShown && <Icon name={day.weather.icon} color={quietColor} />}
       </View>
@@ -82,7 +79,7 @@ export default memo(
 const styles = StyleSheet.create({
   row: { gap: 0 },
   date: { width: sizes.forecastDateColumn },
-  mark: { width: sizes.forecastMarkColumn, alignItems: 'center' },
+  today: { fontFamily: typography.bodyStrong.fontFamily, color: colors.handAccent },
   icon: { width: sizes.iconLg + spacing.xl, alignItems: 'center' },
   label: { flex: 1, textAlign: 'right', color: colors.textSecondary },
 });

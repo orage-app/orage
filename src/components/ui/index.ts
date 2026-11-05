@@ -1,4 +1,3 @@
-export { default as AccentDot } from './AccentDot';
 export { default as Badge } from './Badge';
 export { default as Button } from './Button';
 export { Card, Divider, Row, RowList, cardStyles } from './Card';

@@ -1,7 +1,7 @@
 import { ScrollView, Text } from 'react-native';
 import { act, create, ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import { addDays, monthOf, shiftMonth } from '../../../domain/dateMath';
-import { CycleRecord } from '../../../domain/types';
+import { CycleRecord, DayLog } from '../../../domain/types';
 import { colors, sizes } from '../../../theme';
 import { Badge } from '../../ui';
 import ForecastCalendar from '../ForecastCalendar';
@@ -14,18 +14,19 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 // Counts icon mounts: the hand-drawn SVGs are the calendar's heaviest part.
 const mockIcons = { mounts: 0 };
 jest.mock('../../Icon', () => {
-  const { useEffect } = jest.requireActual('react');
-  return function MockIcon() {
+  const { createElement, useEffect } = jest.requireActual('react');
+  // Shows which icon a day draws (a written page draws the notebook).
+  return function MockIcon({ name }: { name: string }) {
     useEffect(() => {
       mockIcons.mounts++;
     }, []);
-    return null;
+    return createElement('mock-icon', { name });
   };
 });
 jest.mock('../../ui', () => {
   const { View } = jest.requireActual('react-native');
   const Pass = ({ children }: { children?: unknown }) => children ?? null;
-  return { AccentDot: () => <View testID="accent-dot" />, Badge: () => null, Card: View, Divider: () => null, Row: () => null, PressableScale: Pass };
+  return { Badge: () => null, Card: View, Divider: () => null, Row: () => null, PressableScale: Pass };
 });
 
 // Steady storms of 8 days every 28 (TEST_FINDINGS P6 / P9).
@@ -36,14 +37,14 @@ const history: CycleRecord[] = [0, 1, 2, 3].map((i) => {
 });
 const currentCycle = { periodStartDate: addDays('2026-06-01', 4 * 28), periodEndDate: addDays('2026-06-01', 4 * 28 + 7) };
 
-function calendar() {
+function calendar(logsByDate: Record<string, DayLog> = {}) {
   return (
     <ForecastCalendar
       settings={{ averageCycleLength: 28, averagePeriodLength: 8 }}
       currentCycle={currentCycle}
       history={history}
       lightRainDays={[]}
-      logsByDate={{}}
+      logsByDate={logsByDate}
       todayISO={todayISO}
       earliest={shiftMonth(monthOf(todayISO), -12)}
       latest={shiftMonth(monthOf(todayISO), 12)}
@@ -115,23 +116,57 @@ describe('ForecastCalendar', () => {
     expect([grid.props.style].flat(3).some((s: { gap?: number } | undefined) => s?.gap)).toBe(false);
   });
 
-  it('marks today with a white number on navy, no dot', () => {
+  it('marks the picked day with a white number on navy, today with a ring (both on open)', () => {
     let tree!: ReactTestRenderer;
     act(() => {
       tree = create(calendar());
     });
     const flat = (style: unknown) => Object.assign({}, ...[style].flat(3).filter(Boolean));
-    const numbers = tree.root
-      .findByType(ScrollView)
-      .findAllByType(Text)
-      .filter((node) => node.props.children === Number(todayISO.slice(8)));
-    const today = numbers.filter((node) => flat(node.props.style).color === colors.surfaceSolid);
-    expect(today).toHaveLength(1);
-    const fills = today[0].parent!.findAll(
-      (node) => (node.type as unknown) === 'View' && flat(node.props.style).backgroundColor === colors.handAccent
-    );
-    expect(fills).toHaveLength(1);
-    expect(tree.root.findAllByProps({ testID: 'accent-dot' })).toHaveLength(0);
+    const cellOf = (dateISO: string) =>
+      tree.root.find(
+        (node) =>
+          node.props.accessibilityRole === 'button' &&
+          node.findAllByType(Text).some((text) => text.props.children === Number(dateISO.slice(8)))
+      );
+    const navy = (cell: ReactTestInstance, key: 'backgroundColor' | 'borderColor') =>
+      cell.findAll((node) => (node.type as unknown) === 'View' && flat(node.props.style)[key] === colors.handAccent);
+    const numberColor = (cell: ReactTestInstance) => flat(cell.findByType(Text).props.style).color;
+
+    // Today is picked on open: its number on navy, inside its ring.
+    expect(navy(cellOf(todayISO), 'backgroundColor')).toHaveLength(1);
+    expect(navy(cellOf(todayISO), 'borderColor')).toHaveLength(1);
+    expect(numberColor(cellOf(todayISO))).toBe(colors.surfaceSolid);
+
+    // Picking another day moves the fill; the ring stays on today.
+    const other = addDays(todayISO, 3);
+    act(() => cellOf(other).props.onPress());
+    expect(navy(cellOf(other), 'backgroundColor')).toHaveLength(1);
+    expect(navy(cellOf(other), 'borderColor')).toHaveLength(0);
+    expect(numberColor(cellOf(other))).toBe(colors.surfaceSolid);
+    expect(navy(cellOf(todayISO), 'backgroundColor')).toHaveLength(0);
+    expect(navy(cellOf(todayISO), 'borderColor')).toHaveLength(1);
+    expect(numberColor(cellOf(todayISO))).not.toBe(colors.surfaceSolid);
+  });
+
+  it('shows the notebook on a day with a written page, the weather on a rested one', () => {
+    const written = addDays(todayISO, -2);
+    const rested = addDays(todayISO, -3);
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(calendar({ [written]: { date: written, notes: 'Calm' }, [rested]: { date: rested, skipped: true } }));
+    });
+    const iconOf = (dateISO: string) => {
+      const cell = tree.root.find(
+        (node) =>
+          node.props.accessibilityRole === 'button' &&
+          node.findAllByType(Text).some((text) => text.props.children === Number(dateISO.slice(8)))
+      );
+      return cell.find((node) => (node.type as unknown) === 'mock-icon').props.name;
+    };
+    expect(iconOf(written)).toBe('notebook');
+    expect(iconOf(rested)).not.toBe('notebook');
+    expect(iconOf(addDays(todayISO, -4))).not.toBe('notebook');
+    expect(tree.root.findAll((node) => (node.type as unknown) === 'mock-icon' && node.props.name === 'notebook')).toHaveLength(1);
   });
 
   it('keeps the day card’s title row as tall with or without the Today badge (P23)', () => {

@@ -7,7 +7,6 @@ import appConfig from '../../app.json';
 import { useRestoreFromFile } from '../components/backup/useRestoreFromFile';
 import StormForm from '../components/home/StormForm';
 import {
-  AccentDot,
   Button,
   Card,
   Chip,
@@ -117,7 +116,6 @@ export default function SettingsScreen() {
             <Text style={typography.bodyStrong}>
               {today.seasonName} · {today.phaseLabel} · {t('cycle.dayN', { day: getCycleDayNumber(currentCycle.periodStartDate, todayISO) })}
             </Text>
-            <AccentDot />
           </View>
         </Card>
 
@@ -351,7 +349,7 @@ function NotificationsOffCard({ onOpenSettings }: { onOpenSettings: () => void }
 }
 
 const styles = StyleSheet.create({
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.lg },
+  statusRow: { padding: spacing.lg },
   section: { gap: spacing.md },
   offCard: { padding: spacing.lg, gap: spacing.sm },
   offAction: { flexDirection: 'row', marginTop: spacing.sm },

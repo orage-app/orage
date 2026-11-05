@@ -58,16 +58,15 @@ export const sizes = {
   tabBarSafeAreaGap: 4, // gap between the floating tab bar and the bottom safe area (3-button nav strip)
   tabBarMinBottom: 16, // least distance from the tab bar to the screen's bottom edge
   screenBottomPadding: 110, // keeps content clear of the floating tab bar
-  accentDot: 8,
-  todayDot: 6,
+  markerDot: 8, // the journal button's dot: today's page is still blank
+  stepDot: 6, // onboarding's progress dots
   segmentPadding: 3,
   monthSwitcherHeight: 40,
   calendarDay: 36, // day circle in the storm date calendar
   forecastFeedHeader: 40, // pinned phase header above each group in the Forecast list
   forecastCalendarDay: 52, // day cell in the Forecast calendar: number over a weather icon
   passedRowHeight: 58,
-  forecastDateColumn: 60, // "Wed 23" in the Forecast rows
-  forecastMarkColumn: 20, // today dot or journal-page mark
+  forecastDateColumn: 80, // "Wed 23" in the Forecast rows, and the gap before the icon
   wordmarkHeight: 36,
   toggle: { width: 50, height: 30 },
 } as const;

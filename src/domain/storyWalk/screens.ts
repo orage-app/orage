@@ -52,7 +52,7 @@ export interface ForecastDayView {
   painting: PaintingId;
   word: string; // the Forecast's word (getDayWeather)
   lightRain: boolean;
-  calendarDot: boolean; // the calendar's dot (a written page)
+  calendarMark: boolean; // the calendar's notebook in place of the weather (a written page)
   canOpenJournal: boolean;
 }
 
@@ -129,7 +129,7 @@ export function readScreens(state: Onboarded, full: boolean): Screens {
       painting: getDayPainting(date, day.status, lightRain),
       word: getDayWeather(day.status, date, lightRain).label,
       lightRain,
-      calendarDot: isWrittenPage(page),
+      calendarMark: isWrittenPage(page),
       canOpenJournal: canOpenJournal(date, todayISO, !!page),
     });
   }

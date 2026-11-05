@@ -716,8 +716,8 @@ const J4: Check = ({ now }) => {
 
 const J5: Check = ({ now }) =>
   now.screens.forecast
-    .filter((d) => d.calendarDot !== (!!now.state.logsByDate[d.date] && !now.state.logsByDate[d.date].skipped))
-    .map((d) => fail('J5', d.date, `the calendar's dot: ${d.calendarDot}, a written page: ${!d.calendarDot}`));
+    .filter((d) => d.calendarMark !== (!!now.state.logsByDate[d.date] && !now.state.logsByDate[d.date].skipped))
+    .map((d) => fail('J5', d.date, `the calendar's notebook: ${d.calendarMark}, a written page: ${!d.calendarMark}`));
 
 // ---- L. The phone's clock ----
 

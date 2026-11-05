@@ -1,14 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 import { colors, radii, sizes, spacing } from '../../theme';
 import Icon, { IconName } from '../Icon';
-import AccentDot from './AccentDot';
 import PressableScale from './PressableScale';
 
 interface IconButtonProps {
   icon: IconName;
   label: string; // accessibility label, the button has no text
   onPress: () => void;
-  marker?: boolean; // small accent dot, e.g. today's journal page is still blank
+  marker?: boolean; // a small navy dot: something waiting, e.g. today's journal page is still blank
 }
 
 // Round translucent button sitting on the sky (the journal button on Home).
@@ -22,11 +21,7 @@ export default function IconButton({ icon, label, onPress, marker = false }: Ico
       hitSlop={spacing.xs}
     >
       <Icon name={icon} size={sizes.iconLg} />
-      {marker && (
-        <View style={styles.marker}>
-          <AccentDot />
-        </View>
-      )}
+      {marker && <View style={styles.marker} />}
     </PressableScale>
   );
 }
@@ -40,5 +35,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  marker: { position: 'absolute', top: spacing.md, right: spacing.lg },
+  // The app's only dot, and its one meaning: something is waiting for you.
+  marker: {
+    position: 'absolute',
+    top: spacing.md,
+    right: spacing.lg,
+    width: sizes.markerDot,
+    height: sizes.markerDot,
+    borderRadius: radii.pill,
+    backgroundColor: colors.handAccent,
+  },
 });

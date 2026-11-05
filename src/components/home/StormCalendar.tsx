@@ -100,7 +100,6 @@ export default function StormCalendar({
             const otherStorm = !inBand && !!marked?.(dateISO);
             const isStart = inBand && dateISO === band.start;
             const isEnd = inBand && dateISO === band.end;
-            const fill = selected ? 'picked' : otherStorm ? 'storm' : null;
             return (
               <PressableScale
                 key={d}
@@ -113,7 +112,8 @@ export default function StormCalendar({
               >
                 {/* Coloured shapes are mounted as they appear, keyed by their look, never recoloured:
                     Android drops the rounding when a view goes from no background to a colour
-                    (react-native#52415), and picked days came out square. */}
+                    (react-native#52415), and some days came out square. Like the Forecast
+                    calendar: the picked day a white number on navy, today a navy ring. */}
                 {inBand && (
                   <View
                     key={`band-${isStart}-${isEnd}`}
@@ -121,21 +121,17 @@ export default function StormCalendar({
                   />
                 )}
                 <View style={[styles.day, outside && !selected && styles.outside]}>
-                  {fill && (
-                    <View key={fill} style={[styles.dayFill, fill === 'picked' ? styles.daySelected : styles.dayOtherStorm]} />
+                  {otherStorm && <View style={[styles.dayFill, styles.dayOtherStorm]} />}
+                  {selected && (
+                    <View key={isToday ? 'inset' : 'full'} style={[styles.dayFill, styles.daySelected, isToday && styles.inset]} />
                   )}
+                  {isToday && <View style={styles.ring} />}
                   <Text
-                    style={[
-                      typography.body,
-                      isToday && styles.todayText,
-                      !allowed && styles.dayDisabled,
-                      selected && styles.daySelectedText,
-                    ]}
+                    style={[typography.body, !allowed && styles.dayDisabled, selected && styles.daySelectedText]}
                     maxFontSizeMultiplier={maxFontScale.pill}
                   >
                     {Number(dateISO.slice(8))}
                   </Text>
-                  {isToday && !selected && <View style={styles.todayDot} />}
                 </View>
               </PressableScale>
             );
@@ -171,7 +167,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: sizes.calendarDay / 2 },
-  daySelected: { backgroundColor: colors.textPrimary },
+  daySelected: { backgroundColor: colors.handAccent },
+  daySelectedText: { color: colors.surfaceSolid, fontFamily: typography.bodyStrong.fontFamily },
+  // Today picked: the navy circle shrinks inside today's ring, so both show.
+  inset: { top: spacing.xs, right: spacing.xs, bottom: spacing.xs, left: spacing.xs },
   dayOtherStorm: { backgroundColor: colors.phaseTint.menstrual },
   // Behind the days, edge to edge so a storm's days join into one band, rounded at its ends.
   band: {
@@ -194,19 +193,19 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radii.pill,
     borderBottomRightRadius: radii.pill,
   },
-  daySelectedText: { color: colors.surfaceSolid, fontFamily: typography.bodyStrong.fontFamily },
   dayDisabled: { color: colors.textTertiary },
   // A neighbouring month's day: lighter, unless picked (the grid never moves, so the pick shows
   // where it was tapped).
   outside: { opacity: opacities.outsideMonth },
-  todayText: { fontFamily: typography.bodyStrong.fontFamily },
-  // Inside the day's circle, under the number, so it takes no row height of its own.
-  todayDot: {
+  // Today: a navy ring filling the day's circle.
+  ring: {
     position: 'absolute',
-    bottom: spacing.xs / 2,
-    width: sizes.todayDot,
-    height: sizes.todayDot,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     borderRadius: radii.pill,
-    backgroundColor: colors.accent,
+    borderWidth: sizes.sketchStroke,
+    borderColor: colors.handAccent,
   },
 });

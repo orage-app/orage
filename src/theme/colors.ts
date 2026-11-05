@@ -6,7 +6,6 @@ export const palette = {
   mist: '#9ca3af', // tertiary text (phase column, section labels)
   hairline: '#f3f4f6', // dividers, badge fill
   white: '#ffffff',
-  sunDot: '#ec8f0a', // "today" marker dot
   grabber: '#989ba2',
 } as const;
 
@@ -25,7 +24,6 @@ export const colors = {
   badge: palette.hairline,
   badgeText: palette.slate,
   badgeCurrent: '#fbeccd', // warm cream "Current" badge on the ongoing cycle
-  accent: palette.sunDot,
   grabber: palette.grabber,
   journalButton: 'rgba(255, 255, 255, 0.55)', // sits on the sky, reads as #e0f4fb
 

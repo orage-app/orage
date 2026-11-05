@@ -31,7 +31,7 @@ export function cycleDayLabel(day: ForecastDay): string {
 }
 
 // "Tuesday, June 10, day 12, Storm incoming, today": what a screen reader says for a day (the
-// Calendar adds ", journal page" for a day with a written page, which it marks with a dot).
+// Calendar adds ", journal page" for a day with a written page, which it shows with the notebook).
 export function dayA11yLabel(day: ForecastDay, written = false): string {
   const parts = [formatLongDate(day.date), t('forecast.a11y.day', { day: day.cycleDay }), day.weather.label];
   if (day.isToday) parts.push(t('forecast.a11y.today'));
