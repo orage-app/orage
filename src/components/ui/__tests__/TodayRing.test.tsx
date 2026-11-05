@@ -1,79 +1,72 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { Path } from 'react-native-svg';
 import { colors, sizes, spacing } from '../../../theme';
-import TodayRing, { TODAY_RING_PATH } from '../TodayRing';
+import TodayRing, { TODAY_RING_PATH, TODAY_RING_VIEWBOX } from '../TodayRing';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 type Point = [number, number];
 
-// The ring's points, along each of its curves (an M then cubic C segments, in a 100 × 100 box).
-function sample(d: string, steps = 50): Point[] {
-  const numbers = d.match(/-?\d+(\.\d+)?/g)!.map(Number);
-  const points: Point[] = [];
-  for (let i = 0; i < numbers.length; i += 2) points.push([numbers[i], numbers[i + 1]]);
-  const out: Point[] = [points[0]];
-  for (let i = 1; i + 2 < points.length; i += 3) {
-    const [p0, p1, p2, p3] = [points[i - 1], points[i], points[i + 1], points[i + 2]];
-    for (let s = 1; s <= steps; s++) {
-      const t = s / steps;
-      const u = 1 - t;
-      const at = (k: 0 | 1) => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k];
-      out.push([at(0), at(1)]);
-    }
-  }
-  return out;
+// Each outline of the ring (its outer and inner edge) as points along it: the path's M, L, C and Z.
+function outlines(d: string, steps = 50): Point[][] {
+  return d
+    .split('M')
+    .filter(Boolean)
+    .map((part) => {
+      const out: Point[] = [];
+      for (const [, command, args] of part.matchAll(/([LCZ]?)([^LCZ]*)/g)) {
+        const n = args.match(/-?\d*\.?\d+/g)?.map(Number) ?? [];
+        if (!out.length) out.push([n[0], n[1]]);
+        else if (command === 'L') out.push([n[0], n[1]]);
+        else if (command === 'C') {
+          const p0 = out[out.length - 1];
+          const [p1, p2, p3]: Point[] = [[n[0], n[1]], [n[2], n[3]], [n[4], n[5]]];
+          for (let s = 1; s <= steps; s++) {
+            const t = s / steps;
+            const u = 1 - t;
+            const at = (k: 0 | 1) => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k];
+            out.push([at(0), at(1)]);
+          }
+        }
+      }
+      return out;
+    });
 }
 
 describe('TodayRing', () => {
-  const points = sample(TODAY_RING_PATH);
+  const [outer, inner] = outlines(TODAY_RING_PATH);
+  const { width, height } = TODAY_RING_VIEWBOX;
 
-  it('draws one navy pen line, as wide as the other sketched lines at any size', () => {
+  it('draws the ring filled in navy, like the hand-drawn icons', () => {
     let tree!: ReactTestRenderer;
     act(() => {
       tree = create(<TodayRing />);
     });
-    const path = tree.root.findByType(Path);
-    expect(path.props).toMatchObject({
-      d: TODAY_RING_PATH,
-      fill: 'none',
-      stroke: colors.handAccent,
-      strokeWidth: sizes.sketchStroke,
-      strokeLinecap: 'round',
-      vectorEffect: 'non-scaling-stroke',
-    });
+    expect(tree.root.findByType(Path).props).toMatchObject({ d: TODAY_RING_PATH, fill: colors.handAccent });
   });
 
-  it('is a loop drawn by hand: its end runs past its start, a little above it', () => {
-    const start = points[0];
-    const end = points[points.length - 1];
-    expect(end[0]).toBeLessThan(start[0] - 20);
-    expect(end[1]).toBeLessThan(start[1]);
-    // It goes all the way round: as far left, right and down as up.
-    const xs = points.map((p) => p[0]);
-    const ys = points.map((p) => p[1]);
-    expect(Math.min(...xs)).toBeLessThan(10);
-    expect(Math.max(...xs)).toBeGreaterThan(90);
-    expect(Math.max(...ys)).toBeGreaterThan(90);
+  it('is one ring: an outer edge with the inner one inside it', () => {
+    expect(outlines(TODAY_RING_PATH)).toHaveLength(2);
+    const span = (points: Point[], k: 0 | 1) => Math.max(...points.map((p) => p[k])) - Math.min(...points.map((p) => p[k]));
+    expect(span(inner, 0)).toBeLessThan(span(outer, 0));
+    expect(span(inner, 1)).toBeLessThan(span(outer, 1));
   });
 
-  it('stays inside its box with its stroke, even in the storm calendar’s small day', () => {
-    // Half the stroke, in box units, at the smallest day it's drawn on.
-    const margin = (sizes.sketchStroke / 2) * (100 / sizes.calendarDay);
-    for (const [x, y] of points) {
-      expect(x).toBeGreaterThanOrEqual(margin);
-      expect(x).toBeLessThanOrEqual(100 - margin);
-      expect(y).toBeGreaterThanOrEqual(margin);
-      expect(y).toBeLessThanOrEqual(100 - margin);
+  it('stays inside its box', () => {
+    for (const [x, y] of outer) {
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThanOrEqual(width);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(height);
     }
   });
 
   it('never cuts into a picked today’s circle, inset inside it in the storm calendar', () => {
-    const scale = sizes.calendarDay / 100;
     const fillRadius = sizes.calendarDay / 2 - spacing.xs;
-    for (const [x, y] of points) {
-      const distance = Math.hypot((x - 50) * scale, (y - 50) * scale);
-      expect(distance - sizes.sketchStroke / 2).toBeGreaterThan(fillRadius);
+    for (const [x, y] of inner) {
+      const dx = (x / width - 0.5) * sizes.calendarDay;
+      const dy = (y / height - 0.5) * sizes.calendarDay;
+      expect(Math.hypot(dx, dy)).toBeGreaterThan(fillRadius);
     }
   });
 });

@@ -1,26 +1,25 @@
 import { memo } from 'react';
 import { StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { colors, sizes } from '../../theme';
+import { colors } from '../../theme';
 
 // Today's mark in both calendars: a circle drawn by hand around the day, like a pen on a paper
-// calendar. One fixed loop (never a random wobble, or it would change on every month switch),
-// slightly uneven, its end running past its start a little above it. It stretches to its box
-// (the Forecast calendar's cells aren't quite square); the stroke keeps its width.
+// calendar (the user's pick in Figma: the ring of Doodle Icons' currency/yen, assets/icons). One
+// fixed shape, filled like the icons, so its line thins and thickens like a pen's. It stretches to
+// its box (the Forecast calendar's cells aren't quite square).
+export const TODAY_RING_VIEWBOX = { width: 162.115, height: 159.49 };
 export const TODAY_RING_PATH =
-  'M 66 9 C 40 1, 8 14, 5 46 C 3 76, 26 96, 52 95 C 78 94, 97 74, 95 47 C 93 22, 72 4, 36 3';
+  'M160.965 73.1403C159.118 56.9339 152.612 41.6106 142.236 29.0256C133.684 18.5314 124.485 11.0525 114.113 6.16935C106.019 2.26973 97.1518 0.239095 88.1672 0.227539C85.4073 0.232038 82.65 0.412173 79.9125 0.766983C68.5211 2.2444 56.9756 5.54911 43.5883 11.174C25.4799 18.7875 12.8716 31.8715 6.12385 50.054C1.39044 62.5399 -0.43398 75.9409 0.789178 89.2377C2.21212 104.176 5.80683 115.754 12.0992 125.664C21.1901 139.973 32.6426 149.391 47.1155 154.456C55.8894 157.531 65.5474 159.075 77.4978 159.318C84.5324 159.318 91.084 158.469 97.4137 157.646L98.6142 157.491C112.44 155.704 124.182 150.713 134.516 142.249C144.233 134.434 151.589 124.074 155.761 112.324C160.71 98.2899 162.408 85.469 160.965 73.1403ZM144.644 117.7C136.82 133.542 123.663 143.935 105.521 148.588C103.342 149.148 101.089 149.552 98.7087 149.978C97.5273 150.186 96.294 150.409 94.9991 150.658C89.3545 151.508 81.7417 151.637 77.5457 151.637C75.6778 151.637 74.4832 151.609 74.4498 151.609C63.4291 151.478 53.9474 149.606 45.4702 145.891C34.1733 140.94 25.1424 132.584 17.8722 120.35C13.4813 112.972 10.6964 104.238 9.11133 92.8672C7.07714 78.4035 8.85589 63.6596 14.271 50.0947C19.9693 35.6415 30.2201 24.6761 44.7343 17.5062C48.0863 15.8477 61.7094 11.8545 65.2904 11.1266C70.3332 10.1204 75.4461 9.50489 80.5839 9.2856C100.905 8.79992 108.929 12.0704 121.342 21.5467C134.337 31.4672 143.497 43.937 148.569 58.6061C155.456 78.5899 154.14 98.4717 144.644 117.7Z';
 
 function TodayRing() {
   return (
-    <Svg style={StyleSheet.absoluteFill} viewBox="0 0 100 100" preserveAspectRatio="none" pointerEvents="none">
-      <Path
-        d={TODAY_RING_PATH}
-        fill="none"
-        stroke={colors.handAccent}
-        strokeWidth={sizes.sketchStroke}
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-      />
+    <Svg
+      style={StyleSheet.absoluteFill}
+      viewBox={`0 0 ${TODAY_RING_VIEWBOX.width} ${TODAY_RING_VIEWBOX.height}`}
+      preserveAspectRatio="none"
+      pointerEvents="none"
+    >
+      <Path d={TODAY_RING_PATH} fill={colors.handAccent} />
     </Svg>
   );
 }
