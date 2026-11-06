@@ -17,6 +17,8 @@ import {
   getSkyChoices,
   isWrittenPage,
   getJournalConfirmCopy,
+  backAsksFirst,
+  JOURNAL_STEPS,
   MAX_MOODS,
   replaceMood,
   SKY_CHOICE_COUNT,
@@ -269,7 +271,32 @@ describe('getPagePrompts', () => {
   });
 });
 
+describe('backAsksFirst', () => {
+  const empty = { mood: [], notes: '' };
+  const withSky = { sky: { painting: 'day-01-b' } as never, mood: [], notes: '' };
+
+  it('asks before Back returns to the opening page with something picked (it would hide the draft)', () => {
+    expect(backAsksFirst('sky', withSky)).toBe(true);
+    expect(backAsksFirst('sky', { mood: [], notes: ' a note ' })).toBe(true);
+  });
+
+  it('goes straight back with nothing picked, and between the later steps', () => {
+    expect(backAsksFirst('sky', empty)).toBe(false);
+    for (const step of JOURNAL_STEPS.filter((s) => s !== 'sky' && s !== 'intro')) {
+      expect(backAsksFirst(step, withSky)).toBe(false);
+    }
+  });
+});
+
 describe('getJournalConfirmCopy', () => {
+  it('Back from the first step asks to leave the page, cancel keeps writing', () => {
+    expect(getJournalConfirmCopy('back')).toEqual({
+      message: 'Leave today’s page without saving?',
+      confirmLabel: 'Leave',
+      cancelLabel: 'Keep writing',
+    });
+  });
+
   it('leaving keeps the writer on the page with "Keep writing", not a backwards "Not yet"', () => {
     expect(getJournalConfirmCopy('leave')).toEqual({
       message: 'Close without saving today’s page?',

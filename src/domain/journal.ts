@@ -141,7 +141,17 @@ export function getPagePrompts(dateISO: string, todayISO: string): { mood: strin
     : { mood: t('journal.moodPast'), note: t('journal.notePast') };
 }
 
-export type JournalConfirm = 'skip' | 'leave';
+// One step at a time; the last one shows the whole page as it will be saved.
+export const JOURNAL_STEPS = ['intro', 'sky', 'mood', 'note', 'review'] as const;
+export type JournalStep = (typeof JOURNAL_STEPS)[number];
+
+// Back on the sky step returns to the opening page, whose day arrows lead to other pages: a draft
+// kept there was out of sight, so with anything picked Back asks first, and the draft is dropped.
+export function backAsksFirst(step: JournalStep, draft: JournalDraft): boolean {
+  return step === 'sky' && hasDraft(draft);
+}
+
+export type JournalConfirm = 'skip' | 'leave' | 'back';
 
 // The journal's confirm cards. Cancel stays on the page, so its label says so.
 export function getJournalConfirmCopy(confirm: JournalConfirm): { message: string; confirmLabel: string; cancelLabel: string } {

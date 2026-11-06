@@ -30,6 +30,9 @@ import {
   getPagePrompts,
   getJournalConfirmCopy,
   JournalConfirm,
+  JournalStep,
+  JOURNAL_STEPS,
+  backAsksFirst,
 } from '../domain/journal';
 import { getDayPainting } from '../domain/skies';
 import { DayLog, JournalSky } from '../domain/types';
@@ -46,9 +49,6 @@ type JournalRouteProp = RouteProp<RootStackParamList, 'Journal'>;
 // gorhom's input keeps the sheet above the phone keyboard; on web its blur handler calls
 // TextInput.State.currentlyFocusedInput, which react-native-web lacks, so web uses the plain one.
 const NoteInput = Platform.OS === 'web' ? TextInput : BottomSheetTextInput;
-// One step at a time; the last one shows the whole page as it will be saved.
-const STEPS = ['intro', 'sky', 'mood', 'note', 'review'] as const;
-type Step = (typeof STEPS)[number];
 type Confirming = JournalConfirm | null;
 
 const EMPTY_DRAFT: JournalDraft = { mood: [], notes: '' };
@@ -71,11 +71,11 @@ export default function JournalScreen() {
   }, [route.params]);
   const log = logsByDate[date];
 
-  const [step, setStep] = useState<Step>('intro');
+  const [step, setStep] = useState<JournalStep>('intro');
   const scroll = useRef<BottomSheetScrollViewMethods>(null);
   // Every step opens at the top of the page.
   const goToStep = (delta: number) => {
-    setStep(STEPS[STEPS.indexOf(step) + delta]);
+    setStep(JOURNAL_STEPS[JOURNAL_STEPS.indexOf(step) + delta]);
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
   const [draft, setDraft] = useState<JournalDraft>(EMPTY_DRAFT);
@@ -105,10 +105,15 @@ export default function JournalScreen() {
     wrote.current = !page.skipped;
     haptics.success();
   };
+  const back = () => (backAsksFirst(step, draft) ? setConfirming('back') : goToStep(-1));
   const confirm = () => {
     setConfirming(null);
     if (confirming === 'leave') sheet.current?.forceClose();
-    else save(buildSkippedLog(date));
+    else if (confirming === 'back') {
+      setDraft(EMPTY_DRAFT);
+      setDraftDate(undefined);
+      goToStep(-1);
+    } else save(buildSkippedLog(date));
   };
 
   // "Next" on the steps (on the sky step once one is picked), "Save this page" on the review.
@@ -129,7 +134,7 @@ export default function JournalScreen() {
         <View style={styles.footerBar} onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}>
           {stepping ? (
             <View style={styles.stepRow}>
-              <TextLink label={t('common.back')} arrow="left" onPress={() => goToStep(-1)} />
+              <TextLink label={t('common.back')} arrow="left" onPress={back} />
               {forward && <TextLink {...forward} forward />}
             </View>
           ) : (
@@ -138,7 +143,7 @@ export default function JournalScreen() {
         </View>
       </SheetFooter>
     ),
-    // goToStep and forward are rebuilt each render; they only change with these.
+    // back and forward are rebuilt each render; they only change with these.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [stepping, step, draft, date]
   );
@@ -269,7 +274,7 @@ function DayNav({ previous, next, onChange }: DayNavProps) {
 
 interface WritePageProps {
   date: string;
-  step: Step;
+  step: JournalStep;
   draft: JournalDraft;
   todayISO: string;
   onDraftChange: (draft: JournalDraft) => void;
