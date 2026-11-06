@@ -57,7 +57,8 @@ export default function SettingsScreen() {
   const today = useTodayStatus();
   const setSettings = useCycleStore((s) => s.setSettings);
   const [editing, setEditing] = useState<EditingRow>(null);
-  const [exportError, setExportError] = useState(false);
+  // Under Export my data: where the file went (Android saves it in a folder) or that it failed.
+  const [exportNote, setExportNote] = useState<string>();
   const deleteSheet = useRef<BottomSheetModal>(null);
   const stormSheet = useRef<BottomSheetModal>(null);
   // Bumped on each opening, so the storm form starts again from the saved dates.
@@ -87,11 +88,12 @@ export default function SettingsScreen() {
   };
 
   const runExport = async () => {
-    setExportError(false);
+    setExportNote(undefined);
     try {
-      await exportAllData();
+      const outcome = await exportAllData();
+      if (outcome === 'saved') setExportNote(t('settings.exported'));
     } catch {
-      setExportError(true);
+      setExportNote(t('settings.exportFailed'));
     }
   };
 
@@ -180,7 +182,7 @@ export default function SettingsScreen() {
           <Card>
             <Row
               label={t('settings.export')}
-              note={exportError ? t('settings.exportFailed') : undefined}
+              note={exportNote}
               onPress={runExport}
             />
             <Divider />

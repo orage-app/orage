@@ -267,6 +267,7 @@ export const en = {
   'settings.daysBetween': 'Days between storms',
   'settings.yourData': 'Your data',
   'settings.export': 'Export my data',
+  'settings.exported': 'Saved in the folder you picked',
   'settings.exportFailed': 'Couldn’t export, please try again',
   'settings.deleteData': 'Delete my data',
   'settings.version': 'Orage v{version}',

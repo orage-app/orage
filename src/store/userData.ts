@@ -2,7 +2,7 @@ import type { Backup } from '../domain/backup';
 import { buildExport, getExportFileName } from '../domain/settings';
 import { toLocalISODate } from '../domain/dateMath';
 import { useCycleStore } from './cycleStore';
-import { removeExportFiles, shareExport } from './exportData';
+import { ExportOutcome, removeExportFiles, writeExport } from './exportData';
 import { useLogStore } from './logStore';
 import { usePrefsStore } from './prefsStore';
 import { removeAllKeys } from './storage';
@@ -26,12 +26,12 @@ export function restoreAllData(backup: Backup): void {
   useCycleStore.getState().restore(settings, { currentCycle, history });
 }
 
-export function exportAllData(): Promise<void> {
+export function exportAllData(): Promise<ExportOutcome> {
   const { settings, currentCycle, history } = useCycleStore.getState();
   const { logsByDate, lightRainDays } = useLogStore.getState();
   const { reminders, remindersOffered, forecastView, language } = usePrefsStore.getState();
   const prefs = { reminders, remindersOffered, forecastView, language };
   const now = new Date();
   const data = buildExport({ settings, currentCycle, history, logsByDate, lightRainDays, prefs }, now.toISOString());
-  return shareExport(data, getExportFileName(toLocalISODate(now)));
+  return writeExport(data, getExportFileName(toLocalISODate(now)));
 }

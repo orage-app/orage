@@ -271,6 +271,7 @@ export const fr: Catalog = {
   'settings.daysBetween': 'Jours entre deux tempêtes',
   'settings.yourData': 'Tes données',
   'settings.export': 'Exporter mes données',
+  'settings.exported': 'Enregistré dans le dossier choisi',
   'settings.exportFailed': 'L’export n’a pas marché, réessaie',
   'settings.deleteData': 'Supprimer mes données',
   'settings.version': 'Orage v{version}',
