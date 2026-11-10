@@ -1,4 +1,4 @@
-import { getIllustrationIndex } from '../gradient';
+import { getIllustrationIndex } from '../illustration';
 
 describe('getIllustrationIndex', () => {
   it('always returns 0 when there is only one illustration', () => {

@@ -1,13 +1,12 @@
 import { CurrentCycle, CycleRecord, CycleSettings } from '../types';
 import { getCycleStatus } from '../cycleStatus';
 import { getEffectiveAverages } from '../cycleStats';
-import { addDays } from '../dateMath';
+import { addDays, monthBounds } from '../dateMath';
 import {
   getCurrentCycleSummary,
   getDayStatus,
   getForecastDayInfo,
   getForecastRange,
-  getMonthForecast,
   getNextStorm,
   groupForecastDays,
   getPassedCycles,
@@ -198,15 +197,12 @@ describe('getForecastRange', () => {
     expect(groups[0].days.map((d) => d.cycleDay)).toEqual([8, 9]);
   });
 
-  it('matches the month view for the same days', () => {
-    const range = getForecastRange(fallback, currentCycle, [], '2026-03-01', '2026-03-31', '2026-03-10');
-    expect(range).toEqual(getMonthForecast(fallback, currentCycle, [], 2026, 3, '2026-03-10'));
-  });
 });
 
-describe('getMonthForecast', () => {
+describe('getForecastRange over a month', () => {
   const currentCycle: CurrentCycle = { periodStartDate: '2026-03-01', periodEndDate: '2026-03-05' };
-  const groups = getMonthForecast(fallback, currentCycle, [], 2026, 3, '2026-03-10');
+  const march = monthBounds({ year: 2026, month: 3 });
+  const groups = getForecastRange(fallback, currentCycle, [], march.firstISO, march.lastISO, '2026-03-10');
 
   it('groups consecutive days by phase and cycle', () => {
     expect(groups.map((g) => [g.phase, g.cycleDayRange])).toEqual([
@@ -229,8 +225,9 @@ describe('getMonthForecast', () => {
   });
 
   it('splits estimated cycles from recorded ones', () => {
-    const february = getMonthForecast(fallback, currentCycle, [], 2026, 2, '2026-03-10');
-    expect(february.every((g) => g.isEstimated)).toBe(true);
+    const february = monthBounds({ year: 2026, month: 2 });
+    const estimated = getForecastRange(fallback, currentCycle, [], february.firstISO, february.lastISO, '2026-03-10');
+    expect(estimated.every((g) => g.isEstimated)).toBe(true);
     expect(groups.every((g) => !g.isEstimated)).toBe(true);
   });
 });

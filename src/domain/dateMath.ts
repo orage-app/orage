@@ -76,7 +76,7 @@ export function formatMonthDayYear(dateISO: string): string {
   return getLanguage() === 'fr' ? `${formatMonthDay(dateISO)} ${year}` : `${formatMonthDay(dateISO)}, ${year}`;
 }
 
-// "Sun 1" · "Dim. 1"
+// "Sun 1" · "Dim 1"
 export function formatWeekdayDay(dateISO: string): string {
   const date = parseISODate(dateISO);
   return `${capitalize(dateNames().weekdaysShort[date.getUTCDay()])} ${date.getUTCDate()}`;

@@ -1,6 +1,6 @@
 import { addDays, daysBetween } from './dateMath';
 import { estimateCycleLength, LengthPrior } from './cycleModel';
-import { getCyclePattern } from './cyclePattern';
+import { getCyclePattern, median } from './cyclePattern';
 import { t } from '../i18n';
 
 // A possible missed log (docs/features/forecast.md §3.5): a past cycle about 2× or 3× the usual, for
@@ -16,11 +16,6 @@ function nearMultiple(ratio: number): boolean {
   return MULTIPLES.some((m) => Math.abs(ratio / m - 1) <= NEAR_MULTIPLE);
 }
 
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const n = sorted.length;
-  return n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
-}
 
 // The usual length without cycle i, or null when the other cycles aren't steady.
 function usualWithout(lengths: number[], i: number, answer: LengthPrior): number | null {

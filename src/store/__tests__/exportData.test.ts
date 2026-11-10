@@ -42,7 +42,14 @@ let os = 'ios';
 Object.defineProperty(Platform, 'OS', { get: () => os });
 const prefs = { reminders: DEFAULT_REMINDER_PREFS, remindersOffered: NO_REMINDERS_OFFERED, forecastView: 'list' as const };
 const data = buildExport(
-  { settings: null, currentCycle: null, history: [], logsByDate: {}, lightRainDays: [], prefs },
+  {
+    settings: { averageCycleLength: 28, averagePeriodLength: 5 },
+    currentCycle: { periodStartDate: '2026-10-01' },
+    history: [],
+    logsByDate: {},
+    lightRainDays: [],
+    prefs,
+  },
   '2026-10-11T08:00:00.000Z'
 );
 

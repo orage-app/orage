@@ -1,5 +1,5 @@
 import { CurrentCycle, CycleRecord, CycleSettings, Phase } from './types';
-import { addDays, daysBetween, getTodayISO, monthBounds } from './dateMath';
+import { addDays, daysBetween, getTodayISO } from './dateMath';
 import { EffectiveAverages, getCycleLengths, getEffectiveAverages } from './cycleStats';
 import { estimateLateLength } from './cycleModel';
 import { CycleStatus, getCycleDayNumber, getStatusForCycleDay, getStormPush, withStormPush } from './cycleStatus';
@@ -294,19 +294,6 @@ export function getForecastRange(
   return groupForecastDays(days);
 }
 
-// The groups of one calendar month (month is 1-12).
-export function getMonthForecast(
-  settings: CycleSettings,
-  currentCycle: CurrentCycle,
-  history: CycleRecord[],
-  year: number,
-  month: number,
-  todayISO: string = getTodayISO(),
-  lightRainDays: string[] = []
-): PhaseGroup[] {
-  const { firstISO, lastISO } = monthBounds({ year, month });
-  return getForecastRange(settings, currentCycle, history, firstISO, lastISO, todayISO, lightRainDays);
-}
 
 export interface PassedCycle {
   startDate: string; // storm start

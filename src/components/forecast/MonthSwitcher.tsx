@@ -9,16 +9,16 @@ interface MonthSwitcherProps {
   shown: MonthKey;
   previous?: MonthKey; // undefined past the earliest month
   next?: MonthKey;
-  onChange: (month: MonthKey, direction: -1 | 1) => void;
+  onChange: (month: MonthKey) => void;
 }
 
 const shortName = ({ month }: MonthKey) => formatMonthShort(month);
 
 // "← May   [June 2025]   July →". The way back to this month is the screen's "Today" pill.
 export default function MonthSwitcher({ shown, previous, next, onChange }: MonthSwitcherProps) {
-  const go = (month: MonthKey | undefined, direction: -1 | 1) => {
+  const go = (month: MonthKey | undefined) => {
     if (!month) return;
-    onChange(month, direction);
+    onChange(month);
   };
 
   return (
@@ -26,7 +26,7 @@ export default function MonthSwitcher({ shown, previous, next, onChange }: Month
       <PressableScale
         style={styles.side}
         disabled={!previous}
-        onPress={() => go(previous, -1)}
+        onPress={() => go(previous)}
         accessibilityRole="button"
         accessibilityLabel={previous ? t('calendar.previousMonthNamed', { month: formatMonthName(previous.month) }) : undefined}
       >
@@ -49,7 +49,7 @@ export default function MonthSwitcher({ shown, previous, next, onChange }: Month
       <PressableScale
         style={[styles.side, styles.sideRight]}
         disabled={!next}
-        onPress={() => go(next, 1)}
+        onPress={() => go(next)}
         accessibilityRole="button"
         accessibilityLabel={next ? t('calendar.nextMonthNamed', { month: formatMonthName(next.month) }) : undefined}
       >

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { getEffectiveAverages } from '../domain/cycleStats';
 import { formatCycleDay, getCycleDayNumber, getCycleStatus } from '../domain/cycleStatus';
 import { getNextStorm } from '../domain/forecast';
@@ -16,35 +17,41 @@ export function useTodayStatus() {
   const history = useCycleStore((s) => s.history);
   const todayISO = useTodayISO();
   const lightRainToday = useLogStore((s) => s.lightRainDays.includes(todayISO));
-  if (!settings || !currentCycle) return null;
 
-  const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
-  const status = getCycleStatus(settings, currentCycle, history, todayISO);
-  const season = getSeasonDay(status, averages.periodLength);
-  const daily = getDailyPhaseContent(season.phase, season.dayWithinPhase, season.stage);
+  // Worked out once per change of its inputs, not per render: it walks the averages and the storm
+  // push several times over (status, next storm, sky). The screens rebuild on a language change
+  // (the NavigationContainer is keyed by it), so the copy stays in the language it shows.
+  return useMemo(() => {
+    if (!settings || !currentCycle) return null;
 
-  const cycleDayNumber = getCycleDayNumber(currentCycle.periodStartDate, todayISO);
-  const dayText = formatCycleDay(cycleDayNumber, averages.cycleLength);
-  const phaseLabel = getPhaseLabel(season.phase);
-  const seasonKey: Season = season.betweenSeasons ? 'between' : daily.content.season;
+    const averages = getEffectiveAverages(history, currentCycle.periodStartDate, settings);
+    const status = getCycleStatus(settings, currentCycle, history, todayISO);
+    const season = getSeasonDay(status, averages.periodLength);
+    const daily = getDailyPhaseContent(season.phase, season.dayWithinPhase, season.stage);
 
-  return {
-    settings,
-    currentCycle,
-    history,
-    todayISO,
-    averages,
-    status,
-    next: getNextStorm(averages, currentCycle, history, todayISO), // the next storm, its day and range
-    painting: getDayPainting(todayISO, status, lightRainToday), // today's sky, light rain included
-    season,
-    daily,
-    seasonName: season.betweenSeasons ? getPhaseLabel('late') : daily.content.displayName,
-    phaseLabel,
-    subtitle: formatSeasonSubtitle(phaseLabel, dayText),
-    seasonKey,
-    gradient: gradients.season[seasonKey],
-  };
+    const cycleDayNumber = getCycleDayNumber(currentCycle.periodStartDate, todayISO);
+    const dayText = formatCycleDay(cycleDayNumber, averages.cycleLength);
+    const phaseLabel = getPhaseLabel(season.phase);
+    const seasonKey: Season = season.betweenSeasons ? 'between' : daily.content.season;
+
+    return {
+      settings,
+      currentCycle,
+      history,
+      todayISO,
+      averages,
+      status,
+      next: getNextStorm(averages, currentCycle, history, todayISO), // the next storm, its day and range
+      painting: getDayPainting(todayISO, status, lightRainToday), // today's sky, light rain included
+      season,
+      daily,
+      seasonName: season.betweenSeasons ? getPhaseLabel('late') : daily.content.displayName,
+      phaseLabel,
+      subtitle: formatSeasonSubtitle(phaseLabel, dayText),
+      seasonKey,
+      gradient: gradients.season[seasonKey],
+    };
+  }, [settings, currentCycle, history, todayISO, lightRainToday]);
 }
 
 export type TodayStatus = NonNullable<ReturnType<typeof useTodayStatus>>;

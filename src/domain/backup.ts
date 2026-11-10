@@ -8,6 +8,7 @@ import {
   checkSettings,
   Checked,
   DayLogsByDate,
+  isObject,
 } from './dataValidation';
 import { formatMonthDay, formatMonthDayYear, parseISODate, toLocalISODate } from './dateMath';
 import { isWrittenPage } from './journal';
@@ -44,11 +45,6 @@ export const BACKUP_PROBLEM_COPY: Record<BackupProblem, string> = {
   },
 };
 
-type Fields = Record<string, unknown>;
-
-function isObject(value: unknown): value is Fields {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 // The checked value, or undefined when any of it had to be dropped.
 function whole<T>({ value, dropped }: Checked<T>): T | undefined {

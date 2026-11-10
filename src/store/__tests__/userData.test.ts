@@ -83,6 +83,11 @@ describe('restoreAllData', () => {
 
   it('round-trips: an export of the restored data is the same file', () => {
     restoreAllData(backupOf(JSON.stringify(buildExport(source, '2026-10-03T08:00:00.000Z'))));
-    expect(buildExport(snapshot(), '2026-10-03T08:00:00.000Z')).toEqual(buildExport(source, '2026-10-03T08:00:00.000Z'));
+    const { settings, currentCycle } = useCycleStore.getState();
+    expect(settings).toEqual(source.settings); // restored, so never null here
+    expect(currentCycle).toEqual(source.currentCycle);
+    expect(buildExport({ ...snapshot(), settings: settings!, currentCycle: currentCycle! }, '2026-10-03T08:00:00.000Z')).toEqual(
+      buildExport(source, '2026-10-03T08:00:00.000Z')
+    );
   });
 });

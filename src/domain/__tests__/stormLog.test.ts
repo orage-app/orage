@@ -1,7 +1,7 @@
 import { getCycleLengths, getEffectiveAverages } from '../cycleStats';
 import { getCycleStatus } from '../cycleStatus';
-import { addDays, parseISODate } from '../dateMath';
-import { getCurrentCycleSummary, getDayStatus, getMonthForecast, getPassedCycles } from '../forecast';
+import { addDays, monthBounds, parseISODate } from '../dateMath';
+import { getCurrentCycleSummary, getDayStatus, getForecastRange, getPassedCycles } from '../forecast';
 import { getDailyPhaseContent, getSeasonDay } from '../phaseContent';
 import {
   addStorm,
@@ -46,7 +46,8 @@ function renderScreens(log: CycleLog, todayISO: string, days = 60) {
   if (days <= 3) return { averages, status };
   getPassedCycles(settings, currentCycle, history);
   const date = parseISODate(todayISO);
-  getMonthForecast(settings, currentCycle, history, date.getUTCFullYear(), date.getUTCMonth() + 1, todayISO);
+  const month = monthBounds({ year: date.getUTCFullYear(), month: date.getUTCMonth() + 1 });
+  getForecastRange(settings, currentCycle, history, month.firstISO, month.lastISO, todayISO);
   return { averages, status };
 }
 

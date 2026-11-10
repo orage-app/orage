@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import {
   BottomSheetFooterProps,
@@ -88,7 +88,10 @@ export default function JournalScreen() {
 
   // Today without a page is written; every other open day already has one.
   const mode = log ? 'read' : 'write';
-  const neighbours = getNeighbourJournalDays(getJournalDays(Object.keys(logsByDate), todayISO), date);
+  const neighbours = useMemo(
+    () => getNeighbourJournalDays(getJournalDays(Object.keys(logsByDate), todayISO), date),
+    [logsByDate, todayISO, date]
+  );
   const sheet = useRef<SheetHandle>(null);
   // A written page saved: once the journal closes, the journal nudge is offered (JournalOfferSheet).
   const wrote = useRef(false);

@@ -32,6 +32,9 @@ export function exportAllData(): Promise<ExportOutcome> {
   const { reminders, remindersOffered, forecastView, language } = usePrefsStore.getState();
   const prefs = { reminders, remindersOffered, forecastView, language };
   const now = new Date();
+  // Export lives past onboarding, where both always exist; cancelled rather than a crash if that
+  // ever changes.
+  if (!settings || !currentCycle) return Promise.resolve('cancelled');
   const data = buildExport({ settings, currentCycle, history, logsByDate, lightRainDays, prefs }, now.toISOString());
   return writeExport(data, getExportFileName(toLocalISODate(now)));
 }

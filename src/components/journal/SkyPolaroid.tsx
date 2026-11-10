@@ -23,8 +23,8 @@ const IMAGE_RATIO = 1.35; // landscape crop, as in the mockup
 
 // The weather word only: with the season's name in front, a late sky ("Between seasons · Storm
 // incoming") didn't fit the card's one line (TEST_FINDINGS E39). The word comes from the painting,
-// in the app's language: the word saved with the page (in the language of that day) is only kept
-// for a painting Orage no longer knows.
+// in the app's language; the saved word (the language of that day) is a dead fallback: validation
+// refuses paintings Orage doesn't know, so it never runs.
 export function skyCaption(sky: Pick<JournalSky, 'painting' | 'weather'>): string {
   return PAINTING_WEATHER[sky.painting]?.label ?? sky.weather;
 }

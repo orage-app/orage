@@ -23,7 +23,7 @@ const RUN_CONSISTENCY = Math.log(1.35);
 const DRIFT = Math.log(1.15); // a trend: 15% over the window…
 const TAU = 0.6; // …with most pairs going the same way
 
-function median(values: number[]): number {
+export function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const n = sorted.length;
   return n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;

@@ -88,8 +88,8 @@ export interface OrageExport {
   app: 'orage';
   formatVersion: 1;
   exportedAt: string;
-  settings: CycleSettings | null;
-  currentCycle: CurrentCycle | null;
+  settings: CycleSettings; // an export always holds a log: it lives past onboarding, and a file
+  currentCycle: CurrentCycle; // without either is refused on import (readBackup)
   history: CycleRecord[];
   journal: DayLog[];
   lightRainDays: string[]; // days marked "Light rain" (not a storm)
@@ -97,8 +97,8 @@ export interface OrageExport {
 }
 
 export interface ExportSource {
-  settings: CycleSettings | null;
-  currentCycle: CurrentCycle | null;
+  settings: CycleSettings;
+  currentCycle: CurrentCycle;
   history: CycleRecord[];
   logsByDate: Record<string, DayLog>;
   lightRainDays: string[];
