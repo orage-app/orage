@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { addDays, formatDateRange, formatMonthDay } from '../../domain/dateMath';
-import { getStormSummary } from '../../domain/forecast';
+import { getStormSummary, StormSummary } from '../../domain/forecast';
 import { useCycleStore } from '../../store/cycleStore';
+import type { CycleRecord } from '../../domain/types';
 import { colors, spacing } from '../../theme';
 import Icon from '../Icon';
 import SheetHeading from '../home/SheetHeading';
 import { Button, Card, haptics, PressableScale, Row, RowList } from '../ui';
 import { t } from '../../i18n';
-
 interface StormDetailProps {
   index: number; // oldest first, the current cycle's last
   todayISO: string;
@@ -33,10 +33,18 @@ export default function StormDetail({ index, todayISO, onBack, onChangeDates, on
   const history = useCycleStore((s) => s.history);
   const deleteStorm = useCycleStore((s) => s.deleteStorm);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // The storm as it was when its delete was confirmed: the sheet keeps drawing through its close
+  // (~250 ms), and the log read live would blank (the storm gone) or show the merged one (pain
+  // test MIN-6).
+  const [frozen, setFrozen] = useState<{ storm: CycleRecord; summary: StormSummary } | null>(null);
+  useEffect(() => {
+    setFrozen(null);
+  }, [index]);
 
-  const storm = currentCycle ? [...history, currentCycle][index] : undefined;
-  if (!settings || !currentCycle || !storm) return null;
-  const summary = getStormSummary(settings, { currentCycle, history }, storm.periodStartDate, todayISO);
+  const storm = frozen?.storm ?? (currentCycle ? [...history, currentCycle][index] : undefined);
+  if (!settings || !storm) return null;
+  const summary =
+    frozen?.summary ?? (currentCycle ? getStormSummary(settings, { currentCycle, history }, storm.periodStartDate, todayISO) : undefined);
   if (!summary) return null;
 
   if (confirmingDelete) {
@@ -51,6 +59,7 @@ export default function StormDetail({ index, todayISO, onBack, onChangeDates, on
           variant="secondary"
           color={colors.caution}
           onPress={() => {
+            setFrozen({ storm, summary });
             if (deleteStorm(index)) haptics.success();
             onDeleted();
           }}
