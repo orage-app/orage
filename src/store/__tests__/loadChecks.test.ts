@@ -111,6 +111,21 @@ describe('loading saved data', () => {
     expect(storage.contains('cycleSettings.corrupt')).toBe(true);
   });
 
+  // Pain test MAJ-3: a currentCycle key too broken to parse must not take the whole history with
+  // it; the latest storm left is promoted and both keys keep a .corrupt copy.
+  it('promotes the last storm when the current key is unreadable, keeping the history', () => {
+    const { cycles, storage } = launchWith({
+      settings,
+      currentCycle: '{"periodStartDate":"2026-09-2', // power loss mid-write
+      cycleHistory: [...history, { periodStartDate: '2026-09-20' }],
+    });
+    expect(cycles.getState().currentCycle).toEqual({ periodStartDate: '2026-09-20' });
+    expect(cycles.getState().history).toEqual(history);
+    expect(storage.contains('currentCycle.corrupt')).toBe(true);
+    expect(storage.contains('cycleHistory.corrupt')).toBe(true);
+    expect(JSON.parse(storage.getString('cycleHistory')!)).toEqual(history);
+  });
+
   it('puts unusable prefs back to their defaults', () => {
     const { prefs } = launchWith({ forecastView: 'grid', reminders: 'on', remindersOffered: { storm: 'maybe' }, language: JSON.stringify('de') });
     expect(prefs.getState()).toMatchObject({

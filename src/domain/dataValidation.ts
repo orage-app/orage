@@ -92,15 +92,19 @@ function checkStorm(saved: unknown): CycleRecord | undefined {
 }
 
 // The current storm and the ones before it, put back in order by the storm rules (repairCycleLog).
-// No current storm means no log (the app is at onboarding); an unusable one gives way to the
-// latest storm left.
+// No current storm and nothing before it means no log (the app is at onboarding); a missing or
+// unusable current gives way to the latest storm left, so a current key that reads back unreadable
+// never deletes the history beside it (pain test MAJ-3).
 export function checkCycleLog(savedCurrent: unknown, savedHistory: unknown): Checked<CycleLog> {
-  if (savedCurrent === undefined || savedCurrent === null) return { value: undefined, dropped: false };
-  const current = checkStorm(savedCurrent);
   const list = savedHistory ?? [];
   const history = Array.isArray(list) ? list.map(checkStorm).filter((storm): storm is CycleRecord => !!storm) : [];
-  const dropped = !current || !Array.isArray(list) || history.length !== list.length;
+  const historyDropped = !Array.isArray(list) || history.length !== list.length;
+  const currentMissing = savedCurrent === undefined || savedCurrent === null;
+  const current = currentMissing ? undefined : checkStorm(savedCurrent);
 
+  if (currentMissing && history.length === 0 && !historyDropped) return { value: undefined, dropped: false };
+
+  const dropped = !current || historyDropped;
   const storms = current ? [...history, current] : history;
   if (storms.length === 0) return unusable();
   return { value: repairCycleLog({ history: storms.slice(0, -1), currentCycle: storms[storms.length - 1] }), dropped };

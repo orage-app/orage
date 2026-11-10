@@ -73,7 +73,20 @@ describe('checkCycleLog', () => {
 
   it('is no log at all before onboarding', () => {
     expect(checkCycleLog(undefined, undefined)).toEqual({ value: undefined, dropped: false });
-    expect(checkCycleLog(null, history)).toEqual({ value: undefined, dropped: false });
+    expect(checkCycleLog(undefined, [])).toEqual({ value: undefined, dropped: false });
+  });
+
+  // Pain test MAJ-3: an unreadable current storm key must not delete the history beside it; the
+  // latest storm left becomes the current one, and both keys are set aside (dropped) to recover.
+  it('falls back to the latest storm left when the current key reads back unreadable', () => {
+    expect(checkCycleLog(null, history)).toEqual({
+      value: { currentCycle: history[1], history: [history[0]] },
+      dropped: true,
+    });
+    expect(checkCycleLog(undefined, history)).toEqual({
+      value: { currentCycle: history[1], history: [history[0]] },
+      dropped: true,
+    });
   });
 
   it('reads a missing history as none', () => {
