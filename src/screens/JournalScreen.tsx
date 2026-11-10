@@ -62,13 +62,22 @@ export default function JournalScreen() {
   // Only today and past pages open; anything else falls back to today. A date asked while open
   // (a journal reminder tapped over a past page) turns to that page.
   const [date, setDate] = useState(() => getJournalOpenDate(route.params?.date, todayISO, logsByDate));
+  // The day the journal landed on this page: the flow through it stays on the page's own day, so a
+  // page opened as today keeps asking in the present past midnight, while a page opened as past
+  // still looks back (pain test MIN-3).
+  const [anchorDay, setAnchorDay] = useState(todayISO);
   const firstParams = useRef(route.params);
   useEffect(() => {
     if (route.params === firstParams.current) return;
     setDate(getJournalOpenDate(route.params?.date, todayISO, logsByDate));
+    setAnchorDay(todayISO);
     // Only a new request turns the page, not a new day or a saved page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.params]);
+  const turnTo = (day: string) => {
+    setDate(day);
+    setAnchorDay(todayISO);
+  };
   const log = logsByDate[date];
 
   const [step, setStep] = useState<JournalStep>('intro');
@@ -171,7 +180,7 @@ export default function JournalScreen() {
               <TextLink label={t('common.close')} onPress={() => sheet.current?.close()} />
             </View>
           ) : (
-            <DayNav {...neighbours} onChange={setDate} />
+            <DayNav {...neighbours} onChange={turnTo} />
           )}
           <Text style={[typography.cardTitle, styles.date]}>{formatLongDate(date)}</Text>
         </View>
@@ -191,14 +200,14 @@ export default function JournalScreen() {
                 date={date}
                 step={step}
                 draft={draft}
-                todayISO={todayISO}
+                anchorDay={anchorDay}
                 onDraftChange={changeDraft}
                 onNext={() => goToStep(1)}
                 onSkip={() => setConfirming('skip')}
               />
             </Reveal>
           )}
-          {log && <ReadPage log={log} todayISO={todayISO} />}
+          {log && <ReadPage log={log} anchorDay={anchorDay} />}
         </BottomSheetScrollView>
 
         <ConfirmCard
@@ -279,13 +288,13 @@ interface WritePageProps {
   date: string;
   step: JournalStep;
   draft: JournalDraft;
-  todayISO: string;
+  anchorDay: string; // the day this flow is anchored to (see JournalScreen)
   onDraftChange: (draft: JournalDraft) => void;
   onNext: () => void;
   onSkip: () => void;
 }
 
-function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onSkip }: WritePageProps) {
+function WritePage({ date, step, draft, anchorDay, onDraftChange, onNext, onSkip }: WritePageProps) {
   if (step === 'intro') {
     return (
       <View style={styles.intro}>
@@ -300,7 +309,7 @@ function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onSkip 
   }
 
   if (step === 'sky') {
-    return <SkyStep todayISO={todayISO} sky={draft.sky} onPick={(sky) => onDraftChange({ ...draft, sky })} />;
+    return <SkyStep date={date} sky={draft.sky} onPick={(sky) => onDraftChange({ ...draft, sky })} />;
   }
 
   if (step === 'mood') {
@@ -341,29 +350,29 @@ function WritePage({ date, step, draft, todayISO, onDraftChange, onNext, onSkip 
   return (
     <>
       <Text style={[typography.body, styles.hint, styles.centered]}>{t('journal.review')}</Text>
-      <ReadPage log={buildDayLog(date, draft)} todayISO={todayISO} />
+      <ReadPage log={buildDayLog(date, draft)} anchorDay={anchorDay} />
     </>
   );
 }
 
 interface SkyStepProps {
-  todayISO: string;
+  date: string; // the page's own day, not the live today: an open flow keeps its day (MIN-3)
   sky: JournalSky | undefined;
   onPick: (sky: JournalSky | undefined) => void;
 }
 
-function SkyStep({ todayISO, sky, onPick }: SkyStepProps) {
+function SkyStep({ date, sky, onPick }: SkyStepProps) {
   const { width } = useWindowDimensions();
   const settings = useCycleStore((s) => s.settings);
   const currentCycle = useCycleStore((s) => s.currentCycle);
   const history = useCycleStore((s) => s.history);
-  const lightRainToday = useLogStore((s) => s.lightRainDays.includes(todayISO));
+  const lightRainThatDay = useLogStore((s) => s.lightRainDays.includes(date));
   // RootNavigator only shows Journal once onboarding has set settings + a current cycle.
   if (!settings || !currentCycle) return null;
 
-  // Same status as Home, so today's card matches the painting shown there.
-  const todayStatus = getCycleStatus(settings, currentCycle, history, todayISO);
-  const choices = getSkyChoices(todayStatus, getDayPainting(todayISO, todayStatus, lightRainToday));
+  // Same status as Home on that day, so the page's card matches the painting Home showed then.
+  const dayStatus = getCycleStatus(settings, currentCycle, history, date);
+  const choices = getSkyChoices(dayStatus, getDayPainting(date, dayStatus, lightRainThatDay));
   const cardWidth = (width - sizes.screenGutter * 2 - spacing.lg) / 2;
   const isPicked = (choice: JournalSky) => sky?.painting === choice.painting;
 
@@ -402,8 +411,8 @@ function SkyStep({ todayISO, sky, onPick }: SkyStepProps) {
   );
 }
 
-function ReadPage({ log, todayISO }: { log: DayLog; todayISO: string }) {
-  const prompts = getPagePrompts(log.date, todayISO);
+function ReadPage({ log, anchorDay }: { log: DayLog; anchorDay: string }) {
+  const prompts = getPagePrompts(log.date, anchorDay);
   if (log.skipped) {
     return <Text style={[typography.hand, styles.pageNote]}>{t('journal.rested')}</Text>;
   }
