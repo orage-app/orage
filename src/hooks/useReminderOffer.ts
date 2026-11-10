@@ -31,11 +31,17 @@ export function useReminderOffer(offer: ReminderOffer): ReminderOfferState {
   const [refused, setRefused] = useState(false);
 
   // Back from the phone's settings with notifications allowed: she already said yes, so the
-  // reminders switch on and the offer goes.
+  // reminders switch on and the offer goes. Only while the offer is still pending: after Not now
+  // a permission granted elsewhere (a Settings switch, the phone's settings) must not switch the
+  // declined group on (pain test MAJ-1).
   useEffect(() => {
     if (!refused) return;
     const subscription = AppState.addEventListener('change', async (state) => {
-      if (state === 'active' && (await getNotificationPermission()) === 'granted') answer(offer, true, getTodayISO());
+      const { reminders, remindersOffered } = usePrefsStore.getState();
+      const stillPending = shouldOfferReminders(offer, reminders, remindersOffered);
+      if (state === 'active' && stillPending && (await getNotificationPermission()) === 'granted') {
+        answer(offer, true, getTodayISO());
+      }
     });
     return () => subscription.remove();
   }, [refused, offer, answer]);
@@ -50,7 +56,11 @@ export function useReminderOffer(offer: ReminderOffer): ReminderOfferState {
     visible: offerSupported && pending,
     refused,
     turnOn,
-    notNow: () => answer(offer, false, getTodayISO()),
+    // Not now also disarms the refused listener: nothing about the offer stays armed (MAJ-1).
+    notNow: () => {
+      setRefused(false);
+      answer(offer, false, getTodayISO());
+    },
     openSettings: () => openNotificationSettings(),
   };
 }
