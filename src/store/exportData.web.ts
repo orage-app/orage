@@ -11,7 +11,9 @@ export async function writeExport(data: OrageExport, fileName: string): Promise<
   link.href = url;
   link.download = fileName;
   link.click();
-  URL.revokeObjectURL(url);
+  // Revoking at once can abort the download in Safari and Firefox (pain test MIN-9); the next
+  // task's tick is late enough for them to have taken the blob.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
   return 'shared';
 }
 

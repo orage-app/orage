@@ -29,14 +29,20 @@ function ForecastDayRow({ day, link, onTint, onPress }: ForecastDayRowProps) {
   const quietColor = onTint ? colors.textSecondary : colors.textTertiary;
   const content = (
     <>
-      <Text style={[typography.body, styles.date, day.isToday && styles.today]}>{formatWeekdayDay(day.date)}</Text>
+      <Text
+        style={[typography.body, styles.date, day.isToday && styles.today]}
+        maxFontSizeMultiplier={maxFontScale.pill}
+        numberOfLines={1}
+      >
+        {formatWeekdayDay(day.date)}
+      </Text>
       <View style={styles.icon}>
         {iconShown && <Icon name={day.weather.icon} color={quietColor} />}
       </View>
       <Text style={[typography.label, { color: quietColor }]} maxFontSizeMultiplier={maxFontScale.pill}>
         {cycleDayLabel(day)}
       </Text>
-      <Text style={[typography.label, styles.label]} numberOfLines={1}>
+      <Text style={[typography.label, styles.label]} maxFontSizeMultiplier={maxFontScale.pill} numberOfLines={1}>
         {day.weather.label}
       </Text>
     </>
