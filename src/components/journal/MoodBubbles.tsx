@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { LayoutChangeEvent, LayoutRectangle, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -164,9 +164,18 @@ export function MoodBoard({ moods, skyPhase, seed, onChange }: MoodBoardProps) {
     updateDropZone(slotsLayout, y);
   };
 
+  // The latest moods, kept by hand: two taps landing in the same breath (a second finger, a
+  // double event) must build on each other, not on the last render's snapshot (pain test MIN-8).
+  const moodsRef = useRef(moods);
+  moodsRef.current = moods; // the prop catches up with what onChange asked for
+  const applyMoods = (next: string[]) => {
+    moodsRef.current = next;
+    onChange(next);
+  };
+
   const isFull = moods.length >= MAX_MOODS;
   const tap = (id: string) => {
-    if (isFull && !moods.includes(id)) {
+    if (moodsRef.current.length >= MAX_MOODS && !moodsRef.current.includes(id)) {
       // Nowhere to put it: the slots shake, and the hint says how to swap.
       const step = spacing.xs;
       wiggle.value = withSequence(
@@ -176,18 +185,19 @@ export function MoodBoard({ moods, skyPhase, seed, onChange }: MoodBoardProps) {
       );
       return;
     }
-    onChange(toggleMood(moods, id));
+    applyMoods(toggleMood(moodsRef.current, id));
   };
   const drop = (id: string, slot: number) => {
-    if (moods.includes(id)) return;
+    if (moodsRef.current.includes(id)) return;
     haptics.light();
-    onChange(isFull ? replaceMood(moods, slot, id) : [...moods, id]);
+    const current = moodsRef.current;
+    applyMoods(current.length >= MAX_MOODS ? replaceMood(current, slot, id) : [...current, id]);
   };
 
   return (
     <View>
       <View onLayout={onSlotsLayout} style={styles.slotsWrap}>
-        <MoodSlots moods={moods} target={target} wiggle={wiggle} onRemove={(id) => onChange(toggleMood(moods, id))} />
+        <MoodSlots moods={moods} target={target} wiggle={wiggle} onRemove={(id) => applyMoods(toggleMood(moodsRef.current, id))} />
       </View>
 
       <View style={styles.dropHint} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

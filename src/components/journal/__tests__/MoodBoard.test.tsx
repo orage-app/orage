@@ -8,10 +8,10 @@ import { MoodBoard } from '../MoodBubbles';
 const [picked, other] = getMoodChoices('menstrual', false);
 const labelOf = (id: string) => getMoodIcon(id)?.label ?? id;
 
-function render(moods: string[]) {
+function render(moods: string[], onChange: (moods: string[]) => void = () => {}) {
   let tree!: ReactTestRenderer;
   act(() => {
-    tree = create(<MoodBoard moods={moods} skyPhase="menstrual" seed="2026-10-19" onChange={() => {}} />);
+    tree = create(<MoodBoard moods={moods} skyPhase="menstrual" seed="2026-10-19" onChange={onChange} />);
   });
   // The pile lays itself out once it knows its width.
   const pile = tree.root.findAll((node) => typeof node.type === 'string' && node.props.onLayout)[1];
@@ -40,5 +40,21 @@ describe('MoodBoard for screen readers', () => {
 
   it('still reads a mood that isn’t picked, in the pile', () => {
     expect(readable(render([picked]), labelOf(other))).toHaveLength(1);
+  });
+});
+
+// Pain test MIN-8: two taps landing in the same breath (a second finger, a double event) used to
+// compute from the same render snapshot, so the first pick was overwritten.
+describe('MoodBoard picks', () => {
+  it('keeps both moods from two taps in one batch', () => {
+    const picked2 = getMoodChoices('menstrual', false)[2] ?? getMoodChoices('menstrual', false)[1];
+    const changes: string[][] = [];
+    const tree = render([], (moods) => changes.push([...moods]));
+    const tap = (id: string) => tree.root.findAll((n) => n.props.onTap && n.props.spot?.id === id)[0].props.onTap(id);
+    act(() => {
+      tap(picked);
+      tap(picked2);
+    });
+    expect(changes.at(-1)).toEqual([picked, picked2]);
   });
 });
