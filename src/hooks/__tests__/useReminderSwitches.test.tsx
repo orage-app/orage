@@ -100,14 +100,27 @@ describe('useReminderSwitches', () => {
     expect(probe.switches.showBlocked).toBe(false);
   });
 
-  it('back from the phone’s settings still blocked: nothing switches on', async () => {
+  // Pain test MIN-7: a return to the app still blocked used to eat the waiting switch, so the
+  // allowance coming later never switched it on. It waits for the allowance however long that
+  // takes; taking the switch back off is what cancels it.
+  it('a switch sent to the phone’s settings comes on whenever the allowance arrives', async () => {
     mockPermission = 'blocked';
     await mount();
     await act(() => probe.switches.switchReminder('stormLate', true));
-    await comeBack();
+    await comeBack(); // a quick look at Orage on the way, still blocked
     expect(enabled().stormLate).toBe(false);
     expect(probe.switches.showBlocked).toBe(true);
-    // Allowed later, on another return: the switch tapped back then doesn't come on by itself.
+    mockPermission = 'granted';
+    await comeBack();
+    expect(enabled().stormLate).toBe(true);
+    expect(probe.switches.isOn('stormLate')).toBe(true);
+  });
+
+  it('a switch taken back off while waiting never comes on by itself', async () => {
+    mockPermission = 'blocked';
+    await mount();
+    await act(() => probe.switches.switchReminder('stormLate', true)); // off to the phone's settings
+    await act(() => probe.switches.switchReminder('stormLate', false)); // she takes it back
     mockPermission = 'granted';
     await comeBack();
     expect(enabled().stormLate).toBe(false);

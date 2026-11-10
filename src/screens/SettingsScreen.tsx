@@ -30,7 +30,6 @@ import {
   JOURNAL_FREQUENCIES,
   journalFrequencyLabel,
   JournalFrequency,
-  REMINDER_OFFER_COPY,
   ReminderKind,
   STORM_REMINDER_ROWS,
   shiftJournalTime,
@@ -44,6 +43,7 @@ import type { MainTabsParamList } from '../navigation/TabNavigator';
 import { usePrefsStore } from '../store/prefsStore';
 import { clearAllData, exportAllData } from '../store/userData';
 import { colors, gradients, spacing, typography } from '../theme';
+import NotificationsOffCard from '../components/NotificationsOffCard';
 import { LANGUAGE_PREFS, LanguagePref, t, translate } from '../i18n';
 
 type EditingRow = LengthKind | null;
@@ -284,7 +284,7 @@ function RemindersSection({ todayISO }: { todayISO: string }) {
   return (
     <View style={styles.section}>
       <SectionHeader label={t('settings.reminders')} inset />
-      {showBlocked && <NotificationsOffCard onOpenSettings={openSettings} />}
+      {showBlocked && <NotificationsOffCard openSettings={openSettings} />}
       <Card>
         {STORM_REMINDER_ROWS.map(({ kind, label, note }) => (
           <View key={kind}>
@@ -335,26 +335,12 @@ function RemindersSection({ todayISO }: { todayISO: string }) {
   );
 }
 
-// Above the switches, so it's seen first (TEST_FINDINGS P8: a caution row under the card was easy
-// to miss). Same look as Home's reminder offer once refused.
-function NotificationsOffCard({ onOpenSettings }: { onOpenSettings: () => void }) {
-  const { title, body } = REMINDER_OFFER_COPY.refused;
-  return (
-    <Card style={styles.offCard}>
-      <Text style={typography.bodyStrong}>{title}</Text>
-      <Text style={[typography.body, styles.secondary]}>{body}</Text>
-      <View style={styles.offAction}>
-        <Button label={t('reminders.openSettings')} onPress={onOpenSettings} compact />
-      </View>
-    </Card>
-  );
-}
+// The "Notifications are off" card sits above the switches, so it's seen first (TEST_FINDINGS P8:
+// a caution row under the card was easy to miss).
 
 const styles = StyleSheet.create({
   statusRow: { padding: spacing.lg },
   section: { gap: spacing.md },
-  offCard: { padding: spacing.lg, gap: spacing.sm },
-  offAction: { flexDirection: 'row', marginTop: spacing.sm },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   secondary: { color: colors.textSecondary },
   languageChoices: { paddingTop: spacing.lg, paddingBottom: spacing.md },

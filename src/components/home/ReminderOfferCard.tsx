@@ -3,14 +3,16 @@ import { REMINDER_OFFER_COPY } from '../../domain/reminders';
 import { ReminderOfferState } from '../../hooks/useReminderOffer';
 import { colors, spacing, typography } from '../../theme';
 import Icon from '../Icon';
+import NotificationsOffCard from '../NotificationsOffCard';
 import { Button, Card } from '../ui';
 import { t } from '../../i18n';
 
 // Home's one-time offer of the storm reminders, until it's answered (Turn on or Not now). Home
-// mounts it only while the offer is visible.
+// mounts it only while the offer is visible; refused, it's the shared notifications-off card.
 export default function ReminderOfferCard({ refused, turnOn, notNow, openSettings }: ReminderOfferState) {
-  const { title, body } = refused ? REMINDER_OFFER_COPY.refused : REMINDER_OFFER_COPY.storm;
+  if (refused) return <NotificationsOffCard openSettings={openSettings} notNow={notNow} withIcon />;
 
+  const { title, body } = REMINDER_OFFER_COPY.storm;
   return (
     <Card style={styles.card}>
       <View style={styles.heading}>
@@ -19,7 +21,7 @@ export default function ReminderOfferCard({ refused, turnOn, notNow, openSetting
       </View>
       <Text style={[typography.body, styles.body]}>{body}</Text>
       <View style={styles.actions}>
-        <Button label={refused ? t('reminders.openSettings') : t('reminders.turnOn')} onPress={refused ? openSettings : turnOn} compact />
+        <Button label={t('reminders.turnOn')} onPress={turnOn} compact />
         <Button label={t('common.notNow')} variant="link" onPress={notNow} />
       </View>
     </Card>
