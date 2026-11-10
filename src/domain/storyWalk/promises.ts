@@ -812,7 +812,7 @@ export const ACTION_PROMISES: Record<string, (c: ActionContext) => string | null
     const offered = skyChoices(before as Onboarded).map((c) => c.painting);
     const moods = page.mood ?? [];
     if (!offered.includes(page.sky.painting)) return `the page's sky ${page.sky.painting} wasn't offered`;
-    if (!(page.sky.painting in PAINTING_WEATHER)) return `unknown painting ${page.sky.painting}`;
+    if (!Object.hasOwn(PAINTING_WEATHER, page.sky.painting)) return `unknown painting ${page.sky.painting}`;
     if (moods.length > 4 || moods.some((m) => !MOOD_ICONS.some((i) => i.id === m))) return `moods ${json(moods)}`;
     return null;
   },

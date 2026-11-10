@@ -38,6 +38,13 @@ export default function HomeScreen() {
     return () => clearTimeout(timer);
   }, [navigation]);
   const openUpdate = useRoute<RouteProp<MainTabsParamList, 'Home'>>().params?.openUpdate;
+
+  // A tapped storm reminder opens the Update sheet through the openUpdate param (getReminderAction).
+  // Once the banner has picked the param up it goes, so the banner remounting (a language change, or
+  // a banner coming back later) can't fire it again (pain test MIN-2).
+  useEffect(() => {
+    if (openUpdate !== undefined) navigation.setParams({ openUpdate: undefined });
+  }, [openUpdate, navigation]);
   const today = useTodayStatus();
   const todayPageBlank = useLogStore((s) => (today ? !s.logsByDate[today.todayISO] : false));
   const lightRainToday = useLogStore((s) => (today ? s.lightRainDays.includes(today.todayISO) : false));

@@ -45,7 +45,7 @@ export function pluralForm(count: number, language: Language = current): 'one' |
 
 function fill(text: string, values: Values | undefined): string {
   if (!values) return text;
-  return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) => (Object.hasOwn(values, name) ? String(values[name]) : whole));
 }
 
 function pick(message: Message, values: Values | undefined, language: Language): string {

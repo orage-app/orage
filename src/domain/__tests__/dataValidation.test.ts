@@ -167,6 +167,14 @@ describe('checkDayLog', () => {
     for (const value of bad) expect(checkDayLog(value)).toBeUndefined();
   });
 
+  // Pain test MAJ-2: `in` walked the prototype chain, so a hand-crafted backup could save
+  // 'toString' as a painting with any weather text beside it.
+  it('refuses painting names that only the prototype chain has', () => {
+    expect(checkDayLog({ ...page, sky: { painting: 'toString', phase: 'menstrual', weather: 'Sunny' } })).toBeUndefined();
+    expect(checkDayLog({ ...page, sky: { painting: 'constructor', phase: 'menstrual', weather: 'Sunny' } })).toBeUndefined();
+    expect(checkDayLog({ ...page, sky: { painting: '__proto__', phase: 'menstrual', weather: 'Sunny' } })).toBeUndefined();
+  });
+
   it('leaves out fields the app does not know', () => {
     expect(checkDayLog({ date: '2026-06-04', skipped: true, secret: 'x' })).toEqual({ date: '2026-06-04', skipped: true });
   });

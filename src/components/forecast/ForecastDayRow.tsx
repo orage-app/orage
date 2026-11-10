@@ -72,6 +72,7 @@ export default memo(
     a.day.weather.icon === b.day.weather.icon &&
     a.day.weather.label === b.day.weather.label &&
     a.link.canOpen === b.link.canOpen &&
+    a.link.label === b.link.label &&
     a.onTint === b.onTint &&
     a.onPress === b.onPress
 );

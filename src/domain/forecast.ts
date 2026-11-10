@@ -2,7 +2,7 @@ import { CurrentCycle, CycleRecord, CycleSettings, Phase } from './types';
 import { addDays, daysBetween, getTodayISO, monthBounds } from './dateMath';
 import { EffectiveAverages, getCycleLengths, getEffectiveAverages } from './cycleStats';
 import { estimateLateLength } from './cycleModel';
-import { CycleStatus, getStatusForCycleDay, getStormPush, withStormPush } from './cycleStatus';
+import { CycleStatus, getCycleDayNumber, getStatusForCycleDay, getStormPush, withStormPush } from './cycleStatus';
 import type { CycleAverages } from './cycleStatus';
 import type { CycleLog } from './stormLog';
 import { DayWeather, getDayWeather } from './weather';
@@ -352,7 +352,7 @@ export interface CurrentCycleSummary {
 }
 
 export function getCurrentCycleSummary(currentCycle: CurrentCycle, todayISO: string): CurrentCycleSummary {
-  const cycleDay = daysBetween(currentCycle.periodStartDate, todayISO) + 1;
+  const cycleDay = getCycleDayNumber(currentCycle.periodStartDate, todayISO);
   const end = currentCycle.periodEndDate;
   return {
     startDate: currentCycle.periodStartDate,

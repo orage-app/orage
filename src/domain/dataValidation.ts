@@ -123,7 +123,7 @@ function checkSky(saved: unknown): JournalSky | undefined {
   const phase = saved.phase as Phase | 'late';
   if ('painting' in saved) {
     const painting = saved.painting as PaintingId;
-    return typeof painting === 'string' && painting in PAINTING_WEATHER
+    return typeof painting === 'string' && Object.hasOwn(PAINTING_WEATHER, painting)
       ? { painting, phase, weather: saved.weather }
       : undefined;
   }

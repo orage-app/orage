@@ -269,6 +269,12 @@ describe('getCurrentCycleSummary', () => {
     });
   });
 
+
+  // Pain test MIN-1 (an E33 leftover): a start after today (a wrong clock under a storm logged
+  // ahead) reads as day 1, like every other day count.
+  it('never counts below day 1 when the start is after today', () => {
+    expect(getCurrentCycleSummary({ periodStartDate: '2026-03-05' }, '2026-03-03').cycleDay).toBe(1);
+  });
   it('uses the confirmed storm length once it stopped', () => {
     expect(getCurrentCycleSummary({ periodStartDate: '2026-03-01', periodEndDate: '2026-03-05' }, '2026-03-10')).toEqual({
       startDate: '2026-03-01',
