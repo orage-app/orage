@@ -193,16 +193,8 @@ export default function OnboardingScreen() {
                       value={endDate ? formatMonthDay(endDate) : t('stormForm.notEnded')}
                       active={field === 'end'}
                       onPress={() => setField('end')}
+                      onClear={endDate ? () => setEndDate(undefined) : undefined}
                     />
-                  </View>
-                  <View style={styles.noneRow}>
-                    <PressableScale
-                      onPress={() => setEndDate(undefined)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: endDate === undefined }}
-                    >
-                      <Chip label={t('stormForm.notEnded')} selected={endDate === undefined} />
-                    </PressableScale>
                   </View>
                   <StormCalendar
                     bounds={field === 'start' ? getOnboardingStartBounds(todayISO) : { min: startDate, max: todayISO }}
@@ -338,10 +330,9 @@ const styles = StyleSheet.create({
   question: { gap: spacing.sm },
   lead: { color: colors.textSecondary },
   actions: { gap: spacing.lg },
-  // The storm screen's layout (StormForm): fields, the "Not ended yet" row, the calendar.
+  // The storm screen's layout (StormForm): fields (an "×" in Ended for "Not ended yet"), the calendar.
   stormDates: { gap: spacing.sm },
   fields: { flexDirection: 'row', gap: spacing.md },
-  noneRow: { flexDirection: 'row', minHeight: sizes.chipHeight },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   // Question + its control, centered in the space above the footer (short steps float mid-screen).
   middle: { flexGrow: 1, justifyContent: 'center', gap: spacing.xxl },
