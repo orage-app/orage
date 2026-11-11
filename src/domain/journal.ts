@@ -5,6 +5,7 @@ import { getPhaseContent } from './phaseContent';
 import { DayLog, JournalSky, Phase } from './types';
 import type { PaintingId } from '../content/skies';
 import { getPaintingWeather } from './skies';
+import { addDays, formatFullMonthDay } from './dateMath';
 import { t } from '../i18n';
 
 export const MAX_MOODS = 4;
@@ -22,6 +23,25 @@ export function getJournalOpenDate(
   logsByDate: Record<string, DayLog>
 ): string {
   return requested && canOpenJournal(requested, todayISO, !!logsByDate[requested]) ? requested : todayISO;
+}
+
+// A page asked for while the journal is open (a journal reminder tapped): stay on the page shown,
+// turn to the new one, or ask first when that would drop an unsaved draft (TEST_FINDINGS E41).
+// todayISO is the clock's day at the request: the shared today may not have caught up yet after a
+// night in the background, and the new day would read as a day to come.
+export type PageRequest = { kind: 'stay' } | { kind: 'turn' | 'ask'; date: string };
+
+export function getPageRequest(
+  requested: string | undefined,
+  shownDate: string,
+  draft: JournalDraft,
+  draftDate: string | undefined,
+  todayISO: string,
+  logsByDate: Record<string, DayLog>
+): PageRequest {
+  const date = getJournalOpenDate(requested, todayISO, logsByDate);
+  if (date === shownDate) return { kind: 'stay' };
+  return { kind: hasUnsavedDraft(draft, draftDate, logsByDate) ? 'ask' : 'turn', date };
 }
 
 // Journal days in order, oldest first, always ending on today.
@@ -151,12 +171,19 @@ export function backAsksFirst(step: JournalStep, draft: JournalDraft): boolean {
   return step === 'sky' && hasDraft(draft);
 }
 
-export type JournalConfirm = 'skip' | 'leave' | 'back';
+export type JournalConfirm = 'skip' | 'leave' | 'back' | 'turn';
 
 // The journal's confirm cards. Cancel stays on the page, so its label says so.
-export function getJournalConfirmCopy(confirm: JournalConfirm): { message: string; confirmLabel: string; cancelLabel: string } {
+// 'turn' names the draft's day: "yesterday" after a night, else its date (pageDay).
+export function getJournalConfirmCopy(
+  confirm: JournalConfirm,
+  pageDay?: { date: string; todayISO: string }
+): { message: string; confirmLabel: string; cancelLabel: string } {
+  const olderPage = confirm === 'turn' && pageDay && pageDay.date !== addDays(pageDay.todayISO, -1);
   return {
-    message: t(`journal.confirm.${confirm}.message`),
+    message: olderPage
+      ? t('journal.confirm.turn.messageOn', { date: formatFullMonthDay(pageDay.date) })
+      : t(`journal.confirm.${confirm}.message`),
     confirmLabel: t(`journal.confirm.${confirm}.confirm`),
     cancelLabel: t(`journal.confirm.${confirm}.cancel`),
   };

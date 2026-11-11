@@ -17,6 +17,7 @@ import {
   getSkyChoices,
   isWrittenPage,
   getJournalConfirmCopy,
+  getPageRequest,
   backAsksFirst,
   JOURNAL_STEPS,
   MAX_MOODS,
@@ -307,5 +308,51 @@ describe('getJournalConfirmCopy', () => {
 
   it('letting the page rest can still be put off', () => {
     expect(getJournalConfirmCopy('skip').cancelLabel).toBe('Not yet');
+  });
+});
+
+// A journal reminder tapped while the journal is open (TEST_FINDINGS E41).
+describe('getPageRequest', () => {
+  const yesterday = '2026-06-09';
+  const today = '2026-06-10';
+  const empty = { mood: [], notes: '' };
+  const written = { mood: ['calm'], notes: '' };
+  const pages = { '2026-06-01': { date: '2026-06-01', mood: ['calm'] } };
+
+  it('turns to today from a past page, with nothing to lose', () => {
+    expect(getPageRequest(today, '2026-06-01', empty, undefined, today, pages)).toEqual({ kind: 'turn', date: today });
+  });
+
+  it('turns from yesterday’s blank page once the clock is on the new day', () => {
+    expect(getPageRequest(today, yesterday, empty, undefined, today, {})).toEqual({ kind: 'turn', date: today });
+  });
+
+  it('asks before leaving yesterday’s unsaved draft for today', () => {
+    expect(getPageRequest(today, yesterday, written, yesterday, today, {})).toEqual({ kind: 'ask', date: today });
+  });
+
+  it('stays on the page asked for, draft and all', () => {
+    expect(getPageRequest(today, today, written, today, today, {})).toEqual({ kind: 'stay' });
+  });
+
+  it('a saved draft is nothing to lose', () => {
+    const saved = { [yesterday]: { date: yesterday, mood: ['calm'] } };
+    expect(getPageRequest(today, yesterday, written, yesterday, today, saved)).toEqual({ kind: 'turn', date: today });
+  });
+
+  it('a day still to come, or a past day with no page, opens today', () => {
+    expect(getPageRequest('2026-06-11', yesterday, empty, undefined, today, {})).toEqual({ kind: 'turn', date: today });
+    expect(getPageRequest('2026-06-05', today, empty, undefined, today, {})).toEqual({ kind: 'stay' });
+  });
+
+  it('names the draft’s day: "yesterday" after a night, else its date', () => {
+    expect(getJournalConfirmCopy('turn', { date: yesterday, todayISO: today })).toEqual({
+      message: 'Leave yesterday’s page without saving?',
+      confirmLabel: 'Leave',
+      cancelLabel: 'Keep writing',
+    });
+    expect(getJournalConfirmCopy('turn', { date: '2026-06-07', todayISO: today }).message).toBe(
+      'Leave your June 7 page without saving?'
+    );
   });
 });

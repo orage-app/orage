@@ -15,12 +15,13 @@ import { MoodBoard, MoodRow } from '../components/journal/MoodBubbles';
 import PaperPage, { ScallopedPaper } from '../components/journal/PaperPage';
 import SkyPolaroid, { skyCaption } from '../components/journal/SkyPolaroid';
 import { haptics, Reveal, SheetFooter, SheetHandle, SheetScreen } from '../components/ui';
-import { formatFullMonthDay, formatLongDate } from '../domain/dateMath';
+import { formatFullMonthDay, formatLongDate, getTodayISO } from '../domain/dateMath';
 import { getCycleStatus } from '../domain/cycleStatus';
 import {
   buildDayLog,
   buildSkippedLog,
   getJournalOpenDate,
+  getPageRequest,
   hasUnsavedDraft,
   getJournalDays,
   getNeighbourJournalDays,
@@ -66,14 +67,6 @@ export default function JournalScreen() {
   // page opened as today keeps asking in the present past midnight, while a page opened as past
   // still looks back (pain test MIN-3).
   const [anchorDay, setAnchorDay] = useState(todayISO);
-  const firstParams = useRef(route.params);
-  useEffect(() => {
-    if (route.params === firstParams.current) return;
-    setDate(getJournalOpenDate(route.params?.date, todayISO, logsByDate));
-    setAnchorDay(todayISO);
-    // Only a new request turns the page, not a new day or a saved page.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route.params]);
   const turnTo = (day: string) => {
     setDate(day);
     setAnchorDay(todayISO);
@@ -94,6 +87,33 @@ export default function JournalScreen() {
     setDraftDate(date);
   };
   const [confirming, setConfirming] = useState<Confirming>(null);
+
+  // A page asked for while open (a journal reminder tapped over the journal) opens on its first
+  // step; one that would drop an unsaved draft asks first (getPageRequest, TEST_FINDINGS E41).
+  const [askedPage, setAskedPage] = useState<{ date: string; todayISO: string }>();
+  const openAskedPage = (day: string, today: string) => {
+    setDate(day);
+    setAnchorDay(today);
+    setStep('intro');
+    setDraft(EMPTY_DRAFT);
+    setDraftDate(undefined);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  };
+  const firstParams = useRef(route.params);
+  useEffect(() => {
+    if (route.params === firstParams.current) return;
+    // The clock's day: after a night in the background the shared today catches up only after
+    // the tap's request has landed.
+    const today = getTodayISO();
+    const request = getPageRequest(route.params?.date, date, draft, draftDate, today, logsByDate);
+    if (request.kind === 'turn') openAskedPage(request.date, today);
+    else if (request.kind === 'ask') {
+      setAskedPage({ date: request.date, todayISO: today });
+      setConfirming('turn');
+    }
+    // Only a new request turns the page, not a new day, a saved page or a keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.params]);
 
   // Today without a page is written; every other open day already has one.
   const mode = log ? 'read' : 'write';
@@ -121,6 +141,9 @@ export default function JournalScreen() {
   const confirm = () => {
     setConfirming(null);
     if (confirming === 'leave') sheet.current?.forceClose();
+    else if (confirming === 'turn') {
+      if (askedPage) openAskedPage(askedPage.date, askedPage.todayISO);
+    }
     else if (confirming === 'back') {
       setDraft(EMPTY_DRAFT);
       setDraftDate(undefined);
@@ -159,6 +182,10 @@ export default function JournalScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [stepping, step, draft, date]
   );
+
+  // Leaving a draft for an asked page names the draft's own day.
+  const confirmCopy =
+    confirming && getJournalConfirmCopy(confirming, askedPage && { date, todayISO: askedPage.todayISO });
 
   return (
     // Nothing is saved until "Save this page", so leaving mid-page (Close, back, drag) asks first.
@@ -212,9 +239,9 @@ export default function JournalScreen() {
 
         <ConfirmCard
           visible={confirming !== null}
-          message={confirming ? getJournalConfirmCopy(confirming).message : ''}
-          confirmLabel={confirming ? getJournalConfirmCopy(confirming).confirmLabel : ''}
-          cancelLabel={confirming ? getJournalConfirmCopy(confirming).cancelLabel : ''}
+          message={confirmCopy?.message ?? ''}
+          confirmLabel={confirmCopy?.confirmLabel ?? ''}
+          cancelLabel={confirmCopy?.cancelLabel ?? ''}
           onConfirm={confirm}
           onCancel={() => setConfirming(null)}
         />
