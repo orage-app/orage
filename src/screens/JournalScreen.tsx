@@ -67,10 +67,6 @@ export default function JournalScreen() {
   // page opened as today keeps asking in the present past midnight, while a page opened as past
   // still looks back (pain test MIN-3).
   const [anchorDay, setAnchorDay] = useState(todayISO);
-  const turnTo = (day: string) => {
-    setDate(day);
-    setAnchorDay(todayISO);
-  };
   const log = logsByDate[date];
 
   const [step, setStep] = useState<JournalStep>('intro');
@@ -88,10 +84,10 @@ export default function JournalScreen() {
   };
   const [confirming, setConfirming] = useState<Confirming>(null);
 
-  // A page asked for while open (a journal reminder tapped over the journal) opens on its first
-  // step; one that would drop an unsaved draft asks first (getPageRequest, TEST_FINDINGS E41).
-  const [askedPage, setAskedPage] = useState<{ date: string; todayISO: string }>();
-  const openAskedPage = (day: string, today: string) => {
+  // Every page turned to (a day arrow, a journal reminder tapped over the journal) opens on its
+  // first step with an empty draft: a page saved then left by an arrow kept its review step and
+  // draft, so the next empty page offered to save the old page onto it (TEST_FINDINGS E42).
+  const openPage = (day: string, today: string) => {
     setDate(day);
     setAnchorDay(today);
     setStep('intro');
@@ -99,6 +95,10 @@ export default function JournalScreen() {
     setDraftDate(undefined);
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
+  const turnTo = (day: string) => openPage(day, todayISO);
+  // A page asked for while open opens the same way; one that would drop an unsaved draft asks
+  // first (getPageRequest, TEST_FINDINGS E41).
+  const [askedPage, setAskedPage] = useState<{ date: string; todayISO: string }>();
   const firstParams = useRef(route.params);
   useEffect(() => {
     if (route.params === firstParams.current) return;
@@ -106,7 +106,7 @@ export default function JournalScreen() {
     // the tap's request has landed.
     const today = getTodayISO();
     const request = getPageRequest(route.params?.date, date, draft, draftDate, today, logsByDate);
-    if (request.kind === 'turn') openAskedPage(request.date, today);
+    if (request.kind === 'turn') openPage(request.date, today);
     else if (request.kind === 'ask') {
       setAskedPage({ date: request.date, todayISO: today });
       setConfirming('turn');
@@ -142,7 +142,7 @@ export default function JournalScreen() {
     setConfirming(null);
     if (confirming === 'leave') sheet.current?.forceClose();
     else if (confirming === 'turn') {
-      if (askedPage) openAskedPage(askedPage.date, askedPage.todayISO);
+      if (askedPage) openPage(askedPage.date, askedPage.todayISO);
     }
     else if (confirming === 'back') {
       setDraft(EMPTY_DRAFT);
