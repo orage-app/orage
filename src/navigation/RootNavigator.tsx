@@ -17,6 +17,7 @@ import TabNavigator, { MainTabsParamList } from './TabNavigator';
 import { getTodayISO } from '../domain/dateMath';
 import { ReminderKind } from '../domain/reminders';
 import { openReminder } from './reminderAction';
+import { withoutNestedNavigate } from './savedState';
 import { useAppLanguage } from '../hooks/useAppLanguage';
 import { useReminderScheduling } from '../hooks/useReminderScheduling';
 import { useTodayISO } from '../hooks/useTodayISO';
@@ -43,7 +44,8 @@ const SHEET_ROUTE: NativeStackNavigationOptions = {
 export default function RootNavigator() {
   // Read first, so every screen below renders in it. A new language rebuilds the screens (keyed
   // below) where they were: the open tab and route sheets come back from the saved navigation
-  // state, small sheets close.
+  // state (without a reminder tap's nested navigate, which a rebuild replays: E43), small sheets
+  // close.
   const language = useAppLanguage();
   const navigationState = useRef<NavigationState | undefined>(undefined);
   const hasOnboarded = useCycleStore((state) => state.currentCycle !== null);
@@ -65,7 +67,7 @@ export default function RootNavigator() {
       key={language}
       ref={navigationRef}
       initialState={navigationState.current}
-      onStateChange={(state) => (navigationState.current = state)}
+      onStateChange={(state) => (navigationState.current = state && withoutNestedNavigate(state))}
       onReady={() => setNavigationReady(true)}
     >
       <HiddenBehindSheets>
