@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { t } from '../i18n';
 
 // Android never lets an app change a channel's sound or vibration once made: the first one
@@ -13,8 +13,10 @@ export type NotificationPermission = 'granted' | 'denied' | 'blocked';
 
 export const notificationsSupported = true;
 
-// Android 13+ asks only once a channel exists, so the channel is made first.
+// Android 13+ asks only once a channel exists, so the channel is made first. Channels are
+// Android's only: on iOS the calls do nothing but log "only supported on Android".
 export async function ensureChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
     name: t('settings.reminders'),
     importance: Notifications.AndroidImportance.DEFAULT,

@@ -31,6 +31,10 @@ import { useCycleStore } from '../cycleStore';
 import { usePrefsStore } from '../prefsStore';
 import { rescheduleReminders } from '../reminderScheduler';
 import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+
+let os = 'android';
+Object.defineProperty(Platform, 'OS', { get: () => os });
 
 const ALL_ON = { stormComing: true, stormLate: true, stormStillLogged: true, journal: true };
 
@@ -131,5 +135,20 @@ describe('reminder sound', () => {
     const scheduled = (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls;
     expect(scheduled.length).toBeGreaterThan(0);
     for (const [{ trigger }] of scheduled) expect(trigger.channelId).toBe('reminders-v2');
+  });
+
+  // Channels are Android's only; on iOS the calls only logged a warning.
+  it('books the reminders on iOS without touching Android channels', async () => {
+    os = 'ios';
+    try {
+      (Notifications.setNotificationChannelAsync as jest.Mock).mockClear();
+      (Notifications.deleteNotificationChannelAsync as jest.Mock).mockClear();
+      await rescheduleReminders();
+      expect(booked.length).toBeGreaterThan(0);
+      expect(Notifications.setNotificationChannelAsync).not.toHaveBeenCalled();
+      expect(Notifications.deleteNotificationChannelAsync).not.toHaveBeenCalled();
+    } finally {
+      os = 'android';
+    }
   });
 });
