@@ -22,8 +22,18 @@ describe('version scheme', () => {
     expect(expo.android.versionCode).toBe(toBuildNumber(expo.version));
   });
 
-  it('the iOS buildNumber is the same number', () => {
-    expect(expo.ios.buildNumber).toBe(String(toBuildNumber(expo.version)));
+  // TestFlight refuses a second upload with the same build number, so test uploads of one version add
+  // .1, .2, … (10000, 10000.1, 10000.2; Apple compares each part as a number). The version shown stays x.y.z.
+  it('the iOS buildNumber is the same number, with an optional test upload suffix', () => {
+    const [base, upload, ...rest] = expo.ios.buildNumber.split('.');
+    expect(base).toBe(String(toBuildNumber(expo.version)));
+    expect(rest).toEqual([]);
+    if (upload !== undefined) expect(upload).toMatch(/^[1-9]\d*$/);
+  });
+
+  // No encryption (no internet at all), so App Store Connect never asks the export question per upload.
+  it('declares no non-exempt encryption for iOS', () => {
+    expect(expo.ios.config.usesNonExemptEncryption).toBe(false);
   });
 
   it('derives the number from each part', () => {
