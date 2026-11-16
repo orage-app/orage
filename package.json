@@ -61,7 +61,8 @@
     "lint": "eslint .",
     "story:mutants": "node scripts/story-mutants.js",
     "story:full": "node scripts/story-full.js",
-    "test-backup": "node scripts/test-backup.js"
+    "test-backup": "node scripts/test-backup.js",
+    "store-shots": "node scripts/store-shots.mjs"
   },
   "private": true,
   "jest": {
