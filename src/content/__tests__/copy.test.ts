@@ -131,6 +131,8 @@ describe('no copy outside the catalogs', () => {
   const ROUTE_NAMES = ['MainTabs', 'Journal', 'YourCycles', 'Onboarding', 'Home', 'Forecast', 'Season', 'Settings'];
   const ALLOWED = [
     /^Orage$/, // the brand, the same in every language
+    /^(Android|iOS)$/, // the phone systems' names, the same in every language (Send feedback's build line)
+    /^mailto:/, // Send feedback's email link
     /\(dev\)$/, // dev-only buttons (__DEV__)
     /^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/, // SVG paths
     /^xMidYMid/,

@@ -1,5 +1,5 @@
 import { ComponentType, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
@@ -34,6 +34,7 @@ import {
   STORM_REMINDER_ROWS,
   shiftJournalTime,
 } from '../domain/reminders';
+import { feedbackMailURL } from '../domain/feedback';
 import { getEditableLengths, learnedNote, LengthKind, LENGTH_BOUNDS, stepLength, withLength } from '../domain/settings';
 import { useReminderSwitches } from '../hooks/useReminderSwitches';
 import { useTodayStatus } from '../hooks/useTodayStatus';
@@ -44,7 +45,7 @@ import { usePrefsStore } from '../store/prefsStore';
 import { clearAllData, exportAllData } from '../store/userData';
 import { colors, gradients, spacing, typography } from '../theme';
 import NotificationsOffCard from '../components/NotificationsOffCard';
-import { LANGUAGE_PREFS, LanguagePref, t, translate } from '../i18n';
+import { getLanguage, LANGUAGE_PREFS, LanguagePref, t, translate } from '../i18n';
 
 type EditingRow = LengthKind | null;
 
@@ -196,6 +197,8 @@ export default function SettingsScreen() {
           </Card>
         </View>
 
+        <FeedbackCard />
+
         <Text style={[typography.caption, styles.version]}>{t('settings.version', { version: appConfig.expo.version })}</Text>
 
         {SettingsDevTools && <SettingsDevTools />}
@@ -260,6 +263,37 @@ function LanguageSection() {
         <Text style={[typography.label, styles.languageNote]}>{t('settings.languageNote')}</Text>
       </Card>
     </View>
+  );
+}
+
+// Send feedback: opens an email to hello@orage.app in the phone's email app, with the build named in
+// it (domain/feedback.ts). With no email app, the note gives the address instead.
+function FeedbackCard() {
+  const [noMailApp, setNoMailApp] = useState(false);
+  const send = async () => {
+    const url = feedbackMailURL({
+      version: appConfig.expo.version,
+      build: Platform.OS === 'ios' ? appConfig.expo.ios.buildNumber : String(appConfig.expo.android.versionCode),
+      os: Platform.OS === 'ios' ? 'ios' : 'android',
+      osVersion: Platform.OS === 'android' ? String(Platform.constants.Release) : String(Platform.Version),
+      languageName: translate(getLanguage(), 'language.name'),
+    });
+    try {
+      await Linking.openURL(url);
+      setNoMailApp(false);
+    } catch {
+      setNoMailApp(true);
+    }
+  };
+
+  return (
+    <Card>
+      <Row
+        label={t('settings.feedback')}
+        note={noMailApp ? t('settings.feedbackNoMail') : t('settings.feedbackNote')}
+        onPress={send}
+      />
+    </Card>
   );
 }
 
