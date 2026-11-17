@@ -70,6 +70,7 @@
       ],
       "./plugins/withDevVariant",
       "./plugins/withReleaseNoInternet",
+      "./plugins/withReleaseSigning",
       [
         "expo-localization",
         {
