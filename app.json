@@ -9,7 +9,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.orage",
-      "buildNumber": "10000",
+      "buildNumber": "10000.1",
       "config": {
         "usesNonExemptEncryption": false
       }
@@ -22,7 +22,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "app.orage",
-      "versionCode": 10000,
+      "versionCode": 1000001,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
