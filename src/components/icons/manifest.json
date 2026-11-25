@@ -14,7 +14,7 @@
   "lightbulb": "interface/bulb",
   "smile": "emojis/smiling-emoji",
   "utensils": "food/cutlery",
-  "activity": "weather/wind",
+  "activity": ["orage/move", 1.1],
   "calendar": "interface/calendar",
   "target": "interface/target",
   "house": "interface/home",

@@ -53,4 +53,17 @@ describe('Icon', () => {
       expect(glyphs[name as IconName].d).toBe(sourcePaths.join(' '));
     }
   });
+
+  // Tester feedback T6: Move used the wind's drawing, so the Season card read as weather. The
+  // Season tips' icons each have a drawing no other icon uses (moods reuse weather on purpose).
+  it('gives each Season tip icon a drawing of its own', () => {
+    const source = (entry: unknown) => (Array.isArray(entry) ? entry[0] : entry);
+    const sources = Object.entries(manifest)
+      .filter(([key]) => !key.startsWith('_'))
+      .map(([key, entry]) => [key, source(entry)] as const);
+    for (const tip of ['utensils', 'activity', 'target'] as const) {
+      const own = source(manifest[tip]);
+      expect(sources.filter(([key, from]) => key !== tip && from === own).map(([key]) => key)).toEqual([]);
+    }
+  });
 });
