@@ -393,6 +393,7 @@ export const fr: Catalog = {
     other: 'Glisse ou tape jusqu’à {count} humeurs dans les cercles.',
   },
   'journal.noteHint': 'Facultatif\u00a0: écris autant ou aussi peu que tu veux.',
+  'journal.noteEditHint': 'Ouvre le clavier pour continuer à écrire',
   'journal.notePlaceholder': 'Réveil léger, et déjà l’envie d’avancer…',
   'journal.review': 'Voici ta page. Une fois enregistrée, elle reste telle quelle.',
   'journal.placeSky': 'Pose ton ciel ici',

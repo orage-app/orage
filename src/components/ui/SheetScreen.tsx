@@ -181,6 +181,20 @@ export default function SheetScreen({
 // slides. gorhom lifts it on iOS only: with adjustResize it leaves the keyboard to Android, which
 // draws edge to edge and no longer shrinks the window, so the keyboard covered the footer. Only
 // inside a SheetScreen, which reads the keyboard for it.
+// Room at the bottom of a sheet's page for its footer (footerHeight) and whatever sits under it:
+// the nav bar, or the keyboard while it's open (Android draws edge to edge, so the keyboard covers
+// the sheet instead of shrinking it). Placed after a scrolling page, it ends the page above them,
+// so the page can keep a cursor in view. Only inside a SheetScreen, which reads the keyboard.
+export function SheetPageEnd({ footerHeight }: { footerHeight: number }) {
+  const insets = useSafeAreaInsets();
+  const keyboardHeight = useContext(SheetKeyboardHeight);
+  const android = Platform.OS === 'android';
+  const room = useAnimatedStyle(() => ({
+    height: footerHeight + (android ? Math.max(insets.bottom, keyboardHeight?.value ?? 0) : insets.bottom),
+  }));
+  return <Animated.View style={room} />;
+}
+
 export function SheetFooter({ children, ...props }: BottomSheetFooterProps & { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const keyboardHeight = useContext(SheetKeyboardHeight);

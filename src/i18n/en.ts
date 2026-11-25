@@ -386,6 +386,7 @@ export const en = {
   'journal.skip': 'I don’t feel like journaling today',
   'journal.moodHint': { one: 'Drag or tap up to {count} mood into the circles.', other: 'Drag or tap up to {count} moods into the circles.' },
   'journal.noteHint': 'Optional: write as much or as little as you like.',
+  'journal.noteEditHint': 'Opens the keyboard to keep writing',
   'journal.notePlaceholder': 'Woke up feeling light and ready to go…',
   'journal.review': 'Here is your page. Once saved, it stays as it is.',
   'journal.placeSky': 'Place your sky here',
