@@ -8,9 +8,10 @@ import AlertBanner from '../components/home/AlertBanner';
 import DayTiles from '../components/home/DayTiles';
 import YourCyclesCard from '../components/home/YourCyclesCard';
 import PhaseCard from '../components/home/PhaseCard';
+import SeasonTitle from '../components/home/SeasonTitle';
 import ReminderOfferCard from '../components/home/ReminderOfferCard';
 import StormSheet from '../components/home/StormSheet';
-import { IconButton, InkOnSky, ScreenTitle, ScrollScreen, SectionHeader, SkyHeader } from '../components/ui';
+import { IconButton, InkOnSky, ScrollScreen, SectionHeader, SkyHeader } from '../components/ui';
 import { getCurrentCycleSummary } from '../domain/forecast';
 import { getHomeBanner, getHomeStrip } from '../domain/home';
 import { useReminderOffer } from '../hooks/useReminderOffer';
@@ -76,7 +77,12 @@ export default function HomeScreen() {
       </View>
 
       <InkOnSky>
-        <ScreenTitle variant="display" title={today.seasonName} subtitle={today.subtitle} />
+        <SeasonTitle
+          title={today.seasonName}
+          phaseLabel={today.phaseLabel}
+          dayText={today.dayText}
+          explanation={daily.content.overview.summary}
+        />
       </InkOnSky>
 
       <View style={styles.banner}>

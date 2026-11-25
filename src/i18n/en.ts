@@ -156,6 +156,7 @@ export const en = {
   // Home
   'home.journal': 'Journal',
   'home.journalBlank': 'Journal, today’s page is still blank',
+  'home.seasonExplainHint': 'Explains this season',
   'home.todaysForecast': 'Today’s forecast',
   'home.opensSeason': 'Opens the Season tab',
   'home.update': 'Update',

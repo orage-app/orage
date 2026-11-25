@@ -47,6 +47,7 @@ export function useTodayStatus() {
       daily,
       seasonName: season.betweenSeasons ? getPhaseLabel('late') : daily.content.displayName,
       phaseLabel,
+      dayText, // "Day 10 of 28"
       subtitle: formatSeasonSubtitle(phaseLabel, dayText),
       seasonKey,
       gradient: gradients.season[seasonKey],

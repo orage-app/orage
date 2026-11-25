@@ -160,6 +160,7 @@ export const fr: Catalog = {
   // Home
   'home.journal': 'Journal',
   'home.journalBlank': 'Journal, la page du jour est encore blanche',
+  'home.seasonExplainHint': 'Explique cette saison',
   'home.todaysForecast': 'Prévisions du jour',
   'home.opensSeason': 'Ouvre l’onglet Saison',
   'home.update': 'Modifier',
