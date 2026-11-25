@@ -36,6 +36,9 @@ interface SheetScreenProps {
   // sheet stays put (a drag down springs back up).
   canClose?: boolean;
   onBlockedClose?: () => void;
+  // False: only the handle drags the sheet, so a swipe down on the content stays the content's
+  // (the Journal's note box scrolls its own text).
+  contentDrags?: boolean;
   ref?: Ref<SheetHandle>;
 }
 
@@ -51,6 +54,7 @@ export default function SheetScreen({
   footerComponent,
   canClose = true,
   onBlockedClose,
+  contentDrags = true,
   ref,
 }: SheetScreenProps) {
   const navigation = useNavigation();
@@ -159,6 +163,7 @@ export default function SheetScreen({
         snapPoints={snapPoints}
         enableDynamicSizing={!snapPoints}
         enablePanDownToClose
+        enableContentPanningGesture={contentDrags}
         onAnimate={onAnimate}
         onChange={onChange}
         backdropComponent={renderBackdrop}

@@ -7,6 +7,7 @@ import {
   BottomSheetTextInput,
 } from '@gorhom/bottom-sheet';
 import { RouteProp, useRoute } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '../components/Icon';
 import ConfirmCard from '../components/journal/ConfirmCard';
 import HandButton from '../components/journal/HandButton';
@@ -51,8 +52,6 @@ type JournalRouteProp = RouteProp<RootStackParamList, 'Journal'>;
 // Typed as React Native's own: gorhom's wraps it with the same props and focus / blur.
 const NoteInput = (Platform.OS === 'web' ? TextInput : BottomSheetTextInput) as typeof TextInput;
 const NOTE_MIN_HEIGHT = sizes.paperLineGap * 4;
-const NOTE_SPARE = sizes.paperLineGap; // one ruled line under the text
-const TAP_SLOP = 10; // how far a tap may move and still be one (Android's touch slop is 8)
 type Confirming = JournalConfirm | null;
 
 const EMPTY_DRAFT: JournalDraft = { mood: [], notes: '' };
@@ -199,6 +198,7 @@ export default function JournalScreen() {
       footerComponent={renderFooter}
       canClose={!hasUnsavedDraft(draft, draftDate, logsByDate)}
       onBlockedClose={() => setConfirming('leave')}
+      contentDrags={!(mode === 'write' && step === 'note')}
     >
       <PaperPage>
         {/* The top row and the date stay put while the page scrolls under them: scrolled with the
@@ -229,6 +229,7 @@ export default function JournalScreen() {
                 onDraftChange={changeDraft}
                 onNext={() => goToStep(1)}
                 onSkip={() => setConfirming('skip')}
+                footerHeight={footerHeight}
               />
             </Reveal>
           )}
@@ -321,9 +322,10 @@ interface WritePageProps {
   onDraftChange: (draft: JournalDraft) => void;
   onNext: () => void;
   onSkip: () => void;
+  footerHeight: number; // the note's box ends above it
 }
 
-function WritePage({ date, step, draft, anchorDay, onDraftChange, onNext, onSkip }: WritePageProps) {
+function WritePage({ date, step, draft, anchorDay, onDraftChange, onNext, onSkip, footerHeight }: WritePageProps) {
   if (step === 'intro') {
     return (
       <View style={styles.intro}>
@@ -357,7 +359,9 @@ function WritePage({ date, step, draft, anchorDay, onDraftChange, onNext, onSkip
   }
 
   if (step === 'note') {
-    return <NoteStep notes={draft.notes} onChange={(notes) => onDraftChange({ ...draft, notes })} />;
+    return (
+      <NoteStep notes={draft.notes} onChange={(notes) => onDraftChange({ ...draft, notes })} footerHeight={footerHeight} />
+    );
   }
 
   // The page as it will be saved: what's confirmed is exactly what opens later.
@@ -369,55 +373,67 @@ function WritePage({ date, step, draft, anchorDay, onDraftChange, onNext, onSkip
   );
 }
 
-// A long note scrolls with the page (tester feedback T3). On Android a touch that lands on a text
-// box stays the box's: it never hands it to the page's scroll, so a note longer than the screen
-// couldn't be scrolled by its text. So the box is there only while typing: once the keyboard
-// closes, the note shows as text like a saved page, which scrolls with the page, and a tap on it
-// (not a drag) brings the box back. The box grows with its text, so the page does the scrolling.
-function NoteStep({ notes, onChange }: { notes: string; onChange: (notes: string) => void }) {
-  const [typing, setTyping] = useState(Platform.OS !== 'android');
-  const [textHeight, setTextHeight] = useState(0);
-  const pressedAt = useRef(0);
+// The note box's height: from its top (on screen, the step opened at the page's top) down to the
+// footer, above the keyboard while it's open (keyboardHeight: whatever sits under the footer),
+// never under four ruled lines.
+export function getNoteBoxHeight({
+  windowHeight,
+  top,
+  keyboardHeight,
+  footerHeight,
+}: {
+  windowHeight: number;
+  top: number | null; // not measured yet
+  keyboardHeight: number;
+  footerHeight: number;
+}): number {
+  if (top === null) return NOTE_MIN_HEIGHT;
+  return Math.max(NOTE_MIN_HEIGHT, Math.floor(windowHeight - top - keyboardHeight - footerHeight - spacing.section));
+}
+
+// A long note scrolls inside its own box (tester feedback T3). On Android a touch that lands on a
+// text box stays the box's: it never hands it to the page's scroll, so the box can't just grow
+// with its text. It fills the room down to the footer (above the keyboard while it's open) and
+// scrolls its text itself, keyboard open or closed, like a messaging app. A tap puts the cursor
+// where it lands; the box follows the cursor while typing.
+function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: (notes: string) => void; footerHeight: number }) {
+  const { height: windowHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [top, setTop] = useState<number | null>(null);
+  const box = useRef<TextInput>(null);
   useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const hidden = Keyboard.addListener('keyboardDidHide', () => setTyping(false));
-    return () => hidden.remove();
+    const shown = Keyboard.addListener('keyboardDidShow', (e) => setKeyboardHeight(e.endCoordinates.height));
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
   }, []);
-  const height = Math.max(NOTE_MIN_HEIGHT, textHeight + NOTE_SPARE);
+  // The keyboard covers the nav bar's strip; closed, the footer sits above that strip.
+  const below = Math.max(insets.bottom, keyboardHeight);
+  const height = getNoteBoxHeight({ windowHeight, top, keyboardHeight: below, footerHeight });
   return (
     <>
       <Text style={[typography.prompt, styles.stepPrompt]}>{t('journal.notePrompt')}</Text>
       <Text style={[typography.body, styles.hint]}>{t('journal.noteHint')}</Text>
-      {typing ? (
-        <NoteInput
-          style={[typography.hand, styles.noteInput, { height }]}
-          value={notes}
-          onChangeText={onChange}
-          onContentSizeChange={(e) => setTextHeight(Math.ceil(e.nativeEvent.contentSize.height))}
-          autoFocus={Platform.OS === 'android'}
-          placeholder={t('journal.notePlaceholder')}
-          placeholderTextColor={colors.handInkFaint}
-          {...colors.textInput}
-          multiline
-          textAlignVertical="top"
-        />
-      ) : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={notes ? notes : t('journal.notePlaceholder')}
-          accessibilityHint={t('journal.noteEditHint')}
-          onPressIn={(e) => (pressedAt.current = e.nativeEvent.pageY)}
-          onPress={(e) => {
-            // The page's scroll doesn't cancel this press: only a touch that stayed put types.
-            if (Math.abs(e.nativeEvent.pageY - pressedAt.current) < TAP_SLOP) setTyping(true);
-          }}
-          style={{ minHeight: height }}
-        >
-          <Text style={[typography.hand, notes ? null : { color: colors.handInkFaint }]}>
-            {notes || t('journal.notePlaceholder')}
-          </Text>
-        </Pressable>
-      )}
+      <NoteInput
+        ref={box}
+        style={[typography.hand, styles.noteInput, { height }]}
+        value={notes}
+        onChangeText={onChange}
+        // Measured once, as the step opens at the page's top: the box's height must not follow
+        // the page's scroll.
+        onLayout={() => {
+          if (top === null) box.current?.measureInWindow((_x, y) => setTop(y));
+        }}
+        placeholder={t('journal.notePlaceholder')}
+        placeholderTextColor={colors.handInkFaint}
+        {...colors.textInput}
+        multiline
+        scrollEnabled
+        textAlignVertical="top"
+      />
     </>
   );
 }

@@ -12,8 +12,11 @@ jest.mock('../../components/ui/SheetScreen', () => {
   return {
     __esModule: true,
     default: forwardRef(
-      ({ children, footerComponent }: { children: unknown; footerComponent?: (props: object) => unknown }, _ref: unknown) => (
-        <View>
+      (
+        { children, footerComponent, contentDrags }: { children: unknown; footerComponent?: (props: object) => unknown; contentDrags?: boolean },
+        _ref: unknown
+      ) => (
+        <View testID="sheet" accessibilityValue={{ text: String(contentDrags ?? true) }}>
           {children}
           {footerComponent?.({})}
         </View>
@@ -42,7 +45,7 @@ import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { t } from '../../i18n';
 import { useCycleStore } from '../../store/cycleStore';
 import { useLogStore } from '../../store/logStore';
-import JournalScreen from '../JournalScreen';
+import JournalScreen, { getNoteBoxHeight } from '../JournalScreen';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -63,31 +66,20 @@ const pressLabelled = (tree: ReactTestRenderer, prefix: string) => {
   act(() => button.props.onPress());
   settle();
 };
-const noteText = (tree: ReactTestRenderer) =>
-  tree.root.find((node) => node.props.accessibilityHint === t('journal.noteEditHint') && typeof node.props.onPress === 'function');
-// A touch on the note that lifts at fromY + moved: a tap stays put, a drag that scrolled moves.
-const touchNote = (tree: ReactTestRenderer, moved: number) => {
-  const note = noteText(tree);
-  act(() => {
-    note.props.onPressIn({ nativeEvent: { pageY: 500 } });
-    note.props.onPress({ nativeEvent: { pageY: 500 + moved } });
-  });
-};
+const noteBox = (tree: ReactTestRenderer) => tree.root.findByType(TextInput);
+const boxHeight = (tree: ReactTestRenderer) =>
+  Object.assign({}, ...[noteBox(tree).props.style].flat(2).filter(Boolean)).height as number;
 
-// Tester feedback T3: a long note couldn't be scrolled once the keyboard was closed, because on
-// Android the text box keeps every touch that lands on it. Out of typing, the note is plain text
-// (it scrolls with the page); a tap brings the box back.
+// Tester feedback T3: on Android a touch on a text box stays the box's, so a long note could be
+// scrolled neither by the page nor (grown to its text) by the box. The note is one box
+// (down to the footer, above the keyboard while it's open) that scrolls its own text.
 describe('JournalScreen, a long note on Android', () => {
   let tree: ReactTestRenderer;
   const os = Platform.OS;
-  let keyboardHidden: (() => void) | undefined;
   beforeEach(() => {
     jest.useFakeTimers({ now: new Date(2026, 10, 12, 21, 0) });
     Platform.OS = 'android';
-    jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, listener: () => void) => {
-      if (event === 'keyboardDidHide') keyboardHidden = listener;
-      return { remove: () => undefined };
-    }) as typeof Keyboard.addListener);
+    jest.spyOn(Keyboard, 'addListener').mockImplementation((() => ({ remove: () => undefined })) as unknown as typeof Keyboard.addListener);
     act(() => {
       useLogStore.setState({ logsByDate: {} });
       useCycleStore.setState({
@@ -103,6 +95,7 @@ describe('JournalScreen, a long note on Android', () => {
     pressLabelled(tree, t('journal.todaysSky', { sky: '' }));
     pressText(tree, t('journal.next')); // sky → mood
     pressText(tree, t('journal.next')); // mood → note
+    act(() => noteBox(tree).props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 100 } } }));
   });
   afterEach(() => {
     act(() => tree.unmount());
@@ -111,33 +104,46 @@ describe('JournalScreen, a long note on Android', () => {
     jest.useRealTimers();
   });
 
-  it('shows the note as text until a tap, then types in a box that opens the keyboard', () => {
-    expect(tree.root.findAllByType(TextInput)).toHaveLength(0);
-    touchNote(tree, 0);
-    const input = tree.root.findByType(TextInput);
-    expect(input.props.autoFocus).toBe(true);
-    act(() => input.props.onChangeText(LONG_NOTE));
-    expect(tree.root.findByType(TextInput).props.value).toBe(LONG_NOTE);
+  it('is a box that scrolls its own text from the start, without opening the keyboard', () => {
+    const box = noteBox(tree);
+    expect(box.props.multiline).toBe(true);
+    expect(box.props.scrollEnabled).toBe(true);
+    expect(box.props.autoFocus).toBeFalsy();
+    act(() => box.props.onChangeText(LONG_NOTE));
+    expect(noteBox(tree).props.value).toBe(LONG_NOTE);
   });
 
-  it('turns the note back into text when the keyboard closes, keeping what was written', () => {
-    touchNote(tree, 0);
-    act(() => tree.root.findByType(TextInput).props.onChangeText(LONG_NOTE));
-    act(() => keyboardHidden?.());
-    expect(tree.root.findAllByType(TextInput)).toHaveLength(0);
-    expect(noteText(tree).findByType(Text).props.children).toBe(LONG_NOTE);
+  it('leaves a swipe on the page to the note: only the handle drags the sheet on this step', () => {
+    expect(tree.root.findByProps({ testID: 'sheet' }).props.accessibilityValue.text).toBe('false');
+    pressText(tree, t('common.back')); // note → mood
+    expect(tree.root.findByProps({ testID: 'sheet' }).props.accessibilityValue.text).toBe('true');
   });
 
-  it('keeps the keyboard closed for a drag that scrolled the page', () => {
-    touchNote(tree, 120);
-    expect(tree.root.findAllByType(TextInput)).toHaveLength(0);
+  it('keeps one height however long the note gets', () => {
+    const before = boxHeight(tree);
+    act(() => noteBox(tree).props.onChangeText(LONG_NOTE));
+    noteBox(tree).props.onContentSizeChange?.({ nativeEvent: { contentSize: { width: 300, height: 1020 } } });
+    expect(boxHeight(tree)).toBe(before);
   });
 
-  it('grows the box with its text instead of scrolling inside it', () => {
-    touchNote(tree, 0);
-    const input = tree.root.findByType(TextInput);
-    act(() => input.props.onContentSizeChange({ nativeEvent: { contentSize: { width: 300, height: 1020 } } }));
-    const style = Object.assign({}, ...[tree.root.findByType(TextInput).props.style].flat(2).filter(Boolean));
-    expect(style.height).toBeGreaterThan(1020);
+});
+
+describe('getNoteBoxHeight', () => {
+  const room = { windowHeight: 900, keyboardHeight: 350, footerHeight: 70 };
+  it('ends above the keyboard and the footer', () => {
+    const height = getNoteBoxHeight({ ...room, top: 250 });
+    expect(height).toBeLessThanOrEqual(900 - 250 - 350 - 70);
+    expect(height).toBeGreaterThan(900 - 250 - 350 - 70 - 40);
+  });
+  it('fills the page down to the footer while the keyboard is closed, and shrinks above it once open', () => {
+    const closed = getNoteBoxHeight({ ...room, keyboardHeight: 0, top: 250 });
+    const open = getNoteBoxHeight({ ...room, top: 250 });
+    expect(closed).toBeGreaterThan(900 - 250 - 70 - 40);
+    expect(closed - open).toBe(350);
+  });
+  it('keeps at least four ruled lines, on a small screen or before it is measured', () => {
+    const lines = getNoteBoxHeight({ ...room, top: null });
+    expect(getNoteBoxHeight({ ...room, windowHeight: 600, top: 300 })).toBe(lines);
+    expect(lines).toBeGreaterThan(0);
   });
 });
