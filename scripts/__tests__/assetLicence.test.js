@@ -15,7 +15,7 @@ function isIgnored(file) {
   }
 }
 
-// Every asset needs its licence written down (F-Droid lists non-free art): new art gets a row in assets/LICENSE.md.
+// F-Droid needs every asset under a free licence: new art gets a row in assets/LICENSE.md.
 const entries = fs
   .readdirSync(assets, { withFileTypes: true })
   .filter((entry) => entry.name !== 'LICENSE.md' && !isIgnored(path.join('assets', entry.name)))
