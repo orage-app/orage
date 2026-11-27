@@ -21,7 +21,6 @@ import {
   Toggle,
 } from '../components/ui';
 import { getCycleLengths, getPeriodLengths } from '../domain/cycleStats';
-import { getCycleDayNumber } from '../domain/cycleStatus';
 import { daysBetween, formatMonthDay, formatMonthDayYear, parseISODate } from '../domain/dateMath';
 import {
   formatJournalTimeRow,
@@ -70,7 +69,8 @@ export default function SettingsScreen() {
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
   if (!today) return null;
-  const { settings, currentCycle, history, averages, todayISO } = today;
+  const { settings, currentCycle, history, averages } = today;
+  const todayISO = today.realTodayISO; // saves and dates go by the phone's today, never a dev preview day
 
   const cyclesLearnedFrom = getCycleLengths(history, currentCycle.periodStartDate).length;
   const stormsLearnedFrom = getPeriodLengths(history).length;
@@ -117,7 +117,7 @@ export default function SettingsScreen() {
         <Card>
           <View style={styles.statusRow}>
             <Text style={typography.bodyStrong}>
-              {today.seasonName} · {today.phaseLabel} · {t('cycle.dayN', { day: getCycleDayNumber(currentCycle.periodStartDate, todayISO) })}
+              {today.seasonName} · {today.phaseLabel} · {t('cycle.dayN', { day: today.cycleDayNumber })}
             </Text>
           </View>
         </Card>

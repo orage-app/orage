@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { ComponentType, useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { CompositeNavigationProp, RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -33,6 +33,10 @@ type HomeNavigation = CompositeNavigationProp<
 // it opens at once.
 const FORECAST_PRELOAD_DELAY = 1500;
 
+// Dev builds only: a bar to show Home and Season on any day of the cycle (src/dev/DayPreviewBar).
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- a static import would ship it
+const DayPreviewBar: ComponentType | null = __DEV__ ? require('../dev/DayPreviewBar').default : null;
+
 export default function HomeScreen() {
   const navigation = useNavigation<HomeNavigation>();
   useEffect(() => {
@@ -48,14 +52,15 @@ export default function HomeScreen() {
     if (openUpdate !== undefined) navigation.setParams({ openUpdate: undefined });
   }, [openUpdate, navigation]);
   const today = useTodayStatus();
-  const todayPageBlank = useLogStore((s) => (today ? !s.logsByDate[today.todayISO] : false));
+  // The journal and the Update sheet save, so they go by the phone's today, never a dev preview day.
+  const todayPageBlank = useLogStore((s) => (today ? !s.logsByDate[today.realTodayISO] : false));
   const lightRainToday = useLogStore((s) => (today ? s.lightRainDays.includes(today.todayISO) : false));
   const stormOffer = useReminderOffer('storm');
   const passed = usePassedCycles();
 
   // RootNavigator only shows MainTabs once onboarding has set settings + a current cycle.
   if (!today) return null;
-  const { status, todayISO, settings, currentCycle, history, daily } = today;
+  const { status, todayISO, realTodayISO, settings, currentCycle, history, daily } = today;
 
   const banner = getHomeBanner(status, today.next, todayISO, lightRainToday);
   const days = getHomeStrip(settings, currentCycle, history, todayISO, status, lightRainToday);
@@ -68,13 +73,15 @@ export default function HomeScreen() {
       reveal
       backdrop={<SkyHeader painting={today.painting} season={today.seasonKey} veil="wash" />}
     >
+      {DayPreviewBar && <DayPreviewBar />}
+
       <View style={styles.headerRow}>
         <Wordmark />
         <IconButton
           icon="notebook"
           label={todayPageBlank ? t('home.journalBlank') : t('home.journal')}
           marker={todayPageBlank}
-          onPress={() => navigation.navigate('Journal', { date: todayISO })}
+          onPress={() => navigation.navigate('Journal', { date: realTodayISO })}
         />
       </View>
 
@@ -94,7 +101,7 @@ export default function HomeScreen() {
           icon={banner.icon}
           message={banner.message}
           renderSheet={(close, fromSignal) => (
-            <StormSheet currentCycle={currentCycle} todayISO={todayISO} onClose={close} startOnStorm={fromSignal} />
+            <StormSheet currentCycle={currentCycle} todayISO={realTodayISO} onClose={close} startOnStorm={fromSignal} />
           )}
           openSignal={openUpdate}
         />
