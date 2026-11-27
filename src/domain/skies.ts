@@ -1,4 +1,5 @@
-import { LEGACY_SKY_DAYS, PAINTING_WEATHER, PaintingId, SKY_DAYS } from '../content/skies';
+import { isGuestPainting, LEGACY_SKY_DAYS, PAINTING_WEATHER, PaintingId, SKY_DAYS } from '../content/skies';
+import { t } from '../i18n';
 import type { CycleStatus } from './cycleStatus';
 import { JournalSky, Phase } from './types';
 import type { DayWeather } from './weather';
@@ -48,4 +49,9 @@ export function repairJournalSky(sky: JournalSky | LegacyJournalSky): JournalSky
   if ('painting' in sky) return sky;
   const paintings = LEGACY_SKY_DAYS[sky.referenceDay] ?? LEGACY_SKY_DAYS[1];
   return { painting: paintings[sky.variant] ?? paintings[0], phase: sky.phase, weather: sky.weather };
+}
+
+// The credit Home shows under a guest artist's sky ("Sky painted by …"), or null for Orage's own.
+export function getSkyCredit(painting: PaintingId): string | null {
+  return isGuestPainting(painting) ? t('home.skyCredit', { artist: t(`skyArtist.${painting}`) }) : null;
 }

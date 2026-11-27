@@ -33,8 +33,10 @@ jest.mock('@react-navigation/native', () => ({
 }));
 
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { getTodayISO } from '../../domain/dateMath';
+import { addDays, getTodayISO } from '../../domain/dateMath';
 import { useCycleStore } from '../../store/cycleStore';
+import { StyleSheet } from 'react-native';
+import { colors, fontFamilies } from '../../theme';
 import HomeScreen from '../HomeScreen';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -79,5 +81,32 @@ describe('HomeScreen openUpdate param', () => {
       create(<HomeScreen />);
     });
     expect(mockPresent).not.toHaveBeenCalled();
+  });
+});
+
+// T7: a guest artist's sky is signed on the painting, in white handwriting, while it shows, and only then.
+describe('HomeScreen sky credit', () => {
+  const homeTexts = async () => {
+    let renderer!: ReactTestRenderer;
+    await act(async () => {
+      renderer = create(<HomeScreen />);
+    });
+    return renderer.root.findAll((node) => typeof node.props.children === 'string');
+  };
+  const homeText = async () => (await homeTexts()).map((node) => node.props.children as string);
+
+  it('credits the artist on cycle day 13, spring’s last day, the guest sky’s own day', async () => {
+    mockRoute.params = {};
+    const start = addDays(getTodayISO(), -12); // today is cycle day 13 of 28 after a 5-day storm
+    useCycleStore.setState({ currentCycle: { periodStartDate: start, periodEndDate: addDays(start, 4) } });
+    const credit = (await homeTexts()).find((node) => node.props.children === 'sky painted by La fée broc');
+    expect(credit).toBeDefined();
+    const style = StyleSheet.flatten(credit!.props.style);
+    expect(style).toMatchObject({ fontFamily: fontFamilies.hand, color: colors.handOnSky, textAlign: 'right' });
+  });
+
+  it('credits no one under Orage’s own skies', async () => {
+    mockRoute.params = {};
+    expect((await homeText()).some((text) => text.startsWith('sky painted by '))).toBe(false);
   });
 });

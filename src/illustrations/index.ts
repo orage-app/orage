@@ -69,6 +69,7 @@ const PAINTINGS: Record<PaintingId, ImageSourcePropType> = {
   'day-28-a': require('../../assets/illustrations/day-28-a.webp'),
   'day-28-b': require('../../assets/illustrations/day-28-b.webp'),
   'day-28-c': require('../../assets/illustrations/day-28-c.webp'),
+  'guest-sea': require('../../assets/illustrations/guest-sea.webp'),
 };
 
 export function getPaintingSource(painting: PaintingId): ImageSourcePropType {

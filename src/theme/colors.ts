@@ -42,6 +42,7 @@ export const colors = {
   sketch: '#e5e1da', // hand-drawn outlines: sky frame, empty mood circles, skip button
   handInk: '#a69797', // handwriting, mood icons, day arrows
   handInkFaint: 'rgba(166, 151, 151, 0.5)', // handwriting placeholder
+  handOnSky: palette.white, // handwriting on a painting: a guest artist's signature on Home's sky (T7)
   // The app's one action colour, navy like the primary buttons (TEST_FINDINGS P3: teal left the theme).
   handAccent: palette.ink, // journal: "Next" / "Save this page" links, filled buttons ("Start journaling")
   scrim: 'rgba(15, 23, 42, 0.25)', // behind the confirm card

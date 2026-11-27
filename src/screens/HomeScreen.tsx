@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { CompositeNavigationProp, RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -14,13 +14,14 @@ import StormSheet from '../components/home/StormSheet';
 import { IconButton, InkOnSky, ScrollScreen, SectionHeader, SkyHeader } from '../components/ui';
 import { getCurrentCycleSummary } from '../domain/forecast';
 import { getHomeBanner, getHomeStrip } from '../domain/home';
+import { getSkyCredit } from '../domain/skies';
 import { useReminderOffer } from '../hooks/useReminderOffer';
 import { usePassedCycles } from '../hooks/usePassedCycles';
 import { useTodayStatus } from '../hooks/useTodayStatus';
 import { RootStackParamList } from '../navigation/RootNavigator';
 import { MainTabsParamList } from '../navigation/TabNavigator';
 import { useLogStore } from '../store/logStore';
-import { spacing } from '../theme';
+import { colors, spacing, typography } from '../theme';
 import { t } from '../i18n';
 
 type HomeNavigation = CompositeNavigationProp<
@@ -58,6 +59,7 @@ export default function HomeScreen() {
 
   const banner = getHomeBanner(status, today.next, todayISO, lightRainToday);
   const days = getHomeStrip(settings, currentCycle, history, todayISO, status, lightRainToday);
+  const skyCredit = getSkyCredit(today.painting);
 
   return (
     <ScrollScreen
@@ -84,6 +86,8 @@ export default function HomeScreen() {
           explanation={daily.content.overview.summary}
         />
       </InkOnSky>
+
+      {skyCredit && <Text style={[typography.hand, styles.skyCredit]}>{skyCredit}</Text>}
 
       <View style={styles.banner}>
         <AlertBanner
@@ -123,4 +127,7 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   banner: { marginTop: spacing.section, marginBottom: -spacing.sm }, // sky shows above, tiles sit close below
   group: { gap: spacing.md },
+  // A guest artist's signature on their sky, bottom right like on a painting (T7, the user's Figma).
+  // Outside InkOnSky: a multiplied white would vanish.
+  skyCredit: { color: colors.handOnSky, textAlign: 'right', marginTop: spacing.sm },
 });

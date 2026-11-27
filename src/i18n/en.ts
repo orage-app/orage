@@ -109,6 +109,8 @@ export const en = {
   'sky.day-28-a': 'Red sky',
   'sky.day-28-b': 'Moonlit clouds',
   'sky.day-28-c': 'Damp air',
+  'sky.guest-sea': 'Open sea',
+  'skyArtist.guest-sea': 'La fée broc',
 
   // Seasons: the clinical names without "Phase" (the small label), the stages
   'phase.label.menstrual': 'Menstrual',
@@ -156,6 +158,7 @@ export const en = {
   // Home
   'home.journal': 'Journal',
   'home.journalBlank': 'Journal, today’s page is still blank',
+  'home.skyCredit': 'sky painted by {artist}',
   'home.seasonExplainHint': 'Explains this season',
   'home.todaysForecast': 'Today’s forecast',
   'home.opensSeason': 'Opens the Season tab',

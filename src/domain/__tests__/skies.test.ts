@@ -2,15 +2,53 @@ import { createHash } from 'crypto';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { glyphs } from '../../components/icons/glyphs.generated';
-import { LEGACY_SKY_DAYS, PAINTING_STAGES, PAINTING_WEATHER, PaintingId, SKY_DAYS, SkyStage } from '../../content/skies';
+import {
+  GUEST_PAINTINGS,
+  isGuestPainting,
+  LEGACY_SKY_DAYS,
+  PAINTING_STAGES,
+  PAINTING_WEATHER,
+  PaintingId,
+  SKY_DAYS,
+  SkyStage,
+} from '../../content/skies';
+import { setLanguage } from '../../i18n';
+import { getStatusForCycleDay } from '../cycleStatus';
 import { addDays } from '../dateMath';
-import { getPaintingForDate, LIGHT_RAIN_PAINTING, repairJournalSky } from '../skies';
+import { getPaintingForDate, getSkyCredit, LIGHT_RAIN_PAINTING, repairJournalSky } from '../skies';
 
 const ALL_PAINTINGS = Object.keys(PAINTING_WEATHER) as PaintingId[];
 
 describe('sky table', () => {
-  it('gives every reference day 1-33 at least two paintings', () => {
-    for (let day = 1; day <= 33; day++) expect(SKY_DAYS[day]?.length).toBeGreaterThanOrEqual(2);
+  // A guest artist's sky sits alone on its day, so it shows whenever that day comes (user, 2026-11-27).
+  it('gives every reference day 1-33 at least two paintings, or one guest artist’s sky alone', () => {
+    for (let day = 1; day <= 33; day++) {
+      const paintings = SKY_DAYS[day] ?? [];
+      if (paintings.some(isGuestPainting)) expect(paintings).toHaveLength(1);
+      else expect(paintings.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('shows every guest artist’s sky on a day of its own', () => {
+    for (const painting of GUEST_PAINTINGS) {
+      const days = Object.entries(SKY_DAYS).filter(([, paintings]) => paintings.includes(painting));
+      expect(days).toEqual([[expect.any(String), [painting]]]);
+    }
+    expect(SKY_DAYS[13]).toEqual(['guest-sea']); // spring's last day, shown every cycle
+  });
+
+  // Spring's paintings spread over its days and short springs skip some, but never its last (13).
+  // Only a one-day spring (13 days or fewer after the storm, e.g. 21 days with a 9-day storm) skips it.
+  it('puts the guest sky on a day every cycle of 21-60 days with a 2-8 day storm reaches', () => {
+    const start = '2026-01-01';
+    for (let cycleLength = 21; cycleLength <= 60; cycleLength++) {
+      for (let periodLength = 2; periodLength <= 8; periodLength++) {
+        const cycle = { periodStartDate: start, periodEndDate: addDays(start, periodLength - 1) };
+        const averages = { cycleLength, periodLength, variationWindow: 0 };
+        const days = Array.from({ length: cycleLength }, (_, i) => getStatusForCycleDay(averages, cycle, addDays(start, i)).referenceDay);
+        expect({ cycleLength, periodLength, reached: days.includes(13) }).toEqual({ cycleLength, periodLength, reached: true });
+      }
+    }
   });
 
   // Some files are copies of another; what counts is the picture, read from the file itself.
@@ -116,4 +154,18 @@ describe('sky stages', () => {
     expect(misfits).toEqual([]);
   });
 
+});
+
+describe('getSkyCredit', () => {
+  afterEach(() => setLanguage('en'));
+
+  it('credits the artist under a guest sky, in the app’s language', () => {
+    expect(getSkyCredit('guest-sea')).toBe('sky painted by La fée broc');
+    setLanguage('fr');
+    expect(getSkyCredit('guest-sea')).toBe('ciel peint par La fée broc');
+  });
+
+  it('credits no one under Orage’s own skies', () => {
+    for (const painting of ALL_PAINTINGS.filter((p) => !isGuestPainting(p))) expect(getSkyCredit(painting)).toBeNull();
+  });
 });

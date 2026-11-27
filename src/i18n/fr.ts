@@ -113,6 +113,8 @@ export const fr: Catalog = {
   'sky.day-28-a': 'Ciel rouge',
   'sky.day-28-b': 'Nuages sous la lune',
   'sky.day-28-c': 'Air humide',
+  'sky.guest-sea': 'Grand large',
+  'skyArtist.guest-sea': 'La fée broc',
 
   // Seasons: the clinical names without « Phase » (the small label), the stages
   'phase.label.menstrual': 'Menstruelle',
@@ -160,6 +162,7 @@ export const fr: Catalog = {
   // Home
   'home.journal': 'Journal',
   'home.journalBlank': 'Journal, la page du jour est encore blanche',
+  'home.skyCredit': 'ciel peint par {artist}',
   'home.seasonExplainHint': 'Explique cette saison',
   'home.todaysForecast': 'Prévisions du jour',
   'home.opensSeason': 'Ouvre l’onglet Saison',

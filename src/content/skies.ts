@@ -68,7 +68,8 @@ export type PaintingId =
   | 'day-27-b'
   | 'day-28-a'
   | 'day-28-b'
-  | 'day-28-c';
+  | 'day-28-c'
+  | 'guest-sea';
 
 const PAINTING_ICONS: Record<PaintingId, WeatherIcon> = {
   'shared-backup-clearing-sky': 'sunrise',
@@ -136,6 +137,7 @@ const PAINTING_ICONS: Record<PaintingId, WeatherIcon> = {
   'day-28-a': 'sunrise',
   'day-28-b': 'cloud-moon',
   'day-28-c': 'cloud-drizzle',
+  'guest-sea': 'cloud',
 };
 
 // Each painting's word, in the app's language (the sky.* keys in src/i18n): read when shown, so a
@@ -224,6 +226,7 @@ export const PAINTING_STAGES: Record<PaintingId, readonly SkyStage[]> = {
   'day-28-a': ['dry'],
   'day-28-b': ['dry'],
   'day-28-c': ['gathering', 'clearing'],
+  'guest-sea': ['dry'],
 };
 
 // The paintings each reference day can show (days 1-28 of a 28-day cycle, stretched onto longer
@@ -235,6 +238,10 @@ export const PAINTING_STAGES: Record<PaintingId, readonly SkyStage[]> = {
 // than one day. The light rain painting sits on none: it shows only on a day the person marks (E27).
 // Four files are copies of another (day-01-a, day-12, day-13-b, day-26-b): they keep their word
 // for pages saved with them, but no day offers them, so a picture never shows under two words.
+// A guest artist's sky sits alone on its day, so it shows whenever that day comes: the sea on
+// day 13, spring's last day, which every cycle shows (spring's first and last days are never
+// skipped; only a one-day spring, 13 days or fewer after the storm, has no day 13). A bright midday sea (user, 2026-11-27: too sunny for a storm's end, its blue clashed
+// with autumn). Day 13's other paintings already sit on days 7, 9 and 10.
 export const SKY_DAYS: Record<number, PaintingId[]> = {
   1: ['shared-backup-storm-rain', 'day-01-b', 'day-01-c'],
   2: ['shared-backup-storm-rain', 'day-02-a', 'day-04-a'],
@@ -248,7 +255,7 @@ export const SKY_DAYS: Record<number, PaintingId[]> = {
   10: ['day-13-a', 'day-11'],
   11: ['day-19-a', 'day-08-b'],
   12: ['day-23-b', 'shared-backup-pastel-sun'],
-  13: ['day-13-a', 'day-07-b'],
+  13: ['guest-sea'],
   14: ['day-14-a', 'day-14-b'],
   15: ['day-15-a', 'day-15-b'],
   16: ['day-16-a', 'day-16-b'],
@@ -308,3 +315,13 @@ export const LEGACY_SKY_DAYS: Record<number, PaintingId[]> = {
   32: ['shared-backup-lightning', 'shared-backup-lightning-2', 'shared-backup-storm-rain'],
   33: ['shared-backup-lightning', 'shared-backup-lightning-2', 'shared-backup-storm-rain'],
 };
+
+// Paintings by guest artists (not Orage's own, so not CC0: `assets/LICENSE.md`). Home credits the
+// artist under the sky while one of them shows; the name lives in the catalogs (`skyArtist.*`), as
+// the artist wants to be credited.
+export const GUEST_PAINTINGS = ['guest-sea'] as const satisfies readonly PaintingId[];
+export type GuestPaintingId = (typeof GUEST_PAINTINGS)[number];
+
+export function isGuestPainting(painting: PaintingId): painting is GuestPaintingId {
+  return (GUEST_PAINTINGS as readonly PaintingId[]).includes(painting);
+}
