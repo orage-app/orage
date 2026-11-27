@@ -1,4 +1,4 @@
-// Open findings (docs/TEST_FINDINGS.md), each matched by its exact cause only
+// Open findings (docs/testing/TEST_FINDINGS.md), each matched by its exact cause only
 // (docs/features/story-tests.md §6): a failure with another cause is new, even under the same
 // promise. Fixing a finding removes its entry here and its id from KNOWN in the tests. Tests only.
 import { addDays } from '../dateMath';
