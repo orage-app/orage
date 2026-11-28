@@ -25,7 +25,8 @@ const FORMATS = {
   play: { width: 1080, height: 1920, caption: { top: 50, height: 300, side: 60, size: 84 }, card: { top: 380, width: 880, bleed: true, radius: 44 } },
 };
 const BRAND_BLUE = '#D9E3F0'; // as app.json and build-app-icon.mjs
-const NAVY = '#0f172a'; // the app's navy (src/theme)
+const INK = '#12131c'; // orage.app's --og-ink (the emphasis)
+const INK_2 = '#2a2c36'; // orage.app's --og-ink-2 (the rest of a heading)
 
 const fontUrl = (file) => pathToFileURL(require.resolve(`@expo-google-fonts/fraunces/${file}`)).href;
 
@@ -66,15 +67,16 @@ function cardWidth(format, shotWidth, shotHeight) {
 function pageHtml(format, shotUrl, [first, second], width) {
   const { caption, card } = format;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-@font-face { font-family: Fraunces; font-weight: 500; src: url(${fontUrl('500Medium/Fraunces_500Medium.ttf')}); }
-@font-face { font-family: Fraunces; font-weight: 500; font-style: italic; src: url(${fontUrl('500Medium_Italic/Fraunces_500Medium_Italic.ttf')}); }
+/* As orage.app's headings (.og-h2 / .og-em): Fraunces 300 light, the emphasis 800 extra-bold italic in a darker ink. */
+@font-face { font-family: Fraunces; font-weight: 300; src: url(${fontUrl('300Light/Fraunces_300Light.ttf')}); }
+@font-face { font-family: Fraunces; font-weight: 800; font-style: italic; src: url(${fontUrl('800ExtraBold_Italic/Fraunces_800ExtraBold_Italic.ttf')}); }
 * { margin: 0; box-sizing: border-box; }
 html, body { width: ${format.width}px; height: ${format.height}px; overflow: hidden; background: ${BRAND_BLUE}; }
 .caption { position: absolute; left: ${caption.side}px; right: ${caption.side}px; top: ${caption.top}px; height: ${caption.height}px;
   display: flex; flex-direction: column; justify-content: center; align-items: center; }
-.line { font-family: Fraunces; font-weight: 500; color: ${NAVY}; font-size: ${caption.size}px; line-height: 1.23;
-  letter-spacing: -1px; white-space: nowrap; text-align: center; }
-.line.second { font-style: italic; }
+.line { font-family: Fraunces; font-weight: 300; color: ${INK_2}; font-size: ${caption.size}px; line-height: 1.23;
+  letter-spacing: -0.02em; white-space: nowrap; text-align: center; }
+.line.second { font-style: italic; font-weight: 800; color: ${INK}; }
 img { position: absolute; left: ${(format.width - width) / 2}px; top: ${card.top}px; width: ${width}px;
   border-radius: ${card.radius}px; box-shadow: 0 ${card.radius / 2}px ${card.radius * 1.25}px rgba(15, 23, 42, 0.18); }
 </style></head><body>
