@@ -15,7 +15,7 @@ import { getMoodIcon, SEASON_MOOD_COUNT } from '../../content/moodIcons';
 import { getMoodChoices, MAX_MOODS, replaceMood, toggleMood } from '../../domain/journal';
 import { layoutMoodPile, PileSpot } from '../../domain/moodPile';
 import { Phase } from '../../domain/types';
-import { colors, durations, opacities, radii, shadows, sizes, spacing, springs, typography } from '../../theme';
+import { colors, durations, maxFontScale, opacities, radii, shadows, sizes, spacing, springs, typography } from '../../theme';
 import Icon from '../Icon';
 import MoodIcon from '../MoodIcon';
 import { activateProps, haptics, hiddenProps } from '../ui';
@@ -331,9 +331,11 @@ function PileBubble({ spot, index, picked, nextSlot, dropZone, target, onTap, on
         <Animated.View
           style={[styles.dragName, { transform: [{ rotate: `${-spot.rotate}deg` }] }, nameStyle]}
         >
-          <Text style={typography.handButton} numberOfLines={1}>
-            {label}
-          </Text>
+          <View style={styles.namePill} testID={`mood-name-${spot.id}`}>
+            <Text style={typography.handButton} numberOfLines={1} maxFontSizeMultiplier={maxFontScale.pill}>
+              {label}
+            </Text>
+          </View>
         </Animated.View>
         <View style={[styles.bubble, picked && styles.dimmed]}>
           <MoodIcon id={spot.id} />
@@ -383,6 +385,14 @@ const styles = StyleSheet.create({
     left: -sizes.moodBubble,
     right: -sizes.moodBubble,
     alignItems: 'center',
+  },
+  // On a white pill, or it ran into the stickers around it (tester T7).
+  namePill: {
+    backgroundColor: colors.surfaceSolid,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    ...shadows.paper,
   },
   more: { alignSelf: 'center', marginTop: spacing.lg },
 });

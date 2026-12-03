@@ -1,6 +1,8 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import { Text } from 'react-native';
 import { getMoodIcon } from '../../../content/moodIcons';
 import { getMoodChoices } from '../../../domain/journal';
+import { colors } from '../../../theme';
 import { MoodBoard } from '../MoodBubbles';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -56,5 +58,16 @@ describe('MoodBoard picks', () => {
       tap(picked2);
     });
     expect(changes.at(-1)).toEqual([picked, picked2]);
+  });
+});
+
+// Tester T7: a held sticker's name ran into the stickers around it.
+describe('MoodBoard sticker names', () => {
+  it('shows a sticker’s name on a white pill', () => {
+    const tree = render([]);
+    const pill = tree.root.find((n) => typeof n.type === 'string' && n.props.testID === `mood-name-${other}`);
+    const style = Object.assign({}, ...[pill.props.style].flat());
+    expect(style.backgroundColor).toBe(colors.surfaceSolid);
+    expect(pill.findByType(Text).props.children).toBe(labelOf(other));
   });
 });
