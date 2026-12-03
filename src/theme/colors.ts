@@ -40,8 +40,10 @@ export const colors = {
   paper: '#f8fbfe', // page background
   paperLine: '#eceff2', // ruled lines
   sketch: '#e5e1da', // hand-drawn outlines: sky frame, empty mood circles, skip button
-  handInk: '#a69797', // handwriting, mood icons, day arrows
-  handInkFaint: 'rgba(166, 151, 151, 0.5)', // handwriting placeholder
+  // Handwriting ink: at least 4.5:1 on paper and white (WCAG AA; testers T8, T10 found the old
+  // #a69797, 2.8:1, hard to read). Same hue, darker. Checked by contrast.test.ts.
+  handInk: '#7b7070', // handwriting, mood icons, day arrows
+  handInkFaint: 'rgba(123, 112, 112, 0.5)', // handwriting placeholder
   handOnSky: palette.white, // handwriting on a painting: a guest artist's signature on Home's sky (T7)
   // The app's one action colour, navy like the primary buttons (TEST_FINDINGS P3: teal left the theme).
   handAccent: palette.ink, // journal: "Next" / "Save this page" links, filled buttons ("Start journaling")
