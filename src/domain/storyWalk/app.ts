@@ -18,7 +18,16 @@ import {
   FALLBACK_SETTINGS,
 } from '../dataValidation';
 import { addDays } from '../dateMath';
-import { buildDayLog, buildSkippedLog, canOpenJournal, getMoodChoices, getSkyChoices, MAX_MOODS } from '../journal';
+import {
+  buildDayLog,
+  buildSkippedLog,
+  canEditPage,
+  canOpenJournal,
+  getMoodChoices,
+  getSkyChoices,
+  MAX_MOODS,
+  withSavedSky,
+} from '../journal';
 import { getMissedLogQuestion, MissedLogQuestion } from '../missedLog';
 import {
   APPROX_START_OPTIONS,
@@ -297,13 +306,25 @@ export function answerOffer(state: AppState, offer: ReminderOffer, turnOn: boole
   };
 }
 
-// ---- Journal (today's page only: past pages are locked) ----
+// ---- Journal (today's page only: past pages are locked; T14 lets today's be changed) ----
 
-// The sky step's cards: today's sky first (Home's painting, light rain included).
-export function skyChoices(state: Onboarded) {
-  const { settings, log, todayISO, lightRainDays } = state;
-  const status = getCycleStatus(settings, log.currentCycle, log.history, todayISO);
-  return getSkyChoices(status, getDayPainting(todayISO, status, lightRainDays.includes(todayISO)));
+// The sky step's cards: the page's day's sky first (Home's painting, light rain included).
+export function skyChoices(state: Onboarded, dateISO = state.todayISO) {
+  const { settings, log, lightRainDays } = state;
+  const status = getCycleStatus(settings, log.currentCycle, log.history, dateISO);
+  return getSkyChoices(status, getDayPainting(dateISO, status, lightRainDays.includes(dateISO)));
+}
+
+// The pages whose "Change today's page" (or "Write today's page after all") button shows: the
+// screen's own rule, so a page it wrongly offered would be changed here too.
+export function changeablePages(state: Onboarded): string[] {
+  return Object.keys(state.logsByDate).filter((date) => canEditPage(date, state.todayISO, state.logsByDate[date]));
+}
+
+// The sky step when changing a page: its saved sky stays on offer (a fifth card if needed).
+export function changeSkyChoices(state: Onboarded, dateISO: string) {
+  const saved = state.logsByDate[dateISO];
+  return withSavedSky(skyChoices(state, dateISO), saved && !saved.skipped ? saved.sky : undefined);
 }
 
 export interface PageAnswers {
@@ -322,6 +343,19 @@ export function writePage(state: AppState, answers: PageAnswers): Step {
   if (mood.length > MAX_MOODS) notOffered(`${mood.length} moods`);
   const page = buildDayLog(s.todayISO, { sky, mood, notes: answers.notes });
   return { state: { ...s, logsByDate: { ...s.logsByDate, [s.todayISO]: page } } };
+}
+
+// "Change today's page": the steps filled with what's saved, Save replaces the page whole.
+export function changePage(state: AppState, dateISO: string, answers: PageAnswers): Step {
+  const s = onboarded(state);
+  if (!changeablePages(s).includes(dateISO)) notOffered(`changing the page of ${dateISO}`);
+  const choice = changeSkyChoices(s, dateISO)[answers.sky] ?? notOffered(`sky card ${answers.sky}`);
+  const { isToday: _today, ...sky } = choice;
+  const offered = getMoodChoices(sky.phase, true);
+  const mood = [...new Set(answers.moods.map((i) => offered[i] ?? notOffered(`mood ${i}`)))];
+  if (mood.length > MAX_MOODS) notOffered(`${mood.length} moods`);
+  const page = buildDayLog(dateISO, { sky, mood, notes: answers.notes });
+  return { state: { ...s, logsByDate: { ...s.logsByDate, [dateISO]: page } } };
 }
 
 // "I don't feel like journaling today".

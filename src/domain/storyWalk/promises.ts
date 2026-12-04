@@ -17,7 +17,7 @@ import {
   isValidCycleLog,
 } from '../stormLog';
 import { CycleRecord, DayLog } from '../types';
-import { AppState, missedLogQuestion, Onboarded, skyChoices } from './app';
+import { AppState, changeSkyChoices, missedLogQuestion, Onboarded, skyChoices } from './app';
 import { ForecastDayView, learnedCounts, readScreens, Screens } from './screens';
 
 export interface Failure {
@@ -798,18 +798,23 @@ export const ACTION_PROMISES: Record<string, (c: ActionContext) => string | null
     const was = { settings: after.settings, log: after.log, logsByDate: after.logsByDate, lightRainDays: after.lightRainDays, prefs: after.prefs };
     return canonical(back) === canonical(was) ? null : 'the restored backup differs from the app it came from';
   },
-  // J2: a saved page never changes (but by a restore or Delete my data).
+  // J2: a past page never changes; today's page changes only by its own Save (T14). A restore or
+  // Delete my data aside.
   J2: ({ before, after, action }) => {
     if (action.startsWith('restore') || action === 'delete my data' || action === 'onboard') return null;
-    const changed = Object.entries(before.logsByDate).filter(([date, page]) => json(after.logsByDate[date]) !== json(page));
+    const changed = Object.entries(before.logsByDate)
+      .filter(([date, page]) => json(after.logsByDate[date]) !== json(page))
+      .filter(([date]) => !(action === "change today's page" && date === before.todayISO));
     return changed.length ? `${action} changed the pages of ${changed.map(([d]) => d).join(', ')}` : null;
   },
   // J3: a written page holds a known sky offered that day and at most 4 known moods.
+  // A changed page: its sky offered that day, or the one it already had (T14).
   J3: ({ before, after, action }) => {
-    if (action !== "write today's page" || !before.settings) return null;
+    const changing = action === "change today's page";
+    if ((action !== "write today's page" && !changing) || !before.settings) return null;
     const page: DayLog | undefined = after.logsByDate[after.todayISO];
     if (!page?.sky) return 'a written page without a sky';
-    const offered = skyChoices(before as Onboarded).map((c) => c.painting);
+    const offered = (changing ? changeSkyChoices(before as Onboarded, before.todayISO) : skyChoices(before as Onboarded)).map((c) => c.painting);
     const moods = page.mood ?? [];
     if (!offered.includes(page.sky.painting)) return `the page's sky ${page.sky.painting} wasn't offered`;
     if (!Object.hasOwn(PAINTING_WEATHER, page.sky.painting)) return `unknown painting ${page.sky.painting}`;

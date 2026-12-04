@@ -16,6 +16,12 @@ export function canOpenJournal(dateISO: string, todayISO: string, hasLog: boolea
   return dateISO === todayISO || (dateISO < todayISO && hasLog);
 }
 
+// Only today's saved page can be changed (tester T14): a written one, or a rested one written
+// after all. Past pages stay as they were saved.
+export function canEditPage(dateISO: string, todayISO: string, log: DayLog | undefined): boolean {
+  return !!log && dateISO === todayISO;
+}
+
 // The page the journal opens on when asked for a date: that one if it can open, else today.
 export function getJournalOpenDate(
   requested: string | undefined,
@@ -114,6 +120,13 @@ export function getSkyChoices(todayStatus: CycleStatus, todayPainting: PaintingI
   return [today, ...others];
 }
 
+// Changing a page: its saved sky stays on offer, as a fifth card when today's cards no longer
+// hold it (a storm logged after the page was written changes today's sky), so it can be kept.
+export function withSavedSky(choices: SkyChoice[], saved: JournalSky | undefined): SkyChoice[] {
+  if (!saved || choices.some((c) => c.painting === saved.painting)) return choices;
+  return [...choices, { ...saved, isToday: false }];
+}
+
 export interface JournalDraft {
   sky?: JournalSky;
   mood: string[];
@@ -124,14 +137,27 @@ export function hasDraft(draft: JournalDraft): boolean {
   return !!draft.sky || draft.mood.length > 0 || draft.notes.trim().length > 0;
 }
 
+// A saved page as a draft, to change it: a rested page starts empty.
+export function draftFromPage(log: DayLog): JournalDraft {
+  if (log.skipped) return { mood: [], notes: '' };
+  return { ...(log.sky && { sky: log.sky }), mood: log.mood ?? [], notes: log.notes ?? '' };
+}
+
+// Whether saving the draft would change the saved page (or write one where there's none).
+export function draftChangesPage(draft: JournalDraft, dateISO: string, saved: DayLog | undefined): boolean {
+  if (!saved || saved.skipped) return hasDraft(draft);
+  return JSON.stringify(buildDayLog(dateISO, draft)) !== JSON.stringify(buildDayLog(dateISO, draftFromPage(saved)));
+}
+
 // A draft belongs to the page it was started on (today's) and stays unsaved until that page is
-// saved, whichever page the journal shows meanwhile (the day arrows can go to a past one).
+// saved as it is, whichever page the journal shows meanwhile (the day arrows can go to a past
+// one). Changing today's saved page counts once it differs from what's saved (T14).
 export function hasUnsavedDraft(
   draft: JournalDraft,
   draftDate: string | undefined,
   logsByDate: Record<string, DayLog>
 ): boolean {
-  return draftDate !== undefined && hasDraft(draft) && !logsByDate[draftDate];
+  return draftDate !== undefined && draftChangesPage(draft, draftDate, logsByDate[draftDate]);
 }
 
 // The page as saved: empty fields are left out.
@@ -167,23 +193,31 @@ export type JournalStep = (typeof JOURNAL_STEPS)[number];
 
 // Back on the sky step returns to the opening page, whose day arrows lead to other pages: a draft
 // kept there was out of sight, so with anything picked Back asks first, and the draft is dropped.
-export function backAsksFirst(step: JournalStep, draft: JournalDraft): boolean {
-  return step === 'sky' && hasDraft(draft);
+// Changing a saved page, Back there returns to the page as saved: it asks only once something
+// changed (T14).
+export function backAsksFirst(step: JournalStep, draft: JournalDraft, saved?: DayLog): boolean {
+  return step === 'sky' && draftChangesPage(draft, saved?.date ?? '', saved);
 }
 
 export type JournalConfirm = 'skip' | 'leave' | 'back' | 'turn';
 
 // The journal's confirm cards. Cancel stays on the page, so its label says so.
 // 'turn' names the draft's day: "yesterday" after a night, else its date (pageDay).
+// While changing a saved page, Back and Close speak of the changes, not of the page (T14).
 export function getJournalConfirmCopy(
   confirm: JournalConfirm,
-  pageDay?: { date: string; todayISO: string }
+  pageDay?: { date: string; todayISO: string },
+  editing = false
 ): { message: string; confirmLabel: string; cancelLabel: string } {
   const olderPage = confirm === 'turn' && pageDay && pageDay.date !== addDays(pageDay.todayISO, -1);
   return {
     message: olderPage
       ? t('journal.confirm.turn.messageOn', { date: formatFullMonthDay(pageDay.date) })
-      : t(`journal.confirm.${confirm}.message`),
+      : editing && confirm === 'back'
+        ? t('journal.confirm.back.messageEdit')
+        : editing && confirm === 'leave'
+          ? t('journal.confirm.leave.messageEdit')
+          : t(`journal.confirm.${confirm}.message`),
     confirmLabel: t(`journal.confirm.${confirm}.confirm`),
     cancelLabel: t(`journal.confirm.${confirm}.cancel`),
   };

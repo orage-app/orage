@@ -11,6 +11,9 @@ import { canSaveStorm, CycleLog, getEndBounds, getFittingEnd, getNoEndLabel, get
 import {
   addForgottenStorm,
   answerOffer,
+  changeablePages,
+  changePage,
+  changeSkyChoices,
   AppState,
   canMarkLightRain,
   deleteAllData,
@@ -249,6 +252,21 @@ export const ACTIONS: Action[] = [
         notes: chance(r, 0.5) ? 'A few words.' : '',
       };
       return { step: writePage(s, answers), label: `write today's page ${JSON.stringify(answers)}` };
+    },
+  },
+  {
+    name: "change today's page",
+    weight: 3,
+    offered: (s) => isOnboarded(s) && changeablePages(s).length > 0,
+    run: (s, r) => {
+      const state = s as Onboarded;
+      const date = pick(r, changeablePages(state));
+      const answers = {
+        sky: chance(r, 0.6) ? 0 : r.intBetween(0, changeSkyChoices(state, date).length - 1),
+        moods: Array.from({ length: r.intBetween(0, 4) }, () => r.intBetween(0, MOOD_ICONS.length - 1)),
+        notes: chance(r, 0.5) ? 'Changed my mind.' : '',
+      };
+      return { step: changePage(s, date, answers), label: `change the page of ${date} ${JSON.stringify(answers)}` };
     },
   },
   {

@@ -20,12 +20,15 @@ import { getCycleStatus } from '../domain/cycleStatus';
 import {
   buildDayLog,
   buildSkippedLog,
+  canEditPage,
+  draftFromPage,
   getJournalOpenDate,
   getPageRequest,
   hasUnsavedDraft,
   getJournalDays,
   getNeighbourJournalDays,
   getSkyChoices,
+  withSavedSky,
   JournalDraft,
   MAX_MOODS,
   getPagePrompts,
@@ -84,6 +87,9 @@ export default function JournalScreen() {
     setDraftDate(date);
   };
   const [confirming, setConfirming] = useState<Confirming>(null);
+  // Changing today's saved page (T14): its steps open filled with what's saved, and the page
+  // stays as saved until "Save this page".
+  const [editing, setEditing] = useState(false);
 
   // Every page turned to (a day arrow, a journal reminder tapped over the journal) opens on its
   // first step with an empty draft: a page saved then left by an arrow kept its review step and
@@ -92,8 +98,24 @@ export default function JournalScreen() {
     setDate(day);
     setAnchorDay(today);
     setStep('intro');
+    setEditing(false);
     setDraft(EMPTY_DRAFT);
     setDraftDate(undefined);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  };
+  const startEditing = (page: DayLog) => {
+    setEditing(true);
+    setDraft(draftFromPage(page));
+    setDraftDate(date);
+    setStep('sky');
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  };
+  // Back to the page as saved, changes dropped.
+  const stopEditing = () => {
+    setEditing(false);
+    setDraft(EMPTY_DRAFT);
+    setDraftDate(undefined);
+    setStep('intro');
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
   const turnTo = (day: string) => openPage(day, todayISO);
@@ -116,8 +138,9 @@ export default function JournalScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.params]);
 
-  // Today without a page is written; every other open day already has one.
-  const mode = log ? 'read' : 'write';
+  // Today without a page is written; every other open day already has one, read unless today's
+  // is being changed.
+  const mode = log && !editing ? 'read' : 'write';
   const neighbours = useMemo(
     () => getNeighbourJournalDays(getJournalDays(Object.keys(logsByDate), todayISO), date),
     [logsByDate, todayISO, date]
@@ -136,15 +159,21 @@ export default function JournalScreen() {
   const save = (page: DayLog) => {
     setLog(page);
     wrote.current = !page.skipped;
+    setEditing(false);
     haptics.success();
   };
-  const back = () => (backAsksFirst(step, draft) ? setConfirming('back') : goToStep(-1));
+  const back = () => {
+    if (backAsksFirst(step, draft, editing ? log : undefined)) setConfirming('back');
+    else if (editing && step === 'sky') stopEditing();
+    else goToStep(-1);
+  };
   const confirm = () => {
     setConfirming(null);
     if (confirming === 'leave') sheet.current?.forceClose();
     else if (confirming === 'turn') {
       if (askedPage) openPage(askedPage.date, askedPage.todayISO);
     }
+    else if (confirming === 'back' && editing) stopEditing();
     else if (confirming === 'back') {
       setDraft(EMPTY_DRAFT);
       setDraftDate(undefined);
@@ -181,12 +210,12 @@ export default function JournalScreen() {
     ),
     // back and forward are rebuilt each render; they only change with these.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [stepping, step, draft, date]
+    [stepping, step, draft, date, editing, log]
   );
 
   // Leaving a draft for an asked page names the draft's own day.
   const confirmCopy =
-    confirming && getJournalConfirmCopy(confirming, askedPage && { date, todayISO: askedPage.todayISO });
+    confirming && getJournalConfirmCopy(confirming, askedPage && { date, todayISO: askedPage.todayISO }, editing);
 
   return (
     // Nothing is saved until "Save this page", so leaving mid-page (Close, back, drag) asks first.
@@ -225,6 +254,7 @@ export default function JournalScreen() {
                 date={date}
                 step={step}
                 draft={draft}
+                savedSky={editing ? log?.sky : undefined}
                 anchorDay={anchorDay}
                 onDraftChange={changeDraft}
                 onNext={() => goToStep(1)}
@@ -233,7 +263,16 @@ export default function JournalScreen() {
               />
             </Reveal>
           )}
-          {log && <ReadPage log={log} anchorDay={anchorDay} />}
+          {mode === 'read' && log && <ReadPage log={log} anchorDay={anchorDay} />}
+          {mode === 'read' && canEditPage(date, todayISO, log) && (
+            <View style={styles.changePage}>
+              <HandButton
+                label={log?.skipped ? t('journal.writeAfterAll') : t('journal.changePage')}
+                tone="quiet"
+                onPress={() => log && startEditing(log)}
+              />
+            </View>
+          )}
         </BottomSheetScrollView>
         {/* The page ends above the footer and the keyboard: a long note kept the line being
             written under them, since the page only follows the cursor within its own frame
@@ -318,6 +357,7 @@ interface WritePageProps {
   date: string;
   step: JournalStep;
   draft: JournalDraft;
+  savedSky?: JournalSky; // changing a saved page: its sky stays on offer
   anchorDay: string; // the day this flow is anchored to (see JournalScreen)
   onDraftChange: (draft: JournalDraft) => void;
   onNext: () => void;
@@ -325,7 +365,7 @@ interface WritePageProps {
   footerHeight: number; // the note's box ends above it
 }
 
-function WritePage({ date, step, draft, anchorDay, onDraftChange, onNext, onSkip, footerHeight }: WritePageProps) {
+function WritePage({ date, step, draft, savedSky, anchorDay, onDraftChange, onNext, onSkip, footerHeight }: WritePageProps) {
   if (step === 'intro') {
     return (
       <View style={styles.intro}>
@@ -340,7 +380,9 @@ function WritePage({ date, step, draft, anchorDay, onDraftChange, onNext, onSkip
   }
 
   if (step === 'sky') {
-    return <SkyStep date={date} sky={draft.sky} onPick={(sky) => onDraftChange({ ...draft, sky })} />;
+    return (
+      <SkyStep date={date} sky={draft.sky} savedSky={savedSky} onPick={(sky) => onDraftChange({ ...draft, sky })} />
+    );
   }
 
   if (step === 'mood') {
@@ -441,10 +483,11 @@ function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: 
 interface SkyStepProps {
   date: string; // the page's own day, not the live today: an open flow keeps its day (MIN-3)
   sky: JournalSky | undefined;
+  savedSky?: JournalSky;
   onPick: (sky: JournalSky | undefined) => void;
 }
 
-function SkyStep({ date, sky, onPick }: SkyStepProps) {
+function SkyStep({ date, sky, savedSky, onPick }: SkyStepProps) {
   const { width } = useWindowDimensions();
   const settings = useCycleStore((s) => s.settings);
   const currentCycle = useCycleStore((s) => s.currentCycle);
@@ -455,7 +498,7 @@ function SkyStep({ date, sky, onPick }: SkyStepProps) {
 
   // Same status as Home on that day, so the page's card matches the painting Home showed then.
   const dayStatus = getCycleStatus(settings, currentCycle, history, date);
-  const choices = getSkyChoices(dayStatus, getDayPainting(date, dayStatus, lightRainThatDay));
+  const choices = withSavedSky(getSkyChoices(dayStatus, getDayPainting(date, dayStatus, lightRainThatDay)), savedSky);
   const cardWidth = (width - sizes.screenGutter * 2 - spacing.lg) / 2;
   const isPicked = (choice: JournalSky) => sky?.painting === choice.painting;
 
@@ -531,6 +574,7 @@ const styles = StyleSheet.create({
   intro: { flex: 1, justifyContent: 'center', gap: spacing.md, paddingBottom: spacing.section * 2 },
   introActions: { alignItems: 'center', gap: spacing.lg, marginTop: spacing.lg },
   pageNote: { textAlign: 'center', marginTop: spacing.section },
+  changePage: { alignItems: 'center', marginTop: spacing.section },
   skySpot: { alignItems: 'center', minHeight: sizes.skyFrame, justifyContent: 'center', marginBottom: spacing.section },
   skyFrame: {
     width: sizes.skyFrame,

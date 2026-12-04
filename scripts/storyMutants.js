@@ -34,6 +34,7 @@ const MUTANTS = [
   [29, "A saved page's sky changed on load", 'src/domain/dataValidation.ts', '? { painting, phase, weather: saved.weather }', "? { painting: 'day-01-b' as PaintingId, phase, weather: saved.weather }", 'J2 A6'],
   [30, '"Today" taken as the UTC day', 'src/domain/dateMath.ts', 'return toLocalISODate(new Date());', 'return toISODate(new Date());', 'L1',
     "the walk sets today itself and never reads the phone's clock; getTodayISO is covered by dateMath.test.ts"],
+  [31, 'A past page can be changed (T14)', 'src/domain/journal.ts', 'return !!log && dateISO === todayISO;', 'return !!log && dateISO <= todayISO;', 'J2'],
 ].map(([id, name, file, from, to, meant, unreachable]) => ({ id, name, file, from, to, meant: meant.split(' '), unreachable }));
 
 module.exports = { MUTANTS };

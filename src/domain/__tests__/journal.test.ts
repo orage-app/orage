@@ -19,6 +19,10 @@ import {
   getJournalConfirmCopy,
   getPageRequest,
   backAsksFirst,
+  canEditPage,
+  draftChangesPage,
+  draftFromPage,
+  withSavedSky,
   JOURNAL_STEPS,
   MAX_MOODS,
   replaceMood,
@@ -354,5 +358,70 @@ describe('getPageRequest', () => {
     expect(getJournalConfirmCopy('turn', { date: '2026-06-07', todayISO: today }).message).toBe(
       'Leave your June 7 page without saving?'
     );
+  });
+});
+
+// Tester T14: today's saved page can be changed until the day ends; past pages stay locked.
+describe('changing today’s page', () => {
+  const today = '2026-12-03';
+  const sky = { painting: 'day-02-a', phase: 'menstrual', weather: 'Storm' } as never;
+  const otherSky = { painting: 'day-15-a', phase: 'ovulation', weather: 'Sunny' } as never;
+  const written = { date: today, sky, mood: ['calm', 'sofa'], notes: 'A slow day.' };
+  const rested = buildSkippedLog(today);
+
+  it('only today’s saved page can be changed', () => {
+    expect(canEditPage(today, today, written)).toBe(true);
+    expect(canEditPage(today, today, rested)).toBe(true);
+    expect(canEditPage(today, today, undefined)).toBe(false);
+    expect(canEditPage('2026-12-02', today, { ...written, date: '2026-12-02' })).toBe(false);
+  });
+
+  it('opens a written page filled with what’s saved, a rested one empty', () => {
+    expect(draftFromPage(written)).toEqual({ sky, mood: ['calm', 'sofa'], notes: 'A slow day.' });
+    expect(draftFromPage({ date: today, sky })).toEqual({ sky, mood: [], notes: '' });
+    expect(draftFromPage(rested)).toEqual({ mood: [], notes: '' });
+  });
+
+  it('counts a change only when saving would change the page', () => {
+    const draft = draftFromPage(written);
+    expect(draftChangesPage(draft, today, written)).toBe(false);
+    expect(draftChangesPage({ ...draft, notes: 'A slow day.  ' }, today, written)).toBe(false);
+    expect(draftChangesPage({ ...draft, notes: 'Better now.' }, today, written)).toBe(true);
+    expect(draftChangesPage({ ...draft, mood: ['calm'] }, today, written)).toBe(true);
+    expect(draftChangesPage({ ...draft, sky: otherSky }, today, written)).toBe(true);
+    // A rested page changes once anything is picked.
+    expect(draftChangesPage({ mood: [], notes: '' }, today, rested)).toBe(false);
+    expect(draftChangesPage({ sky, mood: [], notes: '' }, today, rested)).toBe(true);
+  });
+
+  it('keeps unsaved changes unsaved, and nothing unsaved once they match the page', () => {
+    const draft = { ...draftFromPage(written), notes: 'Better now.' };
+    expect(hasUnsavedDraft(draft, today, { [today]: written })).toBe(true);
+    expect(hasUnsavedDraft(draft, today, { [today]: buildDayLog(today, draft) })).toBe(false);
+    expect(hasUnsavedDraft(draftFromPage(written), today, { [today]: written })).toBe(false);
+  });
+
+  it('Back from the sky step asks only once something changed', () => {
+    expect(backAsksFirst('sky', draftFromPage(written), written)).toBe(false);
+    expect(backAsksFirst('sky', { ...draftFromPage(written), sky: otherSky }, written)).toBe(true);
+    expect(backAsksFirst('mood', { ...draftFromPage(written), sky: otherSky }, written)).toBe(false);
+  });
+
+  it('keeps the saved sky on offer, as a fifth card when today’s cards no longer hold it', () => {
+    const cards = [
+      { ...(sky as object), isToday: true },
+      { painting: 'day-13-a', phase: 'follicular', weather: 'x', isToday: false },
+    ] as never[];
+    expect(withSavedSky(cards, sky)).toBe(cards);
+    expect(withSavedSky(cards, undefined)).toBe(cards);
+    const more = withSavedSky(cards, otherSky);
+    expect(more).toHaveLength(3);
+    expect(more.at(-1)).toEqual({ ...(otherSky as object), isToday: false });
+  });
+
+  it('speaks of the changes when leaving them', () => {
+    expect(getJournalConfirmCopy('back', undefined, true).message).toBe('Leave without saving your changes?');
+    expect(getJournalConfirmCopy('leave', undefined, true).message).toBe('Close without saving your changes?');
+    expect(getJournalConfirmCopy('back').message).toBe('Leave today’s page without saving?');
   });
 });
