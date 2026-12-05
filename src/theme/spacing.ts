@@ -48,7 +48,7 @@ export const sizes = {
   polaroid: 186, // width of the chosen-sky polaroid
   moodSlot: 60, // empty circle a mood goes into
   moodBubble: 56, // white bubble holding a mood icon
-  moodGlyph: 26,
+  moodGlyph: 32, // the drawing in a bubble; 26 read too small (tester note 15, 2026-12-05)
   // Shell
   skyHeaderHeight: 340, // sky art band behind Home / Season headers
   skyHeaderHeightShort: 260, // Season: fades out above its section text so it stays readable on dark skies
