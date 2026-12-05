@@ -35,6 +35,7 @@ const MUTANTS = [
   [30, '"Today" taken as the UTC day', 'src/domain/dateMath.ts', 'return toLocalISODate(new Date());', 'return toISODate(new Date());', 'L1',
     "the walk sets today itself and never reads the phone's clock; getTodayISO is covered by dateMath.test.ts"],
   [31, 'A past page can be changed (T14)', 'src/domain/journal.ts', 'return !!log && dateISO === todayISO;', 'return !!log && dateISO <= todayISO;', 'J2'],
+  [32, '"Has your storm stopped?" only once (N1 undone)', 'src/domain/reminders.ts', 'export const STILL_LOGGED_CHECKS = 4;', 'export const STILL_LOGGED_CHECKS = 1;', 'I4'],
 ].map(([id, name, file, from, to, meant, unreachable]) => ({ id, name, file, from, to, meant: meant.split(' '), unreachable }));
 
 module.exports = { MUTANTS };

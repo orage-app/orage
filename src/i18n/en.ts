@@ -221,7 +221,7 @@ export const en = {
   'reminders.row.stormLate.label': 'If your storm is late',
   'reminders.row.stormLate.note': 'When it hasn’t come by the last day it was expected',
   'reminders.row.stormStillLogged.label': 'If your storm runs long',
-  'reminders.row.stormStillLogged.note': 'A morning check if it lasts longer than usual',
+  'reminders.row.stormStillLogged.note': 'A morning check every few days if it lasts longer than usual',
   'reminders.offer.storm.title': 'A heads-up before your storm?',
   'reminders.offer.storm.body': 'A note when clouds gather, and a quiet check if your storm runs late or long.',
   'reminders.offer.journal.title': 'A nudge to write again?',

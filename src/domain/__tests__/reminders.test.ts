@@ -75,19 +75,51 @@ describe('planReminders — storm reminders', () => {
     expect(late).toMatchObject({ date: '2026-04-05', time: { hour: 19, minute: 0 } });
   });
 
-  it('asks in the morning whether a storm still logged has passed, 3 days past its usual length', () => {
+  it('asks in the morning whether a storm still logged has passed, 3 days past its usual length, then every 3 days, 4 times', () => {
     const reminders = plan({ currentCycle: stormUnderWay, todayISO: '2026-03-03' });
     const stillLogged = reminders.filter((r) => r.kind === 'stormStillLogged');
-    expect(stillLogged).toEqual([
-      {
-        kind: 'stormStillLogged',
-        date: '2026-03-08',
-        time: { hour: 9, minute: 0 },
-        title: 'Has your storm stopped?',
-        body: 'Your storm has been going for 8 days. Tap to update your sky.',
-      },
+    expect(stillLogged[0]).toEqual({
+      kind: 'stormStillLogged',
+      date: '2026-03-08',
+      time: { hour: 9, minute: 0 },
+      title: 'Has your storm stopped?',
+      body: 'Your storm has been going for 8 days. Tap to update your sky.',
+    });
+    // N1: days 8, 11, 14, 17 of a 5-day storm, each counting its own days, then nothing.
+    expect(stillLogged.map((r) => [r.date, r.body])).toEqual([
+      ['2026-03-08', 'Your storm has been going for 8 days. Tap to update your sky.'],
+      ['2026-03-11', 'Your storm has been going for 11 days. Tap to update your sky.'],
+      ['2026-03-14', 'Your storm has been going for 14 days. Tap to update your sky.'],
+      ['2026-03-17', 'Your storm has been going for 17 days. Tap to update your sky.'],
     ]);
+    expect(stillLogged.every((r) => r.time.hour === 9 && r.time.minute === 0)).toBe(true);
     expect(reminders.some((r) => r.kind === 'stormLate')).toBe(false);
+  });
+
+  // N1: a storm logged days after it started (or a check missed) keeps the checks still to come.
+  it('skips the checks whose day has gone by and keeps the rest of the series', () => {
+    const dates = (todayISO: string) => ofKind('stormStillLogged', { currentCycle: stormUnderWay, todayISO }).map((r) => r.date);
+    expect(dates('2026-03-08')).toEqual(['2026-03-08', '2026-03-11', '2026-03-14', '2026-03-17']);
+    expect(dates('2026-03-10')).toEqual(['2026-03-11', '2026-03-14', '2026-03-17']);
+    expect(dates('2026-03-15')).toEqual(['2026-03-17']);
+    expect(dates('2026-03-17')).toEqual(['2026-03-17']);
+    expect(dates('2026-03-18')).toEqual([]);
+  });
+
+  it('counts the checks from the storm’s own start and its learned length', () => {
+    // A storm that started late in its cycle: still day 8 of that storm, whatever the forecast said.
+    const lateStorm: CurrentCycle = { periodStartDate: '2026-03-20' };
+    expect(ofKind('stormStillLogged', { currentCycle: lateStorm, todayISO: '2026-03-20' }).map((r) => r.date)).toEqual([
+      '2026-03-27',
+      '2026-03-30',
+      '2026-04-02',
+      '2026-04-05',
+    ]);
+    // A usual 7-day storm: days 10, 13, 16, 19.
+    const longer = { ...fallback, averagePeriodLength: 7 };
+    expect(ofKind('stormStillLogged', { settings: longer, currentCycle: stormUnderWay, todayISO: '2026-03-01' }).map((r) => r.body)).toEqual(
+      [10, 13, 16, 19].map((n) => `Your storm has been going for ${n} days. Tap to update your sky.`)
+    );
   });
 
   // TEST_FINDINGS E14: "Clouds are gathering" came while Home still showed the unended storm.
@@ -112,7 +144,7 @@ describe('planReminders — storm reminders', () => {
     expect(ofKind('stormComing', { todayISO: '2026-03-29' })).toEqual([]);
     expect(ofKind('stormLate', { todayISO: '2026-04-05' })).toHaveLength(1);
     expect(ofKind('stormLate', { todayISO: '2026-04-06' })).toEqual([]);
-    expect(ofKind('stormStillLogged', { currentCycle: stormUnderWay, todayISO: '2026-03-09' })).toEqual([]);
+    expect(ofKind('stormStillLogged', { currentCycle: stormUnderWay, todayISO: '2026-03-18' })).toEqual([]);
   });
 
   it('follows the lengths learned from past storms', () => {

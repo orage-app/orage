@@ -638,8 +638,9 @@ const I4: Check = ({ now }) => {
   const { state, screens } = now;
   const { periodStartDate, periodEndDate } = state.log.currentCycle;
   const asked = screens.allReminders.filter((r) => r.kind === 'stormStillLogged');
-  const due = addDays(periodStartDate, screens.averages.periodLength + 3 - 1);
-  const want = !periodEndDate && due >= state.todayISO ? [due] : [];
+  // Usual length + 3 days into the storm, then every 3 days, 4 at most; days gone by skipped (N1).
+  const series = [0, 1, 2, 3].map((i) => addDays(periodStartDate, screens.averages.periodLength + 3 + 3 * i - 1));
+  const want = periodEndDate ? [] : series.filter((d) => d >= state.todayISO);
   const got = asked.map((r) => r.date);
   return JSON.stringify(got) === JSON.stringify(want)
     ? []

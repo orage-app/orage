@@ -57,7 +57,12 @@ export function formatJournalTimeRow(time: ReminderTime): string {
 }
 
 export const STORM_COMING_DAYS_BEFORE = [2, 1];
+// "Has your storm stopped?": first on usual length + 3 days into a storm with no end, then every
+// 3 days, 4 times at most (N1, user 2026-11-29: one missed morning left the storm open for good).
+// A check whose day has gone by is skipped; the ones after it still come.
 export const STILL_LOGGED_EXTRA_DAYS = 3;
+export const STILL_LOGGED_EVERY_DAYS = 3;
+export const STILL_LOGGED_CHECKS = 4;
 // How often the journal nudge may come, in days; every day unless changed (only on days without
 // a page, and each opening re-books the storm reminders too).
 export const JOURNAL_FREQUENCIES = [1, 3, 7, 14] as const;
@@ -251,13 +256,15 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
     const lateDate = addDays(start, averages.cycleLength + push + averages.variationWindow + 1);
     add('stormLate', lateDate, STORM_REMINDER_TIMES.stormLate, REMINDER_COPY.stormLate);
   } else {
-    const stormDays = averages.periodLength + STILL_LOGGED_EXTRA_DAYS;
-    add(
-      'stormStillLogged',
-      addDays(start, stormDays - 1),
-      STORM_REMINDER_TIMES.stormStillLogged,
-      REMINDER_COPY.stormStillLogged(stormDays)
-    );
+    for (let check = 0; check < STILL_LOGGED_CHECKS; check++) {
+      const stormDays = averages.periodLength + STILL_LOGGED_EXTRA_DAYS + check * STILL_LOGGED_EVERY_DAYS;
+      add(
+        'stormStillLogged',
+        addDays(start, stormDays - 1),
+        STORM_REMINDER_TIMES.stormStillLogged,
+        REMINDER_COPY.stormStillLogged(stormDays)
+      );
+    }
   }
 
   // A nudge comes once `every` days have gone by without a page: `every` days after the last

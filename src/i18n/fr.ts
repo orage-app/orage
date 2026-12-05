@@ -225,7 +225,7 @@ export const fr: Catalog = {
   'reminders.row.stormLate.label': 'Si ta tempête est en retard',
   'reminders.row.stormLate.note': 'Quand elle n’est pas arrivée au dernier jour prévu',
   'reminders.row.stormStillLogged.label': 'Si ta tempête dure',
-  'reminders.row.stormStillLogged.note': 'Un message le matin si elle dure plus que d’habitude',
+  'reminders.row.stormStillLogged.note': 'Un message le matin tous les 3 jours si elle dure plus que d’habitude',
   'reminders.offer.storm.title': 'Un rappel avant ta tempête\u00a0?',
   'reminders.offer.storm.body': 'Un message quand ta tempête approche, et un autre si elle se fait attendre ou dure plus que d’habitude.',
   'reminders.offer.journal.title': 'Un petit rappel pour écrire\u00a0?',

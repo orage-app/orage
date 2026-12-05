@@ -210,7 +210,7 @@ describe('French settled on the phone', () => {
     expect(fr['reminders.offer.storm.body']).toBe(
       'Un message quand ta tempête approche, et un autre si elle se fait attendre ou dure plus que d’habitude.'
     );
-    expect(fr['reminders.row.stormStillLogged.note']).toBe('Un message le matin si elle dure plus que d’habitude');
+    expect(fr['reminders.row.stormStillLogged.note']).toBe('Un message le matin tous les 3 jours si elle dure plus que d’habitude');
     for (const message of Object.values(fr).flatMap((m) => (typeof m === 'string' ? [m] : Object.values(m)))) {
       expect(message).not.toMatch(/petit point|une alerte/i);
     }
