@@ -32,7 +32,8 @@ jest.mock('@react-navigation/native', () => ({
   useRoute: () => mockRoute,
 }));
 
-import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import { act, ReactTestRenderer } from 'react-test-renderer';
+import { createMounted, unmountAll } from '../../testing/mounted';
 import { addDays, getTodayISO } from '../../domain/dateMath';
 import { useCycleStore } from '../../store/cycleStore';
 import { StyleSheet } from 'react-native';
@@ -40,6 +41,7 @@ import { colors, fontFamilies } from '../../theme';
 import HomeScreen from '../HomeScreen';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+afterEach(unmountAll);
 
 // A storm under way today, so the banner (and its Update sheet) is on Home.
 beforeEach(() => {
@@ -62,7 +64,7 @@ describe('HomeScreen openUpdate param', () => {
     mockRoute.params = { openUpdate: 1 };
     let renderer!: ReactTestRenderer;
     await act(async () => {
-      renderer = create(<HomeScreen />);
+      renderer = createMounted(<HomeScreen />);
     });
     expect(mockPresent).toHaveBeenCalledTimes(1);
     expect(mockSetParams).toHaveBeenCalledWith({ openUpdate: undefined });
@@ -70,7 +72,7 @@ describe('HomeScreen openUpdate param', () => {
     // The whole tree remounts; the route keeps its params, but this one is gone now.
     await act(async () => {
       renderer.unmount();
-      renderer = create(<HomeScreen />);
+      renderer = createMounted(<HomeScreen />);
     });
     expect(mockPresent).toHaveBeenCalledTimes(1);
   });
@@ -78,7 +80,7 @@ describe('HomeScreen openUpdate param', () => {
   it('never opens the sheet without a param', async () => {
     mockRoute.params = {};
     await act(async () => {
-      create(<HomeScreen />);
+      createMounted(<HomeScreen />);
     });
     expect(mockPresent).not.toHaveBeenCalled();
   });
@@ -89,7 +91,7 @@ describe('HomeScreen sky credit', () => {
   const homeTexts = async () => {
     let renderer!: ReactTestRenderer;
     await act(async () => {
-      renderer = create(<HomeScreen />);
+      renderer = createMounted(<HomeScreen />);
     });
     return renderer.root.findAll((node) => typeof node.props.children === 'string');
   };

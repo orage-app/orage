@@ -1,18 +1,20 @@
 import { StyleSheet, Text } from 'react-native';
-import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import { act, ReactTestRenderer } from 'react-test-renderer';
+import { createMounted, unmountAll } from '../../testing/mounted';
 import { PassedCycleRow } from '../cycles/CycleRow';
 import DayTiles from '../home/DayTiles';
 import ForecastDayRow from '../forecast/ForecastDayRow';
 import { colors, typography } from '../../theme';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+afterEach(unmountAll);
 
 jest.mock('../Icon', () => () => null);
 
 function styleOf(element: React.ReactElement, text: string) {
   let tree!: ReactTestRenderer;
   act(() => {
-    tree = create(element);
+    tree = createMounted(element);
   });
   const node = tree.root.findAllByType(Text).find((t) => t.props.children === text);
   if (!node) throw new Error(`No text "${text}"`);
@@ -58,7 +60,7 @@ describe('Forecast list row', () => {
     const link = { canOpen: true, hasPage: true, label: 'Open the journal page' };
     let tree!: ReactTestRenderer;
     act(() => {
-      tree = create(<ForecastDayRow day={day} link={link} onPress={() => {}} />);
+      tree = createMounted(<ForecastDayRow day={day} link={link} onPress={() => {}} />);
     });
     expect(JSON.stringify(tree.toJSON())).not.toMatch(/notebook/);
     expect(tree.root.findAll((n) => n.props.name === 'notebook')).toHaveLength(0);
