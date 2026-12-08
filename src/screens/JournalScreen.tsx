@@ -47,6 +47,7 @@ import { useLogStore } from '../store/logStore';
 import { usePrefsStore } from '../store/prefsStore';
 import {
   colors,
+  FONT_METRICS,
   getBaselineNudge,
   getOffsetToNearestRule,
   getRuleLine,
@@ -401,8 +402,7 @@ function WritePage({ date, step, draft, savedSky, anchorDay, onDraftChange, onNe
   if (step === 'intro') {
     return (
       <View style={styles.intro}>
-        <Text style={[typography.prompt, styles.centered]}>{t('journal.moodPrompt')}</Text>
-        <Text style={[typography.body, styles.hint, styles.centered]}>{t('journal.intro')}</Text>
+        <IntroHeading />
         <View style={styles.introActions}>
           <HandButton label={t('journal.start')} onPress={onNext} />
           <HandButton label={t('journal.skip')} tone="quiet" onPress={onSkip} />
@@ -469,6 +469,50 @@ function StepHeading({ prompt, hint }: { prompt: string; hint: string }) {
   );
 }
 
+// The opening page's title and grey line, in the middle of the page but on its rules, as on the
+// steps (user, 2026-12-08): the title on a rule, the line's first baseline on the next one. Only
+// the drawn block moves (`top`, at most half a rule), so the buttons below stay where they were.
+function IntroHeading() {
+  const { fontScale } = useWindowDimensions();
+  const title = getRuleLine(typography.prompt.fontFamily!, typography.prompt.fontSize!, fontScale, sizes.paperLineGap);
+  const { line: hintLine, nudge: hintNudge } = useHintLine();
+  const page = usePaperPage();
+  const block = useRef<View>(null);
+  const [shift, setShift] = useState(0);
+  const applied = useRef(0);
+  // From where the block lies without the shift (measureLayout leaves out the step's fade-in slide).
+  const place = () => {
+    if (!block.current || !page?.current) return;
+    block.current.measureLayout(
+      page.current,
+      (_x, y) => {
+        const next = getOffsetToNearestRule(y - applied.current, sizes.paperLineGap);
+        if (Math.abs(next - applied.current) < 0.5) return;
+        applied.current = next;
+        setShift(next);
+      },
+      () => undefined
+    );
+  };
+  return (
+    <View ref={block} style={{ top: shift }} onLayout={place}>
+      <Text style={[typography.prompt, styles.centered, { lineHeight: title.lineHeight, top: title.top }]}>
+        {t('journal.moodPrompt')}
+      </Text>
+      <Text
+        style={[
+          typography.body,
+          styles.hint,
+          styles.centered,
+          { marginTop: sizes.paperLineGap - hintLine, top: hintNudge },
+        ]}
+      >
+        {t('journal.intro')}
+      </Text>
+    </View>
+  );
+}
+
 // A grey hint's first line on a rule: its line (React Native grows the line height with the font
 // size) and how far its baseline moves down onto the line's bottom.
 function useHintLine() {
@@ -479,7 +523,7 @@ function useHintLine() {
 
 // The note box's height: from its top (on screen, the step opened at the page's top) down to the
 // footer, above the keyboard while it's open (keyboardHeight: whatever sits under the footer),
-// never under four ruled lines.
+// a little air above it (the footer has its own), never under four ruled lines.
 export function getNoteBoxHeight({
   windowHeight,
   top,
@@ -492,7 +536,22 @@ export function getNoteBoxHeight({
   footerHeight: number;
 }): number {
   if (top === null) return NOTE_MIN_HEIGHT;
-  return Math.max(NOTE_MIN_HEIGHT, Math.floor(windowHeight - top - keyboardHeight - footerHeight - spacing.section));
+  return Math.max(NOTE_MIN_HEIGHT, Math.floor(windowHeight - top - keyboardHeight - footerHeight - spacing.md));
+}
+
+// The note box cut to whole lines, plus room under the last rule for that line's tails (g, p, y):
+// ending right on the rule sliced them off. Never under four lines, never past `room`.
+export function getNoteBoxLines(room: number, lineGap: number, fontSize: number): number {
+  const tails = getHandTails(fontSize);
+  const lines = Math.max(NOTE_MIN_HEIGHT / sizes.paperLineGap, Math.floor((room - tails) / lineGap));
+  return lines * lineGap + tails;
+}
+
+// The handwriting's descent below its baseline, and a little air: less than the gap up to the next
+// line's tallest letters, so no sliver of it shows at the box's bottom edge.
+function getHandTails(fontSize: number): number {
+  const font = FONT_METRICS[typography.hand.fontFamily!];
+  return Math.ceil((font.descender / font.unitsPerEm) * fontSize) + spacing.xs;
 }
 
 // How far the note has scrolled inside its box: React Native gives `contentOffset`; on web the
@@ -534,8 +593,7 @@ function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: 
   // The keyboard covers the nav bar's strip; closed, the footer sits above that strip.
   const below = Math.max(insets.bottom, keyboardHeight);
   const room = getNoteBoxHeight({ windowHeight, top: top === null ? null : top + toRule, keyboardHeight: below, footerHeight });
-  // Whole lines, so the box ends on a rule.
-  const height = Math.max(NOTE_MIN_HEIGHT, Math.floor(room / lineGap) * lineGap);
+  const height = getNoteBoxLines(room, lineGap, typography.hand.fontSize! * fontScale);
   return (
     <>
       <StepHeading prompt={t('journal.notePrompt')} hint={t('journal.noteHint')} />
@@ -565,7 +623,7 @@ function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: 
           // Our own placeholder below: Android draws `placeholder` without the line height, so its
           // first letter sat off the rule and dropped as writing began.
           accessibilityHint={t('journal.notePlaceholder')}
-          {...colors.textInput}
+          {...colors.handTextInput}
           multiline
           scrollEnabled
           textAlignVertical="top"

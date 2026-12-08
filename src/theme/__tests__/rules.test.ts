@@ -40,7 +40,18 @@ describe('action colour', () => {
       return [...source.matchAll(/<(\w*TextInput|NoteInput)\s[\s\S]*?\/>/g)].map((m) => ({ file: relative(file), tag: m[0] }));
     });
     expect(fields.length).toBeGreaterThan(0);
-    expect(fields.filter(({ tag }) => !tag.includes('{...colors.textInput}'))).toEqual([]);
+    // The journal note writes in handwriting ink, with its own cursor (below); every other field in navy.
+    const isNote = ({ tag }: { tag: string }) => tag.startsWith('<NoteInput');
+    expect(fields.filter((field) => !isNote(field) && !field.tag.includes('{...colors.textInput}'))).toEqual([]);
+    expect(fields.filter(isNote).map(({ tag }) => tag.includes('{...colors.handTextInput}'))).toEqual([true]);
+  });
+
+  // The journal note: a navy cursor beside grey-brown handwriting read as a black bar (user, 2026-12-08).
+  it('the journal note’s cursor is in the handwriting ink, its selection the landing’s orange', () => {
+    expect(colors.handTextInput.cursorColor).toBe(colors.handInk);
+    expect(colors.handTextInput.selectionHandleColor).toBe(colors.handInk);
+    // The landing page's selection (orage-landing, tokens.css --og-selection): the two match.
+    expect(colors.handTextInput.selectionColor).toBe('rgba(240, 146, 47, 0.28)');
   });
 
   it('no teal anywhere in the source or the theme', () => {

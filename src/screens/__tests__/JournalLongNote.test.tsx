@@ -47,8 +47,8 @@ import { useCycleStore } from '../../store/cycleStore';
 import { useLogStore } from '../../store/logStore';
 import { NoteLines } from '../../components/journal/PaperPage';
 import { formatLongDate } from '../../domain/dateMath';
-import { getBaselineNudge, getRuleLine, sizes, typography } from '../../theme';
-import JournalScreen, { getNoteBoxHeight, getNoteScroll } from '../JournalScreen';
+import { FONT_METRICS, getBaselineNudge, getRuleLine, sizes, typography } from '../../theme';
+import JournalScreen, { getNoteBoxHeight, getNoteBoxLines, getNoteScroll } from '../JournalScreen';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -145,8 +145,15 @@ describe('JournalScreen, a long note on Android', () => {
     expect(placeholder()).toHaveLength(0);
   });
 
-  it('is whole lines tall and as wide as the page, so its rules meet the page’s at no edge', () => {
-    expect(boxHeight(tree) % (40 * SCALE)).toBe(0);
+  it('is whole lines tall, plus the last line’s tails, and as wide as the page, so its rules meet the page’s at no edge', () => {
+    const gap = 40 * SCALE;
+    const tails = boxHeight(tree) % gap;
+    // The tails of g, p, y under the last rule show (the box ended on it and sliced them, user,
+    // 2026-12-08); the next line's tallest letters, a whole ascent above its rule, don't.
+    const { descender, ascender, unitsPerEm } = FONT_METRICS[typography.hand.fontFamily!];
+    const size = typography.hand.fontSize! * SCALE;
+    expect(tails).toBeGreaterThanOrEqual((descender / unitsPerEm) * size);
+    expect(tails).toBeLessThan(gap - (ascender / unitsPerEm) * size);
     const box = tree.root.findByType(NoteLines).parent!;
     expect(flat(box.props.style)).toMatchObject({ marginHorizontal: -sizes.screenGutter, paddingHorizontal: sizes.screenGutter });
   });
@@ -198,6 +205,64 @@ describe('JournalScreen, a long note on Android', () => {
 
 });
 
+// The opening page's title and line sit on the rules too (user, 2026-12-08), still in the middle.
+describe('JournalScreen, the opening page', () => {
+  const flat = (style: unknown) => Object.assign({}, ...[style].flat(4).filter(Boolean));
+  const SCALE = Dimensions.get('window').fontScale;
+  let tree: ReactTestRenderer;
+  let blockTop = 130; // where the block lies on the page, its shift included
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 12, 21, 0) });
+    act(() => {
+      useLogStore.setState({ logsByDate: {} });
+      useCycleStore.setState({
+        settings: { averageCycleLength: 28, averagePeriodLength: 5 },
+        currentCycle: { periodStartDate: '2026-11-01', periodEndDate: '2026-11-05' },
+        history: [],
+      });
+    });
+    act(() => {
+      tree = create(<JournalScreen />);
+    });
+    // React Native's test View answers measureLayout with nothing: say where the block lies.
+    const view = tree.root.find(
+      (node) =>
+        typeof node.type !== 'string' &&
+        typeof node.props.onLayout === 'function' &&
+        node.findAllByType(Text).some((text) => text.props.children === t('journal.moodPrompt'))
+    );
+    view.instance.measureLayout = (_page: unknown, done: (x: number, y: number) => void) => done(0, blockTop);
+  });
+  afterEach(() => {
+    act(() => tree.unmount());
+    jest.useRealTimers();
+  });
+
+  const heading = () => {
+    const title = tree.root.findAllByType(Text).find((node) => node.props.children === t('journal.moodPrompt'))!;
+    return { title, block: title.parent! };
+  };
+
+  it('sets the title on a rule and the first line under it on the next one', () => {
+    const { title } = heading();
+    const titleLine = getRuleLine(typography.prompt.fontFamily!, typography.prompt.fontSize!, SCALE, sizes.paperLineGap, Platform.OS);
+    expect(flat(title.props.style)).toMatchObject({ lineHeight: titleLine.lineHeight, top: titleLine.top, textAlign: 'center' });
+    const line = tree.root.findAllByType(Text).find((node) => node.props.children === t('journal.intro'))!;
+    const hintLine = 20 * SCALE;
+    expect(flat(line.props.style).marginTop).toBe(40 - hintLine);
+    expect(flat(line.props.style).top).toBeCloseTo(getBaselineNudge(typography.body.fontFamily!, 15 * SCALE, hintLine, Platform.OS));
+  });
+
+  it('moves the block to the nearest rule, at most half a rule, and stays there once moved', () => {
+    const { block } = heading();
+    act(() => block.props.onLayout());
+    expect(flat(heading().block.props.style).top).toBe(-10); // 130 is 10 under the rule at 120
+    blockTop = 120; // laid out again, the shift now included
+    act(() => heading().block.props.onLayout());
+    expect(flat(heading().block.props.style).top).toBe(-10);
+  });
+});
+
 describe('getNoteBoxHeight', () => {
   const room = { windowHeight: 900, keyboardHeight: 350, footerHeight: 70 };
   it('ends above the keyboard and the footer', () => {
@@ -215,6 +280,16 @@ describe('getNoteBoxHeight', () => {
     const lines = getNoteBoxHeight({ ...room, top: null });
     expect(getNoteBoxHeight({ ...room, windowHeight: 600, top: 300 })).toBe(lines);
     expect(lines).toBeGreaterThan(0);
+  });
+});
+
+describe('getNoteBoxLines', () => {
+  it('fits whole lines and the last one’s tails in the room, never fewer than four lines', () => {
+    const tails = getNoteBoxLines(0, 40, 22) - 4 * 40;
+    expect(tails).toBeGreaterThan(0);
+    expect(tails).toBeLessThan(40);
+    expect(getNoteBoxLines(12 * 40 + tails, 40, 22)).toBe(12 * 40 + tails);
+    expect(getNoteBoxLines(12 * 40 + tails - 1, 40, 22)).toBe(11 * 40 + tails);
   });
 });
 

@@ -51,6 +51,15 @@ export const colors = {
   // Typing: the cursor and selection handles in the action navy, the selected text under a light
   // navy wash (Android's default accent was teal, TEST_FINDINGS E23). Spread on every text field.
   textInput: { cursorColor: palette.ink, selectionHandleColor: palette.ink, selectionColor: 'rgba(15, 23, 42, 0.2)' },
+  // The journal note's handwriting: cursor and handles in its own ink, not a near-black bar beside
+  // grey-brown letters (v1.0.0 A1, user, 2026-12-08). Selected text under the landing page's own
+  // selection orange (orage.app, --og-selection), so the two match (user, 2026-12-08: a grey wash
+  // looked off); see-through, so the rules still show.
+  handTextInput: {
+    cursorColor: '#7b7070',
+    selectionHandleColor: '#7b7070',
+    selectionColor: 'rgba(240, 146, 47, 0.28)',
+  },
 
   // Bottom sheets, toggles, destructive rows.
   // Opaque: at 96% the Welcome's "Restore from a file" link showed through the restore sheets (TEST_FINDINGS E2).
