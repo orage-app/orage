@@ -37,7 +37,7 @@ describe('action colour', () => {
     expect(colors.textInput.selectionColor).toBe('rgba(15, 23, 42, 0.2)');
     const fields = sourceFiles().flatMap((file) => {
       const source = fs.readFileSync(file, 'utf8');
-      return [...source.matchAll(/<(\w*TextInput|NoteInput)\b[\s\S]*?\/>/g)].map((m) => ({ file: relative(file), tag: m[0] }));
+      return [...source.matchAll(/<(\w*TextInput|NoteInput)\s[\s\S]*?\/>/g)].map((m) => ({ file: relative(file), tag: m[0] }));
     });
     expect(fields.length).toBeGreaterThan(0);
     expect(fields.filter(({ tag }) => !tag.includes('{...colors.textInput}'))).toEqual([]);

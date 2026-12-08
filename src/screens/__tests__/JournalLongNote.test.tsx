@@ -40,12 +40,15 @@ jest.mock('@react-navigation/native', () => ({
   useRoute: () => ({ params: undefined }),
 }));
 
-import { Keyboard, Platform, Text, TextInput } from 'react-native';
+import { Dimensions, Keyboard, Platform, Text, TextInput, View } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { t } from '../../i18n';
 import { useCycleStore } from '../../store/cycleStore';
 import { useLogStore } from '../../store/logStore';
-import JournalScreen, { getNoteBoxHeight } from '../JournalScreen';
+import { NoteLines } from '../../components/journal/PaperPage';
+import { formatLongDate } from '../../domain/dateMath';
+import { getBaselineNudge, getRuleLine, sizes, typography } from '../../theme';
+import JournalScreen, { getNoteBoxHeight, getNoteScroll } from '../JournalScreen';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -119,6 +122,73 @@ describe('JournalScreen, a long note on Android', () => {
     expect(tree.root.findByProps({ testID: 'sheet' }).props.accessibilityValue.text).toBe('true');
   });
 
+  // v1.0.0 A1: the note's text on the paper's rules.
+  const flat = (style: unknown) => Object.assign({}, ...[style].flat(4).filter(Boolean));
+  const SCALE = Dimensions.get('window').fontScale; // React Native's test phone says 2
+
+  it('writes one line per rule, each baseline moved onto its rule', () => {
+    const style = flat(noteBox(tree).props.style);
+    expect(style.lineHeight).toBe(40);
+    expect(style.paddingTop).toBeCloseTo(
+      getBaselineNudge(typography.hand.fontFamily!, typography.hand.fontSize! * SCALE, 40 * SCALE, Platform.OS)
+    );
+  });
+
+  it('draws its own placeholder on the first rule, which lets a tap through and goes once something is written', () => {
+    expect(noteBox(tree).props.placeholder).toBeUndefined(); // Android drew it off the rule
+    expect(noteBox(tree).props.accessibilityHint).toBe(t('journal.notePlaceholder'));
+    const placeholder = () => tree.root.findAllByType(Text).filter((node) => node.props.children === t('journal.notePlaceholder'));
+    const style = flat(placeholder()[0].props.style);
+    expect(style).toMatchObject({ lineHeight: 40, position: 'absolute', top: flat(noteBox(tree).props.style).paddingTop });
+    expect(style.pointerEvents).toBe('none'); // on web it caught the click, so the box never focused
+    act(() => noteBox(tree).props.onChangeText('Calm day'));
+    expect(placeholder()).toHaveLength(0);
+  });
+
+  it('is whole lines tall and as wide as the page, so its rules meet the page’s at no edge', () => {
+    expect(boxHeight(tree) % (40 * SCALE)).toBe(0);
+    const box = tree.root.findByType(NoteLines).parent!;
+    expect(flat(box.props.style)).toMatchObject({ marginHorizontal: -sizes.screenGutter, paddingHorizontal: sizes.screenGutter });
+  });
+
+  it('draws its own rules, which follow the text as it scrolls inside the box', () => {
+    const tops = () =>
+      tree.root
+        .findByType(NoteLines)
+        .findAll((node) => node.type === View && flat(node.props.style).height === 1)
+        .map((node) => flat(node.props.style).top as number);
+    const gap = 40 * SCALE;
+    expect(tops().slice(0, 3)).toEqual([0, gap, 2 * gap]); // its top edge, then every line
+    act(() => noteBox(tree).props.onScroll({ nativeEvent: { contentOffset: { x: 0, y: 3 * gap + 10 } } }));
+    expect(tops().slice(0, 3)).toEqual([0, gap - 10, 2 * gap - 10]);
+  });
+
+  it('sets the top bar’s Close and the date on the paper’s first two rules', () => {
+    const date = tree.root.findAllByType(Text).find((node) => node.props.children === formatLongDate('2026-11-12'))!;
+    const dateLine = getRuleLine(typography.cardTitle.fontFamily!, typography.cardTitle.fontSize!, SCALE, sizes.paperLineGap, Platform.OS);
+    expect(flat(date.props.style)).toMatchObject({ lineHeight: dateLine.lineHeight, top: dateLine.top });
+    expect(flat(date.props.style).marginTop).toBeUndefined(); // right under the row, on the next rule
+    const close = tree.root.findAllByType(Text).find((node) => node.props.children === t('common.close'))!;
+    const linkLine = getRuleLine(typography.handButton.fontFamily!, typography.handButton.fontSize!, SCALE, sizes.paperLineGap, Platform.OS);
+    expect(flat(close.props.style).lineHeight).toBe(linkLine.lineHeight);
+    expect(flat(close.parent!.props.style).top).toBe(linkLine.top); // the link moves, its arrow with it
+  });
+
+  it('sets the step’s title and the first line of its hint on the next two rules, the page below where it was', () => {
+    const title = tree.root.findAllByType(Text).find((node) => node.props.children === t('journal.notePrompt'))!;
+    const titleLine = getRuleLine(typography.prompt.fontFamily!, typography.prompt.fontSize!, SCALE, sizes.paperLineGap, Platform.OS);
+    const titleStyle = flat(title.props.style);
+    // Up by the room under the date: its line box starts on the date's rule and ends on the next.
+    expect(titleStyle).toMatchObject({ lineHeight: titleLine.lineHeight, top: titleLine.top, marginTop: -24 });
+    const hint = tree.root.findAllByType(Text).find((node) => node.props.children === t('journal.noteHint'))!;
+    const hintStyle = flat(hint.props.style);
+    const hintLine = 20 * SCALE;
+    // Its first line box ends one rule under the title's, the baseline moved onto that rule.
+    expect(hintStyle.marginTop).toBe(40 - hintLine);
+    expect(hintStyle.top).toBeCloseTo(getBaselineNudge(typography.body.fontFamily!, 15 * SCALE, hintLine, Platform.OS));
+    expect(hintStyle.lineHeight).toBe(20); // its own spacing: a second line falls between two rules
+  });
+
   it('keeps one height however long the note gets', () => {
     const before = boxHeight(tree);
     act(() => noteBox(tree).props.onChangeText(LONG_NOTE));
@@ -145,5 +215,13 @@ describe('getNoteBoxHeight', () => {
     const lines = getNoteBoxHeight({ ...room, top: null });
     expect(getNoteBoxHeight({ ...room, windowHeight: 600, top: 300 })).toBe(lines);
     expect(lines).toBeGreaterThan(0);
+  });
+});
+
+describe('getNoteScroll', () => {
+  it('reads the scroll from React Native’s event, or the web text area’s own', () => {
+    expect(getNoteScroll({ contentOffset: { x: 0, y: 37 } })).toBe(37);
+    expect(getNoteScroll({ target: { scrollTop: 52 } })).toBe(52); // on web: an error before
+    expect(getNoteScroll({})).toBe(0);
   });
 });

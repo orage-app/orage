@@ -12,7 +12,7 @@ import Icon from '../components/Icon';
 import ConfirmCard from '../components/journal/ConfirmCard';
 import HandButton from '../components/journal/HandButton';
 import { MoodBoard, MoodRow } from '../components/journal/MoodBubbles';
-import PaperPage, { ScallopedPaper } from '../components/journal/PaperPage';
+import PaperPage, { NoteLines, ScallopedPaper, usePaperPage } from '../components/journal/PaperPage';
 import SkyPolaroid, { skyCaption } from '../components/journal/SkyPolaroid';
 import { haptics, Reveal, SheetFooter, SheetHandle, SheetScreen, SheetPageEnd } from '../components/ui';
 import { formatFullMonthDay, formatLongDate, getTodayISO } from '../domain/dateMath';
@@ -45,7 +45,18 @@ import { RootStackParamList } from '../navigation/RootNavigator';
 import { useCycleStore } from '../store/cycleStore';
 import { useLogStore } from '../store/logStore';
 import { usePrefsStore } from '../store/prefsStore';
-import { colors, opacities, radii, sizes, spacing, typography } from '../theme';
+import {
+  colors,
+  getBaselineNudge,
+  getOffsetToNearestRule,
+  getRuleLine,
+  getSpaceToRule,
+  opacities,
+  radii,
+  sizes,
+  spacing,
+  typography,
+} from '../theme';
 import { t } from '../i18n';
 
 type JournalRouteProp = RouteProp<RootStackParamList, 'Journal'>;
@@ -54,6 +65,8 @@ type JournalRouteProp = RouteProp<RootStackParamList, 'Journal'>;
 // TextInput.State.currentlyFocusedInput, which react-native-web lacks, so web uses the plain one.
 // Typed as React Native's own: gorhom's wraps it with the same props and focus / blur.
 const NoteInput = (Platform.OS === 'web' ? TextInput : BottomSheetTextInput) as typeof TextInput;
+// The room under the date, before the page: a step's title moves up into it (StepHeading).
+const TOP_BAR_SPACE = spacing.xxl;
 const NOTE_MIN_HEIGHT = sizes.paperLineGap * 4;
 type Confirming = JournalConfirm | null;
 
@@ -217,6 +230,9 @@ export default function JournalScreen() {
   const confirmCopy =
     confirming && getJournalConfirmCopy(confirming, askedPage && { date, todayISO: askedPage.todayISO }, editing);
 
+  const linkLine = useRuleLine('handButton');
+  const dateLine = useRuleLine('cardTitle');
+
   return (
     // Nothing is saved until "Save this page", so leaving mid-page (Close, back, drag) asks first.
     <SheetScreen
@@ -232,15 +248,18 @@ export default function JournalScreen() {
       <PaperPage>
         {/* The top row and the date stay put while the page scrolls under them: scrolled with the
             page, the date was sliced under the Close row (TEST_FINDINGS E3). */}
+        {/* The row and the date sit on the paper's first two rules (v1.0.0 A1). */}
         <View style={styles.topBar}>
           {stepping ? (
-            <View style={styles.navRow}>
-              <TextLink label={t('common.close')} onPress={() => sheet.current?.close()} />
+            <View style={[styles.navRow, { height: linkLine.line }]}>
+              <TextLink label={t('common.close')} onRule onPress={() => sheet.current?.close()} />
             </View>
           ) : (
             <DayNav {...neighbours} onChange={turnTo} />
           )}
-          <Text style={[typography.cardTitle, styles.date]}>{formatLongDate(date)}</Text>
+          <Text style={[typography.cardTitle, styles.date, { lineHeight: dateLine.lineHeight, top: dateLine.top }]}>
+            {formatLongDate(date)}
+          </Text>
         </View>
         <BottomSheetScrollView
           ref={scroll}
@@ -292,15 +311,24 @@ export default function JournalScreen() {
   );
 }
 
+// A top bar text on the paper's still rules, at the phone's font size.
+function useRuleLine(role: 'handButton' | 'cardTitle') {
+  const { fontScale } = useWindowDimensions();
+  const { fontFamily, fontSize } = typography[role];
+  return getRuleLine(fontFamily!, fontSize!, fontScale, sizes.paperLineGap);
+}
+
 interface TextLinkProps {
   label: string;
   arrow?: 'left' | 'right';
+  onRule?: boolean; // in the top bar, on the paper's first rule (not in the footer)
   forward?: boolean; // the way on through the page ("Next", "Save this page"), in the accent
   accessibilityLabel?: string;
   onPress: () => void;
 }
 
-function TextLink({ label, arrow, forward = false, accessibilityLabel, onPress }: TextLinkProps) {
+function TextLink({ label, arrow, onRule = false, forward = false, accessibilityLabel, onPress }: TextLinkProps) {
+  const ruleLine = useRuleLine('handButton');
   const color = forward ? colors.handAccent : colors.handInk;
   const icon = arrow && <Icon name={`arrow-${arrow}`} size={sizes.iconMd} color={color} />;
   return (
@@ -309,10 +337,11 @@ function TextLink({ label, arrow, forward = false, accessibilityLabel, onPress }
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       hitSlop={spacing.sm}
-      style={styles.link}
+      // On the rule the whole link moves down, its arrow with it.
+      style={[styles.link, onRule && { top: ruleLine.top }]}
     >
       {arrow === 'left' && icon}
-      <Text style={[typography.handButton, { color }]}>{label}</Text>
+      <Text style={[typography.handButton, onRule && { lineHeight: ruleLine.lineHeight }, { color }]}>{label}</Text>
       {arrow === 'right' && icon}
     </Pressable>
   );
@@ -327,12 +356,14 @@ interface DayNavProps {
 
 // "← June 9    June 11 →": jumps between pages that exist, up to today (nothing on the right).
 function DayNav({ previous, next, onChange }: DayNavProps) {
+  const { line } = useRuleLine('handButton');
   return (
-    <View style={styles.navRow}>
+    <View style={[styles.navRow, { height: line }]}>
       {previous ? (
         <TextLink
           label={formatFullMonthDay(previous)}
           arrow="left"
+          onRule
           accessibilityLabel={t('journal.previousPage', { date: formatFullMonthDay(previous) })}
           onPress={() => onChange(previous)}
         />
@@ -343,6 +374,7 @@ function DayNav({ previous, next, onChange }: DayNavProps) {
         <TextLink
           label={formatFullMonthDay(next)}
           arrow="right"
+          onRule
           accessibilityLabel={t('journal.nextPage', { date: formatFullMonthDay(next) })}
           onPress={() => onChange(next)}
         />
@@ -388,8 +420,7 @@ function WritePage({ date, step, draft, savedSky, anchorDay, onDraftChange, onNe
   if (step === 'mood') {
     return (
       <>
-        <Text style={[typography.prompt, styles.stepPrompt]}>{t('journal.moodPrompt')}</Text>
-        <Text style={[typography.body, styles.hint]}>{t('journal.moodHint', { count: MAX_MOODS })}</Text>
+        <StepHeading prompt={t('journal.moodPrompt')} hint={t('journal.moodHint', { count: MAX_MOODS })} />
         <MoodBoard
           moods={draft.mood}
           skyPhase={draft.sky?.phase}
@@ -415,6 +446,37 @@ function WritePage({ date, step, draft, savedSky, anchorDay, onDraftChange, onNe
   );
 }
 
+// A step's title and grey hint, at the top of the page: the title on the rule under the date's,
+// the hint's first line on the next one (v1.0.0 A1, user, 2026-12-08). The hint keeps its own
+// line spacing, so a second line falls between two rules. The page below starts where it did.
+function StepHeading({ prompt, hint }: { prompt: string; hint: string }) {
+  const { fontScale } = useWindowDimensions();
+  const title = getRuleLine(typography.prompt.fontFamily!, typography.prompt.fontSize!, fontScale, sizes.paperLineGap);
+  const { line: hintLine, nudge: hintNudge } = useHintLine();
+  return (
+    <>
+      <Text
+        style={[
+          typography.prompt,
+          // Up into the room under the date, so the title's line box spans the next rule.
+          { lineHeight: title.lineHeight, top: title.top, marginTop: -TOP_BAR_SPACE },
+        ]}
+      >
+        {prompt}
+      </Text>
+      <Text style={[typography.body, styles.hint, { marginTop: sizes.paperLineGap - hintLine, top: hintNudge }]}>{hint}</Text>
+    </>
+  );
+}
+
+// A grey hint's first line on a rule: its line (React Native grows the line height with the font
+// size) and how far its baseline moves down onto the line's bottom.
+function useHintLine() {
+  const { fontScale } = useWindowDimensions();
+  const line = typography.body.lineHeight! * fontScale;
+  return { line, nudge: getBaselineNudge(typography.body.fontFamily!, typography.body.fontSize! * fontScale, line) };
+}
+
 // The note box's height: from its top (on screen, the step opened at the page's top) down to the
 // footer, above the keyboard while it's open (keyboardHeight: whatever sits under the footer),
 // never under four ruled lines.
@@ -433,17 +495,34 @@ export function getNoteBoxHeight({
   return Math.max(NOTE_MIN_HEIGHT, Math.floor(windowHeight - top - keyboardHeight - footerHeight - spacing.section));
 }
 
+// How far the note has scrolled inside its box: React Native gives `contentOffset`; on web the
+// event is the text area's own, which has `scrollTop` instead.
+export function getNoteScroll(event: object): number {
+  const { contentOffset, target } = event as { contentOffset?: { y?: number }; target?: { scrollTop?: number } };
+  return contentOffset?.y ?? target?.scrollTop ?? 0;
+}
+
 // A long note scrolls inside its own box (tester feedback T3). On Android a touch that lands on a
 // text box stays the box's: it never hands it to the page's scroll, so the box can't just grow
 // with its text. It fills the room down to the footer (above the keyboard while it's open) and
 // scrolls its text itself, keyboard open or closed, like a messaging app. A tap puts the cursor
 // where it lands; the box follows the cursor while typing.
+// The note's text sits on the paper's rules (v1.0.0 A1): the box starts on one of the page's rules,
+// writes one line per rule with each baseline moved onto it, and draws its own rules, which follow
+// the text as a long note scrolls inside it.
 function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: (notes: string) => void; footerHeight: number }) {
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [top, setTop] = useState<number | null>(null);
+  const [toRule, setToRule] = useState(0);
+  const [scrolled, setScrolled] = useState(0);
   const box = useRef<TextInput>(null);
+  const page = usePaperPage();
+  // React Native grows the line height with the phone's font size: the box's rules follow it
+  // (the same as the page's at the usual size).
+  const lineGap = sizes.paperLineGap * fontScale;
+  const nudge = getBaselineNudge(typography.hand.fontFamily!, typography.hand.fontSize! * fontScale, lineGap);
   useEffect(() => {
     const shown = Keyboard.addListener('keyboardDidShow', (e) => setKeyboardHeight(e.endCoordinates.height));
     const hidden = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
@@ -454,28 +533,53 @@ function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: 
   }, []);
   // The keyboard covers the nav bar's strip; closed, the footer sits above that strip.
   const below = Math.max(insets.bottom, keyboardHeight);
-  const height = getNoteBoxHeight({ windowHeight, top, keyboardHeight: below, footerHeight });
+  const room = getNoteBoxHeight({ windowHeight, top: top === null ? null : top + toRule, keyboardHeight: below, footerHeight });
+  // Whole lines, so the box ends on a rule.
+  const height = Math.max(NOTE_MIN_HEIGHT, Math.floor(room / lineGap) * lineGap);
   return (
     <>
-      <Text style={[typography.prompt, styles.stepPrompt]}>{t('journal.notePrompt')}</Text>
-      <Text style={[typography.body, styles.hint]}>{t('journal.noteHint')}</Text>
-      <NoteInput
-        ref={box}
-        style={[typography.hand, styles.noteInput, { height }]}
-        value={notes}
-        onChangeText={onChange}
-        // Measured once, as the step opens at the page's top: the box's height must not follow
-        // the page's scroll.
-        onLayout={() => {
-          if (top === null) box.current?.measureInWindow((_x, y) => setTop(y));
-        }}
-        placeholder={t('journal.notePlaceholder')}
-        placeholderTextColor={colors.handInkFaint}
-        {...colors.textInput}
-        multiline
-        scrollEnabled
-        textAlignVertical="top"
-      />
+      <StepHeading prompt={t('journal.notePrompt')} hint={t('journal.noteHint')} />
+      <View style={[styles.noteBox, { marginTop: toRule, height }]}>
+        <NoteLines gap={lineGap} scrolled={scrolled} />
+        <NoteInput
+          ref={box}
+          // One line per rule; the padding puts the first baseline on the box's first rule.
+          style={[typography.hand, styles.noteInput, { lineHeight: sizes.paperLineGap, paddingTop: nudge, height }]}
+          value={notes}
+          onChangeText={onChange}
+          onScroll={(e) => setScrolled(getNoteScroll(e.nativeEvent))}
+          // Measured once, as the step opens at the page's top: the box's height must not follow
+          // the page's scroll. Its place on the page (without the step's fade-in slide, which
+          // measureLayout leaves out) gives the room down to the page's next rule.
+          onLayout={() => {
+            if (top !== null) return;
+            box.current?.measureInWindow((_x, y) => setTop(y));
+            if (box.current && page?.current) {
+              box.current.measureLayout(
+                page.current,
+                (_x, y) => setToRule(getSpaceToRule(y, 0, sizes.paperLineGap)),
+                () => undefined
+              );
+            }
+          }}
+          // Our own placeholder below: Android draws `placeholder` without the line height, so its
+          // first letter sat off the rule and dropped as writing began.
+          accessibilityHint={t('journal.notePlaceholder')}
+          {...colors.textInput}
+          multiline
+          scrollEnabled
+          textAlignVertical="top"
+        />
+        {notes === '' && (
+          <Text
+            style={[typography.hand, styles.notePlaceholder, { lineHeight: sizes.paperLineGap, top: nudge }]}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            {t('journal.notePlaceholder')}
+          </Text>
+        )}
+      </View>
     </>
   );
 }
@@ -489,6 +593,21 @@ interface SkyStepProps {
 
 function SkyStep({ date, sky, savedSky, onPick }: SkyStepProps) {
   const { width } = useWindowDimensions();
+  // The hint's first line on the nearest rule (v1.0.0 A1, user, 2026-12-08), from where the sky's
+  // spot ends on the page (measureLayout leaves out the step's fade-in slide). The spot keeps its
+  // height when a sky is picked (the polaroid fits the empty frame), so the hint never jumps.
+  const page = usePaperPage();
+  const spot = useRef<View>(null);
+  const hintLine = useHintLine();
+  const [toRule, setToRule] = useState(0);
+  const placeHint = () => {
+    if (!spot.current || !page?.current) return;
+    spot.current.measureLayout(
+      page.current,
+      (_x, y, _w, h) => setToRule(getOffsetToNearestRule(y + h + spacing.section + hintLine.line, sizes.paperLineGap)),
+      () => undefined
+    );
+  };
   const settings = useCycleStore((s) => s.settings);
   const currentCycle = useCycleStore((s) => s.currentCycle);
   const history = useCycleStore((s) => s.history);
@@ -504,7 +623,7 @@ function SkyStep({ date, sky, savedSky, onPick }: SkyStepProps) {
 
   return (
     <>
-      <View style={styles.skySpot}>
+      <View ref={spot} style={styles.skySpot} onLayout={placeHint}>
         {sky ? (
           <SkyPolaroid key={sky.painting} sky={sky} tilted animateIn />
         ) : (
@@ -514,7 +633,7 @@ function SkyStep({ date, sky, savedSky, onPick }: SkyStepProps) {
         )}
       </View>
 
-      <Text style={[typography.body, styles.hint]}>{t('journal.skyHint')}</Text>
+      <Text style={[typography.body, styles.hint, { marginTop: toRule, top: hintLine.nudge }]}>{t('journal.skyHint')}</Text>
 
       <View style={styles.skyGrid}>
         {choices.map(({ isToday, ...choice }) => {
@@ -562,13 +681,14 @@ function ReadPage({ log, anchorDay }: { log: DayLog; anchorDay: string }) {
 }
 
 const styles = StyleSheet.create({
-  topBar: { paddingHorizontal: sizes.screenGutter, paddingTop: spacing.sm },
+  topBar: { paddingHorizontal: sizes.screenGutter },
   content: { paddingHorizontal: sizes.screenGutter, flexGrow: 1 },
-  navRow: { flexDirection: 'row', justifyContent: 'space-between', minHeight: sizes.paperLineGap },
+  navRow: { flexDirection: 'row', justifyContent: 'space-between' },
   link: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  date: { textAlign: 'center', marginTop: spacing.sm, marginBottom: spacing.xxl },
+  // `top` moves only the drawn text: the page below starts where it did (within 2).
+  date: { textAlign: 'center', position: 'relative', marginBottom: TOP_BAR_SPACE },
   prompt: { marginTop: spacing.section, marginBottom: spacing.md },
-  hint: { color: colors.textTertiary, marginBottom: spacing.xl },
+  hint: { color: colors.textTertiary, marginBottom: spacing.xl, position: 'relative' },
   centered: { textAlign: 'center' },
   // The opening page sits in the middle of the sheet, below the date.
   intro: { flex: 1, justifyContent: 'center', gap: spacing.md, paddingBottom: spacing.section * 2 },
@@ -589,9 +709,20 @@ const styles = StyleSheet.create({
   skyFrameText: { color: colors.textPrimary, fontFamily: typography.prompt.fontFamily },
   skyGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   pickedCard: { opacity: opacities.disabled },
+  // Opaque, so the page's still rules don't show through the box's moving ones, and as wide as the
+  // page (the text keeps its margins), so no still rule shows beside a moving one at its edges.
+  noteBox: { backgroundColor: colors.paper, marginHorizontal: -sizes.screenGutter, paddingHorizontal: sizes.screenGutter },
   noteInput: { padding: 0 },
+  // Lets a tap through to the box under it (on web it caught the click, so the box never focused).
+  // In line with the text: the box reaches into the page's margins.
+  notePlaceholder: {
+    position: 'absolute',
+    left: sizes.screenGutter,
+    right: sizes.screenGutter,
+    color: colors.handInkFaint,
+    pointerEvents: 'none',
+  },
   step: { flexGrow: 1 },
-  stepPrompt: { marginBottom: spacing.md },
   footerBar: { alignItems: 'center', paddingTop: spacing.md, paddingBottom: spacing.lg, backgroundColor: colors.paper },
   // Back on the left, the way forward on the right; as tall as the Close button, so the page never jumps.
   stepRow: {

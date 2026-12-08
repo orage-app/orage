@@ -1,22 +1,44 @@
-import { ReactNode } from 'react';
+import { createContext, ReactNode, RefObject, useContext, useRef } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { BottomSheetBackgroundProps } from '@gorhom/bottom-sheet';
 import Svg, { Path } from 'react-native-svg';
 import { colors, sizes } from '../../theme';
 
+// The page itself, so the note box can start on one of its rules (NoteStep).
+const PaperPageContext = createContext<RefObject<View | null> | null>(null);
+export const usePaperPage = () => useContext(PaperPageContext);
+
 // A ruled notebook page behind the journal. The lines stay put while the content scrolls.
 export default function PaperPage({ children }: { children: ReactNode }) {
   const { height } = useWindowDimensions();
   const lineCount = Math.ceil(height / sizes.paperLineGap);
+  const page = useRef<View>(null);
 
   return (
-    <View style={styles.page}>
-      <View style={[StyleSheet.absoluteFill, styles.passThrough]}>
-        {Array.from({ length: lineCount }, (_, i) => (
-          <View key={i} style={[styles.line, { top: (i + 1) * sizes.paperLineGap }]} />
-        ))}
+    <PaperPageContext.Provider value={page}>
+      <View ref={page} style={styles.page}>
+        <View style={[StyleSheet.absoluteFill, styles.passThrough]}>
+          {Array.from({ length: lineCount }, (_, i) => (
+            <View key={i} style={[styles.line, { top: (i + 1) * sizes.paperLineGap }]} />
+          ))}
+        </View>
+        {children}
       </View>
-      {children}
+    </PaperPageContext.Provider>
+  );
+}
+
+// The note box's own rules (v1.0.0 A1): one on its top edge, where it covers the page's, then one
+// every `gap`, slid up by how far the note has scrolled inside the box, so they follow its text.
+export function NoteLines({ gap, scrolled }: { gap: number; scrolled: number }) {
+  const { height } = useWindowDimensions();
+  const shift = ((scrolled % gap) + gap) % gap;
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.passThrough, styles.clip]}>
+      <View style={[styles.line, { top: 0 }]} />
+      {Array.from({ length: Math.ceil(height / gap) + 1 }, (_, i) => (
+        <View key={i} style={[styles.line, { top: (i + 1) * gap - shift }]} />
+      ))}
     </View>
   );
 }
@@ -50,6 +72,7 @@ export function ScallopedPaper({ pointerEvents }: BottomSheetBackgroundProps) {
 
 const styles = StyleSheet.create({
   passThrough: { pointerEvents: 'none' },
+  clip: { overflow: 'hidden' },
   page: { flex: 1, backgroundColor: colors.paper },
   line: { position: 'absolute', left: 0, right: 0, height: sizes.hairline, backgroundColor: colors.paperLine },
   edge: { position: 'absolute', top: 0, left: 0 },
