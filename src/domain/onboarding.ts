@@ -81,3 +81,24 @@ export function getOnboardingSettings(cycleLength: number, stormLength: number, 
     ? { averageCycleLength: VARIES_PRIOR.length, averagePeriodLength: stormLength, cycleVaries: true }
     : { averageCycleLength: cycleLength, averagePeriodLength: stormLength };
 }
+
+export interface TextPart {
+  before: string; // the text, or the part of a word before `word`
+  word?: string; // the word to mark, in the one part that holds it
+  after?: string; // what follows it in that word (« tempête ? » keeps its ?)
+}
+
+// A sentence cut into its words (each keeps the space after it, so a row of them wraps like the
+// sentence), with the first word holding `word` split around it: the storm question's title, where
+// "storm" opens a sheet (testers T11, T12). No-break spaces never split (French « ? »).
+export function splitAroundWord(text: string, word: string): TextPart[] {
+  const words = text.split(' ');
+  let found = false;
+  return words.map((token, i) => {
+    const space = i < words.length - 1 ? ' ' : '';
+    const at = found || word === '' ? -1 : token.indexOf(word);
+    if (at < 0) return { before: token + space };
+    found = true;
+    return { before: token.slice(0, at), word, after: token.slice(at + word.length) + space };
+  });
+}

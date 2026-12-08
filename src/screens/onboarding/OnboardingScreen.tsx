@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRestoreFromFile } from '../../components/backup/useRestoreFromFile';
 import Wordmark from '../../components/brand/Wordmark';
 import StormCalendar from '../../components/home/StormCalendar';
+import DottedWord from '../../components/home/DottedWord';
+import SheetHeading from '../../components/home/SheetHeading';
 import { DateField } from '../../components/home/StormForm';
 import {
   Button,
@@ -12,6 +15,7 @@ import {
   haptics,
   PressableScale,
   ScreenBackground,
+  SheetModal,
   SkyHeader,
 } from '../../components/ui';
 import { addDays, formatMonthDay } from '../../domain/dateMath';
@@ -20,6 +24,7 @@ import {
   getOnboardingCycle,
   getOnboardingSettings,
   getOnboardingStartBounds,
+  splitAroundWord,
   ONBOARDING_DEFAULTS,
   OnboardingStep,
   previousOnboardingStep,
@@ -179,7 +184,7 @@ export default function OnboardingScreen() {
           {step === 'start' && (
             <>
               <View style={styles.middle}>
-                <Question title={t('onboarding.start.title')} hint={t('onboarding.start.hint')} />
+                <StormQuestion />
                 <View style={styles.stormDates}>
                   <View style={styles.fields}>
                     <DateField
@@ -269,6 +274,50 @@ export default function OnboardingScreen() {
   );
 }
 
+// The first question. "storm" in it has a dotted underline and opens a small sheet saying plainly
+// what the storm is, the one place Orage does (testers T11, T12; like the season's name on Home, T5).
+function StormQuestion() {
+  const sheetRef = useRef<BottomSheetModal>(null);
+  const open = () => sheetRef.current?.present();
+  const title = t('onboarding.start.title');
+  return (
+    <View style={styles.question}>
+      <View
+        style={styles.titleRow}
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={title}
+        accessibilityHint={t('onboarding.start.stormHint')}
+        accessibilityActions={[{ name: 'activate' }]}
+        onAccessibilityAction={open}
+      >
+        {splitAroundWord(title, t('onboarding.start.stormWord')).map((part, i) =>
+          part.word ? (
+            <View key={i} style={styles.wordGroup}>
+              {part.before !== '' && <Text style={typography.title}>{part.before}</Text>}
+              <DottedWord
+                word={part.word}
+                textStyle={typography.title}
+                accessibilityHint={t('onboarding.start.stormHint')}
+                onPress={open}
+              />
+              {part.after !== '' && <Text style={typography.title}>{part.after}</Text>}
+            </View>
+          ) : (
+            <Text key={i} style={typography.title}>
+              {part.before}
+            </Text>
+          )
+        )}
+      </View>
+      <Text style={[typography.body, styles.lead]}>{t('onboarding.start.hint')}</Text>
+      <SheetModal sheetRef={sheetRef}>
+        <SheetHeading title={t('onboarding.start.stormTitle')} hint={t('onboarding.start.storm')} />
+      </SheetModal>
+    </View>
+  );
+}
+
 function Question({ title, hint }: { title: string; hint: string }) {
   return (
     <View style={styles.question}>
@@ -328,6 +377,10 @@ const styles = StyleSheet.create({
   step: { flexGrow: 1, gap: spacing.xxl },
   welcome: { flexGrow: 1, justifyContent: 'center', gap: spacing.lg },
   question: { gap: spacing.sm },
+  // The storm question's title, word by word so "storm" can carry its dotted underline and still wrap
+  // like a sentence; a word with its punctuation (« tempête ? ») never splits.
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' },
+  wordGroup: { flexDirection: 'row', alignItems: 'flex-start' },
   lead: { color: colors.textSecondary },
   actions: { gap: spacing.lg },
   // The storm screen's layout (StormForm): fields (an "×" in Ended for "Not ended yet"), the calendar.

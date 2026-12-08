@@ -3,8 +3,10 @@ import {
   getOnboardingCycle,
   getOnboardingSettings,
   getOnboardingStartBounds,
+  splitAroundWord,
   previousOnboardingStep,
 } from '../onboarding';
+import { translate } from '../../i18n';
 
 describe('deriveInitialPeriodEndDate', () => {
   it('leaves the end date unset when the estimate lands today', () => {
@@ -81,5 +83,32 @@ describe('getOnboardingSettings', () => {
 
   it('"It varies a lot" starts from ~29 days and says so', () => {
     expect(getOnboardingSettings(45, 6, true)).toEqual({ averageCycleLength: 29, averagePeriodLength: 6, cycleVaries: true });
+  });
+});
+
+// The storm question's title, cut so "storm" can open its sheet (testers T11, T12).
+describe('splitAroundWord', () => {
+  const join = (parts: ReturnType<typeof splitAroundWord>) => parts.map((p) => `${p.before}${p.word ?? ''}${p.after ?? ''}`).join('');
+
+  it('marks the word and keeps the sentence whole', () => {
+    const parts = splitAroundWord('When was your last storm?', 'storm');
+    expect(join(parts)).toBe('When was your last storm?');
+    expect(parts.filter((p) => p.word)).toEqual([{ before: '', word: 'storm', after: '?' }]);
+    expect(parts[0]).toEqual({ before: 'When ' });
+  });
+
+  it('never splits at a no-break space (French « ? »)', () => {
+    const parts = splitAroundWord('Quand était ta dernière tempête ?', 'tempête');
+    expect(join(parts)).toBe('Quand était ta dernière tempête ?');
+    expect(parts.at(-1)).toEqual({ before: '', word: 'tempête', after: ' ?' });
+  });
+
+  it('marks only the first match, and nothing when the word is missing', () => {
+    expect(splitAroundWord('storm after storm', 'storm').filter((p) => p.word)).toHaveLength(1);
+    expect(splitAroundWord('No such word', 'storm').some((p) => p.word)).toBe(false);
+  });
+
+  it.each(['en', 'fr'] as const)('finds the word in the real title (%s)', (language) => {
+    expect(splitAroundWord(translate(language, 'onboarding.start.title'), translate(language, 'onboarding.start.stormWord')).some((p) => p.word)).toBe(true);
   });
 });

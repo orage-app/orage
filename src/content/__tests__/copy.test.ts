@@ -45,6 +45,12 @@ function phaseCopy(value: unknown, where: string): Copy[] {
 const EN_COPY = [...catalogCopy(en, 'en'), ...phaseCopy(sourceEn, 'phaseContent.source.json')];
 const FR_COPY = [...catalogCopy(fr, 'fr'), ...phaseCopy(sourceFr, 'phaseContent.fr.json')];
 
+// The one line that says plainly what the storm is, in onboarding (testers T11, T12; user,
+// 2026-12-07): it may use that one word, and only it. Everything else in the line is still checked.
+const STORM_LINE = { en: { where: 'en:onboarding.start.storm', word: /\bperiod\b/ }, fr: { where: 'fr:onboarding.start.storm', word: /(?<!\p{L})règles(?!\p{L})/u } };
+const withoutStormWord = (copy: Copy[], line: { where: string; word: RegExp }) =>
+  copy.map((c) => (c.where === line.where ? { ...c, text: c.text.replace(line.word, '') } : c));
+
 const offenders = (copy: Copy[], rule: RegExp) => copy.filter((c) => rule.test(c.text)).map((c) => `${c.where}: ${c.text}`);
 
 describe('copy in both languages', () => {
@@ -70,7 +76,7 @@ describe('copy in both languages', () => {
 
 describe('English copy', () => {
   it('keeps to weather and season words (the clinical season names aside)', () => {
-    expect(offenders(EN_COPY, CLINICAL_WORDS)).toEqual([]);
+    expect(offenders(withoutStormWord(EN_COPY, STORM_LINE.en), CLINICAL_WORDS)).toEqual([]);
   });
 
   it('is in US English', () => {
@@ -82,7 +88,7 @@ describe('English copy', () => {
 
 describe('French copy', () => {
   it('keeps to weather and season words (the clinical season names aside)', () => {
-    expect(offenders(FR_COPY, CLINICAL_WORDS_FR)).toEqual([]);
+    expect(offenders(withoutStormWord(FR_COPY, STORM_LINE.fr), CLINICAL_WORDS_FR)).toEqual([]);
   });
 
   it('says « tu », never « vous » (user, 2026-10-22)', () => {
@@ -97,6 +103,20 @@ describe('French copy', () => {
 
   it('quotes with « », a no-break space inside, never "…" or “…”', () => {
     expect(offenders(FR_COPY, /["“”]|«(?!\u00a0)|(?<!\u00a0)»/u)).toEqual([]);
+  });
+});
+
+describe('the storm line, the one exception', () => {
+  it('names the storm plainly in both languages, and is the only text to use that word', () => {
+    for (const [copy, line, rule] of [
+      [EN_COPY, STORM_LINE.en, CLINICAL_WORDS],
+      [FR_COPY, STORM_LINE.fr, CLINICAL_WORDS_FR],
+    ] as const) {
+      expect(copy.find((c) => c.where === line.where)?.text).toMatch(line.word);
+      expect(offenders(copy, rule)).toEqual([
+        `${line.where}: ${copy.find((c) => c.where === line.where)!.text}`,
+      ]);
+    }
   });
 });
 
