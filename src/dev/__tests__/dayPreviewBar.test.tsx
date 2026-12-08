@@ -28,7 +28,8 @@ jest.mock('../../components/ui/PressableScale', () => {
   return { __esModule: true, default: Pressable };
 });
 
-import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import { act, ReactTestRenderer } from 'react-test-renderer';
+import { createMounted, unmountAll } from '../../testing/mounted';
 import { SKY_DAYS } from '../../content/skies';
 import { addDays, getTodayISO } from '../../domain/dateMath';
 import HomeScreen from '../../screens/HomeScreen';
@@ -47,7 +48,10 @@ beforeEach(() => {
   mockNavigate.mockClear();
   useCycleStore.setState({ settings: SETTINGS, currentCycle: cycle, history: [] });
 });
-afterEach(() => act(() => resetPreviewDay()));
+afterEach(() => {
+  unmountAll();
+  act(() => resetPreviewDay());
+});
 
 describe('getPreviewDays', () => {
   it('runs from the cycle’s first day to its fifth late one, with each season’s first day, as days from today', () => {
@@ -87,7 +91,7 @@ describe('DayPreviewBar on Home (dev builds)', () => {
   const render = async () => {
     let renderer!: ReactTestRenderer;
     await act(async () => {
-      renderer = create(<HomeScreen />);
+      renderer = createMounted(<HomeScreen />);
     });
     return renderer;
   };

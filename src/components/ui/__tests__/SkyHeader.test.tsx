@@ -1,9 +1,11 @@
-import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import { act, ReactTestRenderer } from 'react-test-renderer';
+import { createMounted, unmountAll } from '../../../testing/mounted';
 import { LinearGradient, Rect, Stop } from 'react-native-svg';
 import { palette, skyVeil, skyWash } from '../../../theme';
 import SkyHeader from '../SkyHeader';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+afterEach(unmountAll);
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 0, left: 0 }),
@@ -12,7 +14,7 @@ jest.mock('react-native-safe-area-context', () => ({
 function render(veil?: 'flat' | 'wash') {
   let tree!: ReactTestRenderer;
   act(() => {
-    tree = create(<SkyHeader painting="day-07-a" season="winter" veil={veil} />);
+    tree = createMounted(<SkyHeader painting="day-07-a" season="winter" veil={veil} />);
   });
   return tree;
 }
