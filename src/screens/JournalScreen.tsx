@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import {
   BottomSheetFooterProps,
   BottomSheetScrollView,
@@ -12,10 +12,9 @@ import Icon from '../components/Icon';
 import ConfirmCard from '../components/journal/ConfirmCard';
 import HandButton from '../components/journal/HandButton';
 import { MoodBoard, MoodRow } from '../components/journal/MoodBubbles';
-import PaperPage, { NoteLines, ScallopedPaper, usePaperPage } from '../components/journal/PaperPage';
+import PaperPage, { ScallopedPaper, usePaperPage } from '../components/journal/PaperPage';
 import SkyPolaroid, { skyCaption } from '../components/journal/SkyPolaroid';
-import { haptics, Reveal, SheetFooter, SheetHandle, SheetScreen, SheetPageEnd, useSheetKeyboardHeight } from '../components/ui';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import { haptics, Reveal, SheetFooter, SheetHandle, SheetScreen, SheetPageEnd } from '../components/ui';
 import { formatFullMonthDay, formatLongDate, getTodayISO } from '../domain/dateMath';
 import { getCycleStatus } from '../domain/cycleStatus';
 import {
@@ -536,8 +535,7 @@ export function getNoteBoxHeight({
   keyboardHeight: number;
   footerHeight: number;
 }): number {
-  'worklet';
-  if (top === null) return NOTE_MIN_HEIGHT;
+    if (top === null) return NOTE_MIN_HEIGHT;
   return Math.max(NOTE_MIN_HEIGHT, Math.floor(windowHeight - top - keyboardHeight - footerHeight - spacing.md));
 }
 
@@ -545,8 +543,7 @@ export function getNoteBoxHeight({
 // ending right on the rule sliced them off (`tails`, getHandTails). Never under four lines, never
 // past `room`.
 export function getNoteBoxLines(room: number, lineGap: number, tails: number): number {
-  'worklet';
-  const lines = Math.max(NOTE_MIN_HEIGHT / sizes.paperLineGap, Math.floor((room - tails) / lineGap));
+    const lines = Math.max(NOTE_MIN_HEIGHT / sizes.paperLineGap, Math.floor((room - tails) / lineGap));
   return lines * lineGap + tails;
 }
 
@@ -569,59 +566,49 @@ export function fromNoteBoxText(text: string): string {
   return text.split(EMPTY_LINE).join('');
 }
 
-// How far the note has scrolled inside its box: React Native gives `contentOffset`; on web the
-// event is the text area's own, which has `scrollTop` instead.
-export function getNoteScroll(event: object): number {
-  const { contentOffset, target } = event as { contentOffset?: { y?: number }; target?: { scrollTop?: number } };
-  return contentOffset?.y ?? target?.scrollTop ?? 0;
-}
-
 // A long note scrolls inside its own box (tester feedback T3). On Android a touch that lands on a
 // text box stays the box's: it never hands it to the page's scroll, so the box can't just grow
 // with its text. It fills the room down to the footer (above the keyboard while it's open) and
 // scrolls its text itself, keyboard open or closed, like a messaging app. A tap puts the cursor
 // where it lands; the box follows the cursor while typing.
-// The note's text sits on the paper's rules (v1.0.0 A1): the box starts on one of the page's rules,
-// writes one line per rule with each baseline moved onto it, and draws its own rules, which follow
-// the text as a long note scrolls inside it.
+// The note on the paper's rules, kept simple (user, 2026-12-09): a plain see-through text box that
+// starts on one of the page's rules and writes one line per rule, each baseline moved onto it, so
+// a note that fits sits on the page's lines. A long note scrolling inside the box drifts between
+// them until it stops (the box's own moving rules re-rendered the step on every scroll, which cut
+// Android's fling short with the keyboard open).
 function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: (notes: string) => void; footerHeight: number }) {
   const { height: windowHeight, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const keyboard = useSheetKeyboardHeight();
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [top, setTop] = useState<number | null>(null);
   const [toRule, setToRule] = useState(0);
-  const [scrolled, setScrolled] = useState(0);
   const box = useRef<TextInput>(null);
   const page = usePaperPage();
-  // React Native grows the line height with the phone's font size: the box's rules follow it
-  // (the same as the page's at the usual size).
+  // React Native grows the line height with the phone's font size.
   const lineGap = sizes.paperLineGap * fontScale;
   const nudge = getBaselineNudge(typography.hand.fontFamily!, typography.hand.fontSize! * fontScale, lineGap);
-  const tails = getHandTails(typography.hand.fontSize! * fontScale);
-  const boxTop = top === null ? null : top + toRule;
-  // The box follows the keyboard frame by frame, from the same value as the page's end and footer:
-  // sized from the keyboard's shown / hidden events, it grew back at once while the page was still
-  // short above the closing keyboard, and Android scrolled the page to show it, so the whole step
-  // jumped up for a frame (user's video, 2026-12-09). The keyboard covers the nav bar's strip;
-  // closed, the footer sits above that strip.
-  const boxHeight = useAnimatedStyle(() => {
-    const below = Math.max(insets.bottom, keyboard?.value ?? 0);
-    const room = getNoteBoxHeight({ windowHeight, top: boxTop, keyboardHeight: below, footerHeight });
-    return { height: getNoteBoxLines(room, lineGap, tails) };
-  });
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', (e) => setKeyboardHeight(e.endCoordinates.height));
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  // The keyboard covers the nav bar's strip; closed, the footer sits above that strip.
+  const below = Math.max(insets.bottom, keyboardHeight);
+  const room = getNoteBoxHeight({ windowHeight, top: top === null ? null : top + toRule, keyboardHeight: below, footerHeight });
+  const height = getNoteBoxLines(room, lineGap, getHandTails(typography.hand.fontSize! * fontScale));
   return (
     <>
       <StepHeading prompt={t('journal.notePrompt')} hint={t('journal.noteHint')} />
-      <Animated.View style={[styles.noteBox, { marginTop: toRule }, boxHeight]}>
-        <NoteLines gap={lineGap} scrolled={scrolled} />
+      <View style={{ marginTop: toRule, height }}>
         <NoteInput
           ref={box}
           // One line per rule; the padding puts the first baseline on the box's first rule.
-          // It fills the box, whose height follows the keyboard.
           style={[typography.hand, styles.noteInput, { lineHeight: sizes.paperLineGap, paddingTop: nudge }]}
           value={toNoteBoxText(notes)}
           onChangeText={(text) => onChange(fromNoteBoxText(text))}
-          onScroll={(e) => setScrolled(getNoteScroll(e.nativeEvent))}
           // Measured once, as the step opens at the page's top: the box's height must not follow
           // the page's scroll. Its place on the page (without the step's fade-in slide, which
           // measureLayout leaves out) gives the room down to the page's next rule.
@@ -653,7 +640,7 @@ function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: 
             {t('journal.notePlaceholder')}
           </Text>
         )}
-      </Animated.View>
+      </View>
     </>
   );
 }
@@ -785,14 +772,13 @@ const styles = StyleSheet.create({
   pickedCard: { opacity: opacities.disabled },
   // Opaque, so the page's still rules don't show through the box's moving ones, and as wide as the
   // page (the text keeps its margins), so no still rule shows beside a moving one at its edges.
-  noteBox: { backgroundColor: colors.paper, marginHorizontal: -sizes.screenGutter, paddingHorizontal: sizes.screenGutter },
-  noteInput: { padding: 0, flex: 1 },
+  // See-through, on the page's own lines; no browser focus ring on web (the page shows the cursor).
+  noteInput: { padding: 0, flex: 1, outlineWidth: 0 },
   // Lets a tap through to the box under it (on web it caught the click, so the box never focused).
-  // In line with the text: the box reaches into the page's margins.
   notePlaceholder: {
     position: 'absolute',
-    left: sizes.screenGutter,
-    right: sizes.screenGutter,
+    left: 0,
+    right: 0,
     color: colors.handInkFaint,
     pointerEvents: 'none',
   },

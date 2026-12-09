@@ -190,10 +190,6 @@ export default function SheetScreen({
 // the nav bar, or the keyboard while it's open (Android draws edge to edge, so the keyboard covers
 // the sheet instead of shrinking it). Placed after a scrolling page, it ends the page above them,
 // so the page can keep a cursor in view. Only inside a SheetScreen, which reads the keyboard.
-// The keyboard's height as it slides, frame by frame (null outside a SheetScreen): what sizes the
-// page's end and footer, for a block that must shrink and grow with them, in step (the journal note).
-export const useSheetKeyboardHeight = () => useContext(SheetKeyboardHeight);
-
 export function SheetPageEnd({ footerHeight }: { footerHeight: number }) {
   const insets = useSafeAreaInsets();
   const keyboardHeight = useContext(SheetKeyboardHeight);

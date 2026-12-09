@@ -28,21 +28,6 @@ export default function PaperPage({ children }: { children: ReactNode }) {
   );
 }
 
-// The note box's own rules (v1.0.0 A1): one on its top edge, where it covers the page's, then one
-// every `gap`, slid up by how far the note has scrolled inside the box, so they follow its text.
-export function NoteLines({ gap, scrolled }: { gap: number; scrolled: number }) {
-  const { height } = useWindowDimensions();
-  const shift = ((scrolled % gap) + gap) % gap;
-  return (
-    <View style={[StyleSheet.absoluteFill, styles.passThrough, styles.clip]}>
-      <View style={[styles.line, { top: 0 }]} />
-      {Array.from({ length: Math.ceil(height / gap) + 1 }, (_, i) => (
-        <View key={i} style={[styles.line, { top: (i + 1) * gap - shift }]} />
-      ))}
-    </View>
-  );
-}
-
 // The journal sheet's surface: paper whose straight top edge has U-shaped notches cut into it,
 // like a page torn out of a spiral notebook. Used as the sheet background, so the edge moves
 // with the sheet as it's dragged.
@@ -72,7 +57,6 @@ export function ScallopedPaper({ pointerEvents }: BottomSheetBackgroundProps) {
 
 const styles = StyleSheet.create({
   passThrough: { pointerEvents: 'none' },
-  clip: { overflow: 'hidden' },
   page: { flex: 1, backgroundColor: colors.paper },
   line: { position: 'absolute', left: 0, right: 0, height: sizes.hairline, backgroundColor: colors.paperLine },
   edge: { position: 'absolute', top: 0, left: 0 },

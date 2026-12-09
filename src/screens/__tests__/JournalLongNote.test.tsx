@@ -1,5 +1,5 @@
-// The sheet's keyboard height as it slides (SheetScreen hands it down), a shared value.
-const mockKeyboard = require('react-native-reanimated').makeMutable(0);
+// The keyboard's shown / hidden events, kept so a test can send them.
+const mockKeyboardListeners: Record<string, (e: { endCoordinates: { height: number } }) => void> = {};
 jest.mock('react-native-mmkv', () => {
   const { createMockMMKV } = jest.requireActual('react-native-mmkv/lib/createMMKV/createMockMMKV');
   return { createMMKV: () => createMockMMKV() };
@@ -26,7 +26,6 @@ jest.mock('../../components/ui/SheetScreen', () => {
     ),
     SheetFooter: ({ children }: { children: unknown }) => <View>{children}</View>,
     SheetPageEnd: () => null,
-    useSheetKeyboardHeight: () => mockKeyboard,
   };
 });
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -45,14 +44,12 @@ jest.mock('@react-navigation/native', () => ({
 
 import { Dimensions, Keyboard, Platform, Text, TextInput, View } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { getAnimatedStyle } from 'react-native-reanimated';
 import { t } from '../../i18n';
 import { useCycleStore } from '../../store/cycleStore';
 import { useLogStore } from '../../store/logStore';
-import { NoteLines } from '../../components/journal/PaperPage';
 import { formatLongDate } from '../../domain/dateMath';
 import { FONT_METRICS, getBaselineNudge, getRuleLine, sizes, typography } from '../../theme';
-import JournalScreen, { fromNoteBoxText, getNoteBoxHeight, getNoteBoxLines, getNoteScroll, toNoteBoxText } from '../JournalScreen';
+import JournalScreen, { fromNoteBoxText, getNoteBoxHeight, getHandTails, getNoteBoxLines, toNoteBoxText } from '../JournalScreen';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -74,13 +71,11 @@ const pressLabelled = (tree: ReactTestRenderer, prefix: string) => {
   settle();
 };
 const noteBox = (tree: ReactTestRenderer) => tree.root.findByType(TextInput);
-// The box (the text box fills it): its height follows the keyboard, frame by frame, so it's an
-// animated style, which Reanimated's test build keeps as it last computed it (getAnimatedStyle).
-const boxHeight = (tree: ReactTestRenderer) => {
-  const box = tree.root.findByType(NoteLines).parent!;
-  const host = box.find((node) => typeof node.type === 'string');
-  return (getAnimatedStyle(host as unknown as { props: Record<string, unknown> }) as { height: number }).height;
-};
+// The box around the text box, which fills it.
+const noteFrame = (tree: ReactTestRenderer) =>
+  noteBox(tree).parent!.parent!.findByType(View);
+const boxHeight = (tree: ReactTestRenderer) =>
+  Object.assign({}, ...[noteFrame(tree).props.style].flat(4).filter(Boolean)).height as number;
 
 // Tester feedback T3: on Android a touch on a text box stays the box's, so a long note could be
 // scrolled neither by the page nor (grown to its text) by the box. The note is one box
@@ -91,7 +86,10 @@ describe('JournalScreen, a long note on Android', () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: new Date(2026, 10, 12, 21, 0) });
     Platform.OS = 'android';
-    jest.spyOn(Keyboard, 'addListener').mockImplementation((() => ({ remove: () => undefined })) as unknown as typeof Keyboard.addListener);
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, handler: (e: { endCoordinates: { height: number } }) => void) => {
+      mockKeyboardListeners[event] = handler;
+      return { remove: () => undefined };
+    }) as unknown as typeof Keyboard.addListener);
     act(() => {
       useLogStore.setState({ logsByDate: {} });
       useCycleStore.setState({
@@ -154,7 +152,7 @@ describe('JournalScreen, a long note on Android', () => {
     expect(placeholder()).toHaveLength(0);
   });
 
-  it('is whole lines tall, plus the last line’s tails, and as wide as the page, so its rules meet the page’s at no edge', () => {
+  it('is whole lines tall, plus the last line’s tails, and see-through, on the page’s own lines', () => {
     const gap = 40 * SCALE;
     const tails = boxHeight(tree) % gap;
     // The tails of g, p, y under the last rule show (the box ended on it and sliced them, user,
@@ -163,20 +161,10 @@ describe('JournalScreen, a long note on Android', () => {
     const size = typography.hand.fontSize! * SCALE;
     expect(tails).toBeGreaterThanOrEqual((descender / unitsPerEm) * size);
     expect(tails).toBeLessThan(gap - (ascender / unitsPerEm) * size);
-    const box = tree.root.findByType(NoteLines).parent!;
-    expect(flat(box.props.style)).toMatchObject({ marginHorizontal: -sizes.screenGutter, paddingHorizontal: sizes.screenGutter });
-  });
-
-  it('draws its own rules, which follow the text as it scrolls inside the box', () => {
-    const tops = () =>
-      tree.root
-        .findByType(NoteLines)
-        .findAll((node) => node.type === View && flat(node.props.style).height === 1)
-        .map((node) => flat(node.props.style).top as number);
-    const gap = 40 * SCALE;
-    expect(tops().slice(0, 3)).toEqual([0, gap, 2 * gap]); // its top edge, then every line
-    act(() => noteBox(tree).props.onScroll({ nativeEvent: { contentOffset: { x: 0, y: 3 * gap + 10 } } }));
-    expect(tops().slice(0, 3)).toEqual([0, gap - 10, 2 * gap - 10]);
+    expect(flat(noteFrame(tree).props.style).backgroundColor).toBeUndefined();
+    // No rules of its own: they re-rendered the step on every scroll and cut Android's fling short.
+    expect(noteBox(tree).props.onScroll).toBeUndefined();
+    expect(flat(noteBox(tree).props.style).outlineWidth).toBe(0); // no browser focus ring on web
   });
 
   it('sets the top bar’s Close and the date on the paper’s first two rules', () => {
@@ -205,24 +193,15 @@ describe('JournalScreen, a long note on Android', () => {
     expect(hintStyle.lineHeight).toBe(20); // its own spacing: a second line falls between two rules
   });
 
-  // The user's video (2026-12-09): sized from the keyboard's shown / hidden events, the box grew
-  // back at once while the page was still short above the closing keyboard, and Android scrolled
-  // the page to show it, so the step jumped up for a frame. It follows the sheet's own value now.
-  it('follows the keyboard as it slides, from the same value as the page’s end', () => {
+  it('fills the room down to the footer, and above the keyboard while it is open', () => {
     // React Native's test views answer measureInWindow with nothing: the box's top is 250.
     const input = noteBox(tree).instance as { measureInWindow: (done: (x: number, y: number) => void) => void };
     input.measureInWindow = (done) => done(0, 250);
     act(() => noteBox(tree).props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 100 } } }));
-    const slide = (height: number) =>
-      act(() => {
-        mockKeyboard.value = height;
-        jest.advanceTimersByTime(100);
-      });
-    slide(0);
     const closed = boxHeight(tree);
-    slide(400);
+    act(() => mockKeyboardListeners.keyboardDidShow({ endCoordinates: { height: 400 } }));
     const open = boxHeight(tree);
-    slide(0);
+    act(() => mockKeyboardListeners.keyboardDidHide({ endCoordinates: { height: 0 } }));
     expect(boxHeight(tree)).toBe(closed);
     expect(open).toBeGreaterThan(4 * 40 * SCALE + 40); // measured, not the four-line floor
     expect(closed - open).toBeGreaterThan(400 - 40 * SCALE);
@@ -331,11 +310,11 @@ describe('getNoteBoxHeight', () => {
 
 describe('getNoteBoxLines', () => {
   it('fits whole lines and the last one’s tails in the room, never fewer than four lines', () => {
-    const tails = getNoteBoxLines(0, 40, 22) - 4 * 40;
+    const tails = getNoteBoxLines(0, 40, getHandTails(22)) - 4 * 40;
     expect(tails).toBeGreaterThan(0);
     expect(tails).toBeLessThan(40);
-    expect(getNoteBoxLines(12 * 40 + tails, 40, 22)).toBe(12 * 40 + tails);
-    expect(getNoteBoxLines(12 * 40 + tails - 1, 40, 22)).toBe(11 * 40 + tails);
+    expect(getNoteBoxLines(12 * 40 + tails, 40, tails)).toBe(12 * 40 + tails);
+    expect(getNoteBoxLines(12 * 40 + tails - 1, 40, tails)).toBe(11 * 40 + tails);
   });
 });
 
@@ -347,13 +326,5 @@ describe('toNoteBoxText / fromNoteBoxText', () => {
     expect(toNoteBoxText('Calm', 'android')).toBe('Calm');
     expect(fromNoteBoxText('\u200B')).toBe('');
     expect(fromNoteBoxText('Ca\u200Blm\u200B')).toBe('Calm'); // a paste carrying one too
-  });
-});
-
-describe('getNoteScroll', () => {
-  it('reads the scroll from React Native’s event, or the web text area’s own', () => {
-    expect(getNoteScroll({ contentOffset: { x: 0, y: 37 } })).toBe(37);
-    expect(getNoteScroll({ target: { scrollTop: 52 } })).toBe(52); // on web: an error before
-    expect(getNoteScroll({})).toBe(0);
   });
 });
