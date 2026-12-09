@@ -557,6 +557,18 @@ export function getHandTails(fontSize: number): number {
   return Math.ceil((font.descender / font.unitsPerEm) * fontSize) + spacing.xs;
 }
 
+// An empty box on Android drew a short cursor above the rule: React Native sets the line height on
+// the text, and an empty box has none, so Android sized the cursor from the font alone (user,
+// 2026-12-09; the same reason the placeholder is ours). Empty, the box holds one zero-width space,
+// so its one line has the line height; it never leaves the box (the note stays '').
+const EMPTY_LINE = '\u200B';
+export function toNoteBoxText(notes: string, os: string = Platform.OS): string {
+  return notes === '' && os === 'android' ? EMPTY_LINE : notes;
+}
+export function fromNoteBoxText(text: string): string {
+  return text.split(EMPTY_LINE).join('');
+}
+
 // How far the note has scrolled inside its box: React Native gives `contentOffset`; on web the
 // event is the text area's own, which has `scrollTop` instead.
 export function getNoteScroll(event: object): number {
@@ -607,8 +619,8 @@ function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: 
           // One line per rule; the padding puts the first baseline on the box's first rule.
           // It fills the box, whose height follows the keyboard.
           style={[typography.hand, styles.noteInput, { lineHeight: sizes.paperLineGap, paddingTop: nudge }]}
-          value={notes}
-          onChangeText={onChange}
+          value={toNoteBoxText(notes)}
+          onChangeText={(text) => onChange(fromNoteBoxText(text))}
           onScroll={(e) => setScrolled(getNoteScroll(e.nativeEvent))}
           // Measured once, as the step opens at the page's top: the box's height must not follow
           // the page's scroll. Its place on the page (without the step's fade-in slide, which

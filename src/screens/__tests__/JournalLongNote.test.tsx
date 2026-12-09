@@ -52,7 +52,7 @@ import { useLogStore } from '../../store/logStore';
 import { NoteLines } from '../../components/journal/PaperPage';
 import { formatLongDate } from '../../domain/dateMath';
 import { FONT_METRICS, getBaselineNudge, getRuleLine, sizes, typography } from '../../theme';
-import JournalScreen, { getNoteBoxHeight, getNoteBoxLines, getNoteScroll } from '../JournalScreen';
+import JournalScreen, { fromNoteBoxText, getNoteBoxHeight, getNoteBoxLines, getNoteScroll, toNoteBoxText } from '../JournalScreen';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -230,6 +230,18 @@ describe('JournalScreen, a long note on Android', () => {
     expect((closed - open) % (40 * SCALE)).toBe(0); // whole lines either way
   });
 
+  // The user's screenshots (2026-12-09): empty, the box drew a short cursor above the rule.
+  it('holds one zero-width space while empty, so its cursor is a whole line tall, and the note never gets it', () => {
+    expect(noteBox(tree).props.value).toBe('\u200B');
+    act(() => noteBox(tree).props.onChangeText('\u200BCalm day'));
+    expect(noteBox(tree).props.value).toBe('Calm day');
+    act(() => noteBox(tree).props.onChangeText(''));
+    expect(noteBox(tree).props.value).toBe('\u200B'); // deleted past it: it comes back
+    // Nothing written: no note on the page.
+    pressText(tree, t('journal.next'));
+    expect(tree.root.findAllByType(Text).some((node) => node.props.children === t('journal.notePrompt'))).toBe(false);
+  });
+
   it('keeps one height however long the note gets', () => {
     const before = boxHeight(tree);
     act(() => noteBox(tree).props.onChangeText(LONG_NOTE));
@@ -324,6 +336,17 @@ describe('getNoteBoxLines', () => {
     expect(tails).toBeLessThan(40);
     expect(getNoteBoxLines(12 * 40 + tails, 40, 22)).toBe(12 * 40 + tails);
     expect(getNoteBoxLines(12 * 40 + tails - 1, 40, 22)).toBe(11 * 40 + tails);
+  });
+});
+
+describe('toNoteBoxText / fromNoteBoxText', () => {
+  it('gives an empty note one zero-width space on Android only, and takes every one out of what is typed', () => {
+    expect(toNoteBoxText('', 'android')).toBe('\u200B');
+    expect(toNoteBoxText('', 'ios')).toBe('');
+    expect(toNoteBoxText('', 'web')).toBe('');
+    expect(toNoteBoxText('Calm', 'android')).toBe('Calm');
+    expect(fromNoteBoxText('\u200B')).toBe('');
+    expect(fromNoteBoxText('Ca\u200Blm\u200B')).toBe('Calm'); // a paste carrying one too
   });
 });
 
