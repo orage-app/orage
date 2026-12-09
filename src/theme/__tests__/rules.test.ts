@@ -47,11 +47,12 @@ describe('action colour', () => {
   });
 
   // The journal note: a navy cursor beside grey-brown handwriting read as a black bar (user, 2026-12-08).
-  it('the journal note’s cursor is in the handwriting ink, its selection the landing’s orange', () => {
-    expect(colors.handTextInput.cursorColor).toBe(colors.handInk);
+  it('the journal note’s cursor is in the faint handwriting ink, its selection the landing’s light blue', () => {
+    // A solid bar of the full ink read darker than the thin letters: the placeholder's faint ink.
+    expect(colors.handTextInput.cursorColor).toBe(colors.handInkFaint);
     expect(colors.handTextInput.selectionHandleColor).toBe(colors.handInk);
     // The landing page's selection (orage-landing, tokens.css --og-selection): the two match.
-    expect(colors.handTextInput.selectionColor).toBe('rgba(240, 146, 47, 0.28)');
+    expect(colors.handTextInput.selectionColor).toBe('rgba(120, 155, 205, 0.3)');
   });
 
   it('no teal anywhere in the source or the theme', () => {

@@ -16,6 +16,6 @@ export { default as Stepper } from './Stepper';
 export { default as TodayRing } from './TodayRing';
 export { default as Toggle } from './Toggle';
 export { default as SheetModal, sheetStyles } from './SheetModal';
-export { default as SheetScreen, SheetFooter, SheetPageEnd } from './SheetScreen';
+export { default as SheetScreen, SheetFooter, SheetPageEnd, useSheetKeyboardHeight } from './SheetScreen';
 export type { SheetHandle } from './SheetScreen';
 export { activateProps, hiddenProps } from './a11y';

@@ -22,6 +22,7 @@ jest.mock('../../components/ui/SheetScreen', () => {
     ),
     SheetFooter: ({ children }: { children: unknown }) => <View>{children}</View>,
     SheetPageEnd: () => null,
+    useSheetKeyboardHeight: () => null,
   };
 });
 jest.mock('@gorhom/bottom-sheet', () => {

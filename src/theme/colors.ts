@@ -52,13 +52,15 @@ export const colors = {
   // navy wash (Android's default accent was teal, TEST_FINDINGS E23). Spread on every text field.
   textInput: { cursorColor: palette.ink, selectionHandleColor: palette.ink, selectionColor: 'rgba(15, 23, 42, 0.2)' },
   // The journal note's handwriting: cursor and handles in its own ink, not a near-black bar beside
-  // grey-brown letters (v1.0.0 A1, user, 2026-12-08). Selected text under the landing page's own
-  // selection orange (orage.app, --og-selection), so the two match (user, 2026-12-08: a grey wash
-  // looked off); see-through, so the rules still show.
+  // grey-brown letters (v1.0.0 A1, user, 2026-12-08). Selected text under a light blue from the
+  // icon's family (#D9E3F0), the same as the landing page's selection (orage.app, --og-selection),
+  // so the two match (user, 2026-12-09); see-through, so the rules still show.
   handTextInput: {
-    cursorColor: '#7b7070',
+    // The placeholder's faint ink: a solid bar of the full ink read darker than the thin letters
+    // (user, 2026-12-09).
+    cursorColor: 'rgba(123, 112, 112, 0.5)',
     selectionHandleColor: '#7b7070',
-    selectionColor: 'rgba(240, 146, 47, 0.28)',
+    selectionColor: 'rgba(120, 155, 205, 0.3)',
   },
 
   // Bottom sheets, toggles, destructive rows.

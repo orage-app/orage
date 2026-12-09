@@ -1,3 +1,5 @@
+// The sheet's keyboard height as it slides (SheetScreen hands it down), a shared value.
+const mockKeyboard = require('react-native-reanimated').makeMutable(0);
 jest.mock('react-native-mmkv', () => {
   const { createMockMMKV } = jest.requireActual('react-native-mmkv/lib/createMMKV/createMockMMKV');
   return { createMMKV: () => createMockMMKV() };
@@ -24,6 +26,7 @@ jest.mock('../../components/ui/SheetScreen', () => {
     ),
     SheetFooter: ({ children }: { children: unknown }) => <View>{children}</View>,
     SheetPageEnd: () => null,
+    useSheetKeyboardHeight: () => mockKeyboard,
   };
 });
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -42,6 +45,7 @@ jest.mock('@react-navigation/native', () => ({
 
 import { Dimensions, Keyboard, Platform, Text, TextInput, View } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import { getAnimatedStyle } from 'react-native-reanimated';
 import { t } from '../../i18n';
 import { useCycleStore } from '../../store/cycleStore';
 import { useLogStore } from '../../store/logStore';
@@ -70,8 +74,13 @@ const pressLabelled = (tree: ReactTestRenderer, prefix: string) => {
   settle();
 };
 const noteBox = (tree: ReactTestRenderer) => tree.root.findByType(TextInput);
-const boxHeight = (tree: ReactTestRenderer) =>
-  Object.assign({}, ...[noteBox(tree).props.style].flat(2).filter(Boolean)).height as number;
+// The box (the text box fills it): its height follows the keyboard, frame by frame, so it's an
+// animated style, which Reanimated's test build keeps as it last computed it (getAnimatedStyle).
+const boxHeight = (tree: ReactTestRenderer) => {
+  const box = tree.root.findByType(NoteLines).parent!;
+  const host = box.find((node) => typeof node.type === 'string');
+  return (getAnimatedStyle(host as unknown as { props: Record<string, unknown> }) as { height: number }).height;
+};
 
 // Tester feedback T3: on Android a touch on a text box stays the box's, so a long note could be
 // scrolled neither by the page nor (grown to its text) by the box. The note is one box
@@ -194,6 +203,31 @@ describe('JournalScreen, a long note on Android', () => {
     expect(hintStyle.marginTop).toBe(40 - hintLine);
     expect(hintStyle.top).toBeCloseTo(getBaselineNudge(typography.body.fontFamily!, 15 * SCALE, hintLine, Platform.OS));
     expect(hintStyle.lineHeight).toBe(20); // its own spacing: a second line falls between two rules
+  });
+
+  // The user's video (2026-12-09): sized from the keyboard's shown / hidden events, the box grew
+  // back at once while the page was still short above the closing keyboard, and Android scrolled
+  // the page to show it, so the step jumped up for a frame. It follows the sheet's own value now.
+  it('follows the keyboard as it slides, from the same value as the page’s end', () => {
+    // React Native's test views answer measureInWindow with nothing: the box's top is 250.
+    const input = noteBox(tree).instance as { measureInWindow: (done: (x: number, y: number) => void) => void };
+    input.measureInWindow = (done) => done(0, 250);
+    act(() => noteBox(tree).props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 100 } } }));
+    const slide = (height: number) =>
+      act(() => {
+        mockKeyboard.value = height;
+        jest.advanceTimersByTime(100);
+      });
+    slide(0);
+    const closed = boxHeight(tree);
+    slide(400);
+    const open = boxHeight(tree);
+    slide(0);
+    expect(boxHeight(tree)).toBe(closed);
+    expect(open).toBeGreaterThan(4 * 40 * SCALE + 40); // measured, not the four-line floor
+    expect(closed - open).toBeGreaterThan(400 - 40 * SCALE);
+    expect(closed - open).toBeLessThanOrEqual(400 + 40 * SCALE);
+    expect((closed - open) % (40 * SCALE)).toBe(0); // whole lines either way
   });
 
   it('keeps one height however long the note gets', () => {

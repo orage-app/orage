@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import {
   BottomSheetFooterProps,
   BottomSheetScrollView,
@@ -14,7 +14,8 @@ import HandButton from '../components/journal/HandButton';
 import { MoodBoard, MoodRow } from '../components/journal/MoodBubbles';
 import PaperPage, { NoteLines, ScallopedPaper, usePaperPage } from '../components/journal/PaperPage';
 import SkyPolaroid, { skyCaption } from '../components/journal/SkyPolaroid';
-import { haptics, Reveal, SheetFooter, SheetHandle, SheetScreen, SheetPageEnd } from '../components/ui';
+import { haptics, Reveal, SheetFooter, SheetHandle, SheetScreen, SheetPageEnd, useSheetKeyboardHeight } from '../components/ui';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { formatFullMonthDay, formatLongDate, getTodayISO } from '../domain/dateMath';
 import { getCycleStatus } from '../domain/cycleStatus';
 import {
@@ -535,21 +536,23 @@ export function getNoteBoxHeight({
   keyboardHeight: number;
   footerHeight: number;
 }): number {
+  'worklet';
   if (top === null) return NOTE_MIN_HEIGHT;
   return Math.max(NOTE_MIN_HEIGHT, Math.floor(windowHeight - top - keyboardHeight - footerHeight - spacing.md));
 }
 
 // The note box cut to whole lines, plus room under the last rule for that line's tails (g, p, y):
-// ending right on the rule sliced them off. Never under four lines, never past `room`.
-export function getNoteBoxLines(room: number, lineGap: number, fontSize: number): number {
-  const tails = getHandTails(fontSize);
+// ending right on the rule sliced them off (`tails`, getHandTails). Never under four lines, never
+// past `room`.
+export function getNoteBoxLines(room: number, lineGap: number, tails: number): number {
+  'worklet';
   const lines = Math.max(NOTE_MIN_HEIGHT / sizes.paperLineGap, Math.floor((room - tails) / lineGap));
   return lines * lineGap + tails;
 }
 
 // The handwriting's descent below its baseline, and a little air: less than the gap up to the next
 // line's tallest letters, so no sliver of it shows at the box's bottom edge.
-function getHandTails(fontSize: number): number {
+export function getHandTails(fontSize: number): number {
   const font = FONT_METRICS[typography.hand.fontFamily!];
   return Math.ceil((font.descender / font.unitsPerEm) * fontSize) + spacing.xs;
 }
@@ -572,7 +575,7 @@ export function getNoteScroll(event: object): number {
 function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: (notes: string) => void; footerHeight: number }) {
   const { height: windowHeight, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const keyboard = useSheetKeyboardHeight();
   const [top, setTop] = useState<number | null>(null);
   const [toRule, setToRule] = useState(0);
   const [scrolled, setScrolled] = useState(0);
@@ -582,27 +585,28 @@ function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: 
   // (the same as the page's at the usual size).
   const lineGap = sizes.paperLineGap * fontScale;
   const nudge = getBaselineNudge(typography.hand.fontFamily!, typography.hand.fontSize! * fontScale, lineGap);
-  useEffect(() => {
-    const shown = Keyboard.addListener('keyboardDidShow', (e) => setKeyboardHeight(e.endCoordinates.height));
-    const hidden = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
-    return () => {
-      shown.remove();
-      hidden.remove();
-    };
-  }, []);
-  // The keyboard covers the nav bar's strip; closed, the footer sits above that strip.
-  const below = Math.max(insets.bottom, keyboardHeight);
-  const room = getNoteBoxHeight({ windowHeight, top: top === null ? null : top + toRule, keyboardHeight: below, footerHeight });
-  const height = getNoteBoxLines(room, lineGap, typography.hand.fontSize! * fontScale);
+  const tails = getHandTails(typography.hand.fontSize! * fontScale);
+  const boxTop = top === null ? null : top + toRule;
+  // The box follows the keyboard frame by frame, from the same value as the page's end and footer:
+  // sized from the keyboard's shown / hidden events, it grew back at once while the page was still
+  // short above the closing keyboard, and Android scrolled the page to show it, so the whole step
+  // jumped up for a frame (user's video, 2026-12-09). The keyboard covers the nav bar's strip;
+  // closed, the footer sits above that strip.
+  const boxHeight = useAnimatedStyle(() => {
+    const below = Math.max(insets.bottom, keyboard?.value ?? 0);
+    const room = getNoteBoxHeight({ windowHeight, top: boxTop, keyboardHeight: below, footerHeight });
+    return { height: getNoteBoxLines(room, lineGap, tails) };
+  });
   return (
     <>
       <StepHeading prompt={t('journal.notePrompt')} hint={t('journal.noteHint')} />
-      <View style={[styles.noteBox, { marginTop: toRule, height }]}>
+      <Animated.View style={[styles.noteBox, { marginTop: toRule }, boxHeight]}>
         <NoteLines gap={lineGap} scrolled={scrolled} />
         <NoteInput
           ref={box}
           // One line per rule; the padding puts the first baseline on the box's first rule.
-          style={[typography.hand, styles.noteInput, { lineHeight: sizes.paperLineGap, paddingTop: nudge, height }]}
+          // It fills the box, whose height follows the keyboard.
+          style={[typography.hand, styles.noteInput, { lineHeight: sizes.paperLineGap, paddingTop: nudge }]}
           value={notes}
           onChangeText={onChange}
           onScroll={(e) => setScrolled(getNoteScroll(e.nativeEvent))}
@@ -637,7 +641,7 @@ function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: 
             {t('journal.notePlaceholder')}
           </Text>
         )}
-      </View>
+      </Animated.View>
     </>
   );
 }
@@ -770,7 +774,7 @@ const styles = StyleSheet.create({
   // Opaque, so the page's still rules don't show through the box's moving ones, and as wide as the
   // page (the text keeps its margins), so no still rule shows beside a moving one at its edges.
   noteBox: { backgroundColor: colors.paper, marginHorizontal: -sizes.screenGutter, paddingHorizontal: sizes.screenGutter },
-  noteInput: { padding: 0 },
+  noteInput: { padding: 0, flex: 1 },
   // Lets a tap through to the box under it (on web it caught the click, so the box never focused).
   // In line with the text: the box reaches into the page's margins.
   notePlaceholder: {

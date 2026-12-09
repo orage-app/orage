@@ -15,6 +15,7 @@ jest.mock('../../components/ui/SheetScreen', () => {
     default: forwardRef(({ children }: { children: unknown }, _ref: unknown) => <View>{children}</View>),
     SheetFooter: ({ children }: { children: unknown }) => <View>{children}</View>,
     SheetPageEnd: () => null,
+    useSheetKeyboardHeight: () => null,
   };
 });
 jest.mock('@gorhom/bottom-sheet', () => {
