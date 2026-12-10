@@ -129,6 +129,13 @@ describe('JournalScreen, a long note on Android', () => {
     expect(tree.root.findByProps({ testID: 'sheet' }).props.accessibilityValue.text).toBe('true');
   });
 
+  it('keeps the page still on this step, so only the note scrolls', () => {
+    const page = () => tree.root.findAll((node) => node.props.keyboardShouldPersistTaps === 'handled')[0];
+    expect(page().props.scrollEnabled).toBe(false);
+    pressText(tree, t('common.back')); // note → mood
+    expect(page().props.scrollEnabled).toBe(true);
+  });
+
   // v1.0.0 A1: the note's text on the paper's rules.
   const flat = (style: unknown) => Object.assign({}, ...[style].flat(4).filter(Boolean));
   const SCALE = Dimensions.get('window').fontScale; // React Native's test phone says 2

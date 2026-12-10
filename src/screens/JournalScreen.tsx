@@ -231,6 +231,7 @@ export default function JournalScreen() {
   const confirmCopy =
     confirming && getJournalConfirmCopy(confirming, askedPage && { date, todayISO: askedPage.todayISO }, editing);
 
+  const onNoteStep = mode === 'write' && step === 'note';
   const linkLine = useRuleLine('handButton');
   const dateLine = useRuleLine('cardTitle');
 
@@ -244,7 +245,7 @@ export default function JournalScreen() {
       footerComponent={renderFooter}
       canClose={!hasUnsavedDraft(draft, draftDate, logsByDate)}
       onBlockedClose={() => setConfirming('leave')}
-      contentDrags={!(mode === 'write' && step === 'note')}
+      contentDrags={!onNoteStep}
     >
       <PaperPage>
         {/* The top row and the date stay put while the page scrolls under them: scrolled with the
@@ -266,6 +267,9 @@ export default function JournalScreen() {
           ref={scroll}
           contentContainerStyle={[styles.content, { paddingBottom: spacing.section }]}
           keyboardShouldPersistTaps="handled"
+          // The note's box fills the page down to the footer and scrolls its own text, so the page
+          // stays still on that step: a swipe past the note's end moved the page too (two scrolls).
+          scrollEnabled={!onNoteStep}
         >
           {mode === 'write' && (
             // Keyed by step: each step fades in on its own page.
