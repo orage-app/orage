@@ -2,6 +2,11 @@
   "name": "orage",
   "version": "1.0.0",
   "license": "MIT",
+  "homepage": "https://orage.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/orage-app/orage.git"
+  },
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/fraunces": "^0.4.1",
