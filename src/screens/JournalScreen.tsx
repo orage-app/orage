@@ -51,6 +51,7 @@ import {
   getBaselineNudge,
   getOffsetToNearestRule,
   getRuleLine,
+  toScreenSize,
   getSpaceToRule,
   opacities,
   radii,
@@ -521,8 +522,8 @@ function IntroHeading() {
 // size) and how far its baseline moves down onto the line's bottom.
 function useHintLine() {
   const { fontScale } = useWindowDimensions();
-  const line = typography.body.lineHeight! * fontScale;
-  return { line, nudge: getBaselineNudge(typography.body.fontFamily!, typography.body.fontSize! * fontScale, line) };
+  const line = toScreenSize(typography.body.lineHeight!, fontScale);
+  return { line, nudge: getBaselineNudge(typography.body.fontFamily!, toScreenSize(typography.body.fontSize!, fontScale), line) };
 }
 
 // The note box's height: from its top (on screen, the step opened at the page's top) down to the
@@ -588,9 +589,15 @@ function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: 
   const [toRule, setToRule] = useState(0);
   const box = useRef<TextInput>(null);
   const page = usePaperPage();
-  // React Native grows the line height with the phone's font size.
-  const lineGap = sizes.paperLineGap * fontScale;
-  const nudge = getBaselineNudge(typography.hand.fontFamily!, typography.hand.fontSize! * fontScale, lineGap);
+  // One line per rule on screen whatever the phone's font size (two at very large ones), like the
+  // titles: React Native scales the line height with the font size, so a bare 40 came out 36 apart
+  // at 90 % and the lines drifted off the page's rules (user's phone, 2026-12-11).
+  const { line: lineGap, lineHeight, top: nudge } = getRuleLine(
+    typography.hand.fontFamily!,
+    typography.hand.fontSize!,
+    fontScale,
+    sizes.paperLineGap
+  );
   useEffect(() => {
     const shown = Keyboard.addListener('keyboardDidShow', (e) => setKeyboardHeight(e.endCoordinates.height));
     const hidden = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
@@ -602,7 +609,7 @@ function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: 
   // The keyboard covers the nav bar's strip; closed, the footer sits above that strip.
   const below = Math.max(insets.bottom, keyboardHeight);
   const room = getNoteBoxHeight({ windowHeight, top: top === null ? null : top + toRule, keyboardHeight: below, footerHeight });
-  const height = getNoteBoxLines(room, lineGap, getHandTails(typography.hand.fontSize! * fontScale));
+  const height = getNoteBoxLines(room, lineGap, getHandTails(toScreenSize(typography.hand.fontSize!, fontScale)));
   return (
     <>
       <StepHeading prompt={t('journal.notePrompt')} hint={t('journal.noteHint')} />
@@ -610,7 +617,7 @@ function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: 
         <NoteInput
           ref={box}
           // One line per rule; the padding puts the first baseline on the box's first rule.
-          style={[typography.hand, styles.noteInput, { lineHeight: sizes.paperLineGap, paddingTop: nudge }]}
+          style={[typography.hand, styles.noteInput, { lineHeight, paddingTop: nudge }]}
           value={toNoteBoxText(notes)}
           onChangeText={(text) => onChange(fromNoteBoxText(text))}
           // Measured once, as the step opens at the page's top: the box's height must not follow
@@ -637,7 +644,7 @@ function NoteStep({ notes, onChange, footerHeight }: { notes: string; onChange: 
         />
         {notes === '' && (
           <Text
-            style={[typography.hand, styles.notePlaceholder, { lineHeight: sizes.paperLineGap, top: nudge }]}
+            style={[typography.hand, styles.notePlaceholder, { lineHeight, top: nudge }]}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >

@@ -148,6 +148,32 @@ describe('JournalScreen, a long note on Android', () => {
     );
   });
 
+  // The user's phone at 90 % font size: a bare line height of 40 came out 36 apart on screen, so
+  // the note's lines drifted off the page's rules (2026-12-11). React Native multiplies the line
+  // height by the font scale, so what it's given times the scale must be whole rules.
+  it.each([0.85, 0.9, 1, 1.15, 1.3, 1.5, 2])('keeps one line per rule on screen at a font scale of %s', (scale) => {
+    act(() => tree.unmount());
+    const window = Dimensions.get('window');
+    const get = jest.spyOn(Dimensions, 'get').mockReturnValue({ ...window, fontScale: scale });
+    act(() => {
+      tree = create(<JournalScreen />);
+    });
+    pressText(tree, t('journal.start'));
+    pressLabelled(tree, t('journal.todaysSky', { sky: '' }));
+    pressText(tree, t('journal.next'));
+    pressText(tree, t('journal.next'));
+    const style = flat(noteBox(tree).props.style);
+    const onScreen = style.lineHeight * scale;
+    expect(onScreen % 40).toBeCloseTo(0);
+    expect(onScreen).toBe(scale * 22 * 1.25 <= 40 ? 40 : 80); // two rules once the writing is too tall
+    expect(style.paddingTop).toBeCloseTo(
+      getBaselineNudge(typography.hand.fontFamily!, typography.hand.fontSize! * scale, onScreen, Platform.OS)
+    );
+    const placeholder = tree.root.findAllByType(Text).find((node) => node.props.children === t('journal.notePlaceholder'))!;
+    expect(flat(placeholder.props.style)).toMatchObject({ lineHeight: style.lineHeight, top: style.paddingTop });
+    get.mockRestore();
+  });
+
   it('draws its own placeholder on the first rule, which lets a tap through and goes once something is written', () => {
     expect(noteBox(tree).props.placeholder).toBeUndefined(); // Android drew it off the rule
     expect(noteBox(tree).props.accessibilityHint).toBe(t('journal.notePlaceholder'));

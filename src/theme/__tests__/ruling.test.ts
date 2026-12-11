@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { FONT_METRICS, getBaselineNudge, getOffsetToNearestRule, getRuleLine, getSpaceToRule } from '../ruling';
+import { FONT_METRICS, fromScreenSize, getBaselineNudge, getOffsetToNearestRule, getRuleLine, getSpaceToRule, toScreenSize } from '../ruling';
 import { fontFamilies, typography } from '../typography';
 
 const ROOT = join(__dirname, '../../..');
@@ -92,6 +92,41 @@ describe('getRuleLine', () => {
     const huge = getRuleLine(fontFamilies.serif, 20, 2, 40, 'android');
     expect(huge.line).toBe(80);
     expect(huge.lineHeight * 2).toBeCloseTo(80);
+  });
+});
+
+// Android 14+ scales big sizes less than small ones from 104 % (its FontScaleConverterFactory).
+describe('toScreenSize / fromScreenSize', () => {
+  it('is linear on iOS, before Android 14 and at or under 100 % (the user’s phone is at 90 %)', () => {
+    expect(toScreenSize(40, 1.3, 'ios', 0)).toBeCloseTo(52);
+    expect(toScreenSize(40, 1.3, 'android', 33)).toBeCloseTo(52);
+    expect(toScreenSize(40, 0.9, 'android', 36)).toBeCloseTo(36);
+    expect(fromScreenSize(40, 0.9, 'android', 36)).toBeCloseTo(44.44);
+  });
+
+  it('follows Android’s own table from 104 % on Android 14+', () => {
+    expect(toScreenSize(22, 1.3, 'android', 36)).toBeCloseTo(25); // between 20 → 23.6 and 24 → 26.4
+    expect(toScreenSize(30.77, 1.3, 'android', 36)).toBeCloseTo(30.77); // measured on the emulator, 2026-12-11
+    expect(toScreenSize(40, 1.5, 'android', 34)).toBeCloseTo(40); // past 30, back to 1:1
+    expect(toScreenSize(10, 1.4, 'android', 36)).toBeCloseTo(14); // halfway between the 1.3 (13) and 1.5 (15) tables
+    expect(toScreenSize(10, 2.5, 'android', 36)).toBeCloseTo(25); // above 2.0, linear again
+    expect(toScreenSize(10, 1.03, 'android', 36)).toBeCloseTo(10.3); // under 104 %, linear
+  });
+
+  it('turns a screen size back into what to give React Native', () => {
+    for (const scale of [0.85, 1, 1.05, 1.15, 1.3, 1.4, 1.5, 1.8, 2, 2.4]) {
+      for (const dp of [13, 20, 26, 40, 80]) {
+        expect(toScreenSize(fromScreenSize(dp, scale, 'android', 36), scale, 'android', 36)).toBeCloseTo(dp);
+      }
+    }
+  });
+
+  it('puts every journal rule line at whole rules on screen at any font scale', () => {
+    for (const scale of [0.85, 0.9, 1, 1.1, 1.15, 1.3, 1.5, 1.8, 2]) {
+      const line = getRuleLine(fontFamilies.hand, 22, scale, 40, 'android', 36);
+      expect(toScreenSize(line.lineHeight, scale, 'android', 36)).toBeCloseTo(line.line);
+      expect(line.line % 40).toBe(0);
+    }
   });
 });
 

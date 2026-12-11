@@ -9,4 +9,12 @@ export { colors, gradients, opacities, palette, skyVeil, skyWash, fontAssets, fo
 export { durations, easings, pressedScale, revealMaxIndex, revealOffset, springs };
 export type { Season } from './colors';
 export type { Gradient } from './gradient';
-export { FONT_METRICS, getBaselineNudge, getOffsetToNearestRule, getRuleLine, getSpaceToRule } from './ruling';
+export {
+  FONT_METRICS,
+  fromScreenSize,
+  getBaselineNudge,
+  getOffsetToNearestRule,
+  getRuleLine,
+  getSpaceToRule,
+  toScreenSize,
+} from './ruling';
