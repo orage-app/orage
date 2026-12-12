@@ -68,4 +68,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-The code is under the [MIT licence](LICENSE). The art and fonts have their own licences, listed in [assets/LICENSE.md](assets/LICENSE.md): the logo is CC BY-SA 4.0, the paintings and icons CC0 (except one guest artist's painting, all rights reserved), the fonts SIL OFL 1.1.
+The code is under the [MIT licence](LICENSE). The art and fonts have their own licences, listed in [assets/LICENSE.md](assets/LICENSE.md): the logo is CC BY-NC 4.0, the paintings and icons CC0 (except one guest artist's painting, CC BY-NC 4.0), the fonts SIL OFL 1.1.
