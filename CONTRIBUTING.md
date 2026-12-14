@@ -11,7 +11,7 @@ Thank you for wanting to help. Orage is small and run by one person, so please o
 
 ## House rules
 
-- **No Google libraries, no network, no tracking.** Orage ships on F-Droid and collects nothing. A new dependency must work offline and carry no Google Play Services or Firebase.
+- **No Google libraries, no network, no tracking.** Orage is made to ship on F-Droid and collects nothing. A new dependency must work offline and carry no Google Play Services or Firebase.
 - **The voice.** Orage speaks in weather and seasons ("your storm", winter, spring, summer, autumn), never in medical words, in anything the app shows. `src/content/__tests__/copy.test.ts` checks every visible string (also the curly ’, “…” for an ellipsis, no hyphen as a dash, US spelling).
 - **The design.** Colors, sizes, spacing and fonts come from `src/theme`, never raw values. Fonts take their weight from `fontFamily`, not `fontWeight`.
 - **Saved data.** Stores read through `getCheckedJSON` with a check in `src/domain/dataValidation.ts`; a new saved field needs its check, or it's dropped at launch.

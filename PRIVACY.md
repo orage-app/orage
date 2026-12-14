@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Last updated: October 13, 2026*
+*Last updated: December 11, 2026*
 
 Orage is a cycle tracker that keeps everything on your phone. This policy covers the Orage app on Android and iOS.
 
@@ -24,9 +24,13 @@ Reminders are booked on your phone and sent by it, never from a server. Orage as
 
 ## Exporting your data
 
-Settings → Export my data creates a file with all your data, and you choose where it goes (a message, an email, your files). That file isn't encrypted: anyone who has it can read it. Keep it somewhere you trust. The copy Orage makes to share it is removed at the next launch.
+Settings → Export my data creates a file with all your data. On Android, it's saved in a folder you pick on your phone. On iOS, the share menu opens and you choose where it goes (Files, a message, an email). That file isn't encrypted: anyone who has it can read it. Keep it somewhere you trust. On iOS, the copy Orage makes to share it is removed at the next export, the next launch or when you delete your data.
 
 You can restore from that file in Settings or when you first open the app. A restore replaces what's on the phone.
+
+## Sending feedback
+
+Settings → Send feedback opens your own email app with a new message to hello@orage.app. It holds one line naming the app's version, your phone's system and the app's language, so we know which version you're writing about. Nothing from your data is added, and nothing is sent unless you press send yourself.
 
 ## Phone backups
 
