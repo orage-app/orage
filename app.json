@@ -71,6 +71,7 @@
       "./plugins/withDevVariant",
       "./plugins/withReleaseNoInternet",
       "./plugins/withReleaseSigning",
+      "./plugins/withSceneLifecycle",
       [
         "expo-localization",
         {
