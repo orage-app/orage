@@ -12,6 +12,10 @@ import {
   shiftJournalTime,
   planReminders,
   reminderMoment,
+  reminderId,
+  getBookingChanges,
+  BookedReminder,
+  PlannedReminder,
   REMINDER_COPY,
   REMINDER_OFFER_COPY,
   NO_REMINDERS_OFFERED,
@@ -367,5 +371,69 @@ describe('Settings reminder rows', () => {
       title: NOTIFICATIONS_OFF.label,
       body: 'Allow them in your phone’s settings.',
     });
+  });
+});
+
+// Storm reminders never came on a Xiaomi (2026-12-19): Android delivers reminders a little after
+// their time, and each opening cancelled every booked reminder and rebooked only those to come,
+// so one opened over just after 7 PM was cancelled before it was delivered.
+describe('getBookingChanges', () => {
+  const at = (date: string, hour: number, minute = 0) => new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8)), hour, minute).getTime();
+  const reminder = (kind: ReminderKind, date: string, hour: number, title = `${kind} ${date}`): PlannedReminder => ({
+    kind,
+    date,
+    time: { hour, minute: 0 },
+    title,
+    body: 'body',
+  });
+  const asBooked = (r: PlannedReminder): BookedReminder => ({ id: reminderId(r), title: r.title, body: r.body });
+
+  const coming = reminder('stormComing', '2026-12-17', 19);
+  const journal = reminder('journal', '2026-12-18', 8);
+  const planned = [coming, journal];
+
+  it('gives each reminder and moment its own id', () => {
+    expect(reminderId(coming)).toBe('orage-stormComing-2026-12-17-19:00');
+    expect(new Set(plan({ todayISO: '2026-03-20' }).map(reminderId)).size).toBe(plan({ todayISO: '2026-03-20' }).length);
+  });
+
+  it('books every planned reminder still to come when nothing is booked', () => {
+    const { cancel, book } = getBookingChanges([], planned, at('2026-12-17', 12));
+    expect(cancel).toEqual([]);
+    expect(book.map((r) => r.id)).toEqual(planned.map(reminderId));
+  });
+
+  it('leaves reminders already booked as planned alone', () => {
+    expect(getBookingChanges(planned.map(asBooked), planned, at('2026-12-17', 12))).toEqual({ cancel: [], book: [] });
+  });
+
+  it('never cancels a reminder whose moment has passed but that Android has not delivered yet', () => {
+    // Opened at 7:10 PM, the 7 PM storm reminder still waiting to be delivered.
+    const { cancel, book } = getBookingChanges(planned.map(asBooked), planned, at('2026-12-17', 19, 10));
+    expect(cancel).not.toContain(reminderId(coming));
+    expect(book).toEqual([]);
+  });
+
+  it('does not book a reminder whose moment has passed', () => {
+    expect(getBookingChanges([], planned, at('2026-12-17', 19, 10)).book.map((r) => r.id)).toEqual([reminderId(journal)]);
+  });
+
+  it('cancels booked reminders the plan no longer has (old ids included)', () => {
+    const old: BookedReminder = { id: 'a-random-id', title: 'old', body: '' };
+    const { cancel, book } = getBookingChanges([...planned.map(asBooked), old], [journal], at('2026-12-17', 12));
+    expect(cancel).toEqual([reminderId(coming), 'a-random-id']);
+    expect(book).toEqual([]);
+  });
+
+  it('rebooks a reminder to come whose words changed (a language change)', () => {
+    const french = { ...journal, title: 'Une page pour aujourd’hui' };
+    const { cancel, book } = getBookingChanges(planned.map(asBooked), [coming, french], at('2026-12-17', 12));
+    expect(cancel).toEqual([reminderId(journal)]);
+    expect(book).toEqual([{ ...french, id: reminderId(journal) }]);
+  });
+
+  it('keeps a passed reminder whose words changed rather than lose it', () => {
+    const french = { ...coming, title: 'Des nuages' };
+    expect(getBookingChanges(planned.map(asBooked), [french, journal], at('2026-12-17', 19, 10))).toEqual({ cancel: [], book: [] });
   });
 });

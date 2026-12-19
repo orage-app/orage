@@ -3,7 +3,14 @@ import * as Notifications from 'expo-notifications';
 import { addDays, formatWeekday, getTodayISO } from '../domain/dateMath';
 import { getCycleStatus } from '../domain/cycleStatus';
 import { getStatusPhase } from '../domain/forecast';
-import { getJournalReminderText, planReminders, REMINDER_COPY, ReminderKind, reminderMoment } from '../domain/reminders';
+import {
+  getBookingChanges,
+  getJournalReminderText,
+  planReminders,
+  REMINDER_COPY,
+  ReminderKind,
+  reminderMoment,
+} from '../domain/reminders';
 import { useCycleStore } from './cycleStore';
 import { useLogStore } from './logStore';
 import { ensureChannel, REMINDER_CHANNEL_ID } from './notifications';
@@ -29,38 +36,39 @@ export interface ReminderData {
   test?: boolean; // sent from the dev rows; rescheduling leaves it alone
 }
 
-function schedule(content: { title: string; body: string; kind: ReminderKind }, date: Date, test = false) {
+function schedule(content: { title: string; body: string; kind: ReminderKind }, date: Date, test = false, identifier?: string) {
   return Notifications.scheduleNotificationAsync({
+    ...(identifier && { identifier }),
     content: { title: content.title, body: content.body, data: { kind: content.kind, test } satisfies ReminderData },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: REMINDER_CHANNEL_ID },
   });
 }
 
+// Brings what's booked in line with the plan, leaving alone what's already booked as planned
+// (getBookingChanges), and the dev test reminders.
 async function replaceScheduled(): Promise<void> {
-  const booked = await Notifications.getAllScheduledNotificationsAsync();
-  for (const request of booked) {
-    if (!(request.content.data as Partial<ReminderData> | undefined)?.test) {
-      await Notifications.cancelScheduledNotificationAsync(request.identifier);
-    }
-  }
-  const { settings, currentCycle, history } = useCycleStore.getState();
-  if (!settings || !currentCycle) return;
-  if (!(await Notifications.getPermissionsAsync()).granted) return;
+  const booked = (await Notifications.getAllScheduledNotificationsAsync())
+    .filter((request) => !(request.content.data as Partial<ReminderData> | undefined)?.test)
+    .map((request) => ({ id: request.identifier, title: request.content.title ?? '', body: request.content.body ?? '' }));
 
+  const { settings, currentCycle, history } = useCycleStore.getState();
+  const canBook = !!settings && !!currentCycle && (await Notifications.getPermissionsAsync()).granted;
+  const planned = canBook
+    ? planReminders({
+        settings,
+        currentCycle,
+        history,
+        journalDates: Object.keys(useLogStore.getState().logsByDate),
+        prefs: usePrefsStore.getState().reminders,
+        todayISO: getTodayISO(),
+      })
+    : [];
+
+  const { cancel, book } = getBookingChanges(booked, planned, Date.now());
+  for (const id of cancel) await Notifications.cancelScheduledNotificationAsync(id);
+  if (book.length === 0) return;
   await ensureChannel();
-  const planned = planReminders({
-    settings,
-    currentCycle,
-    history,
-    journalDates: Object.keys(useLogStore.getState().logsByDate),
-    prefs: usePrefsStore.getState().reminders,
-    todayISO: getTodayISO(),
-  });
-  const now = Date.now();
-  for (const reminder of planned) {
-    const moment = reminderMoment(reminder);
-    if (moment.getTime() > now) await schedule(reminder, moment);
-  }
+  for (const reminder of book) await schedule(reminder, reminderMoment(reminder), false, reminder.id);
 }
 
 // Calls run one after the other, so two quick changes can't interleave their cancel and schedule.

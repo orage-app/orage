@@ -293,6 +293,46 @@ export function reminderMoment({ date, time }: Pick<PlannedReminder, 'date' | 't
   return new Date(year, month - 1, day, time.hour, time.minute);
 }
 
+// One id per reminder and moment, so a new plan can tell what's already booked.
+export function reminderId({ kind, date, time }: Pick<PlannedReminder, 'kind' | 'date' | 'time'>): string {
+  return ['orage', kind, date, pad(time)].join('-');
+}
+
+export interface BookedReminder {
+  id: string;
+  title: string;
+  body: string;
+}
+
+export interface BookingChanges {
+  cancel: string[];
+  book: (PlannedReminder & { id: string })[];
+}
+
+// How to go from what's booked on the phone to a new plan. A reminder already booked as planned
+// is left alone: Android delivers reminders a little after their time (no exact alarms), so one
+// cancelled and not rebooked once its moment had passed never came (storm reminders opened over
+// after 7 PM, Xiaomi, 2026-12-19). Booked reminders out of the plan are cancelled; planned ones not
+// yet booked are booked if their moment is still to come; changed words are rebooked if still to come.
+export function getBookingChanges(booked: BookedReminder[], planned: PlannedReminder[], nowMs: number): BookingChanges {
+  const wanted = new Map(planned.map((reminder) => [reminderId(reminder), reminder]));
+  const toCome = (reminder: PlannedReminder) => reminderMoment(reminder).getTime() > nowMs;
+  const cancel: string[] = [];
+  const book: BookingChanges['book'] = [];
+  const kept = new Set<string>();
+
+  for (const { id, title, body } of booked) {
+    const reminder = wanted.get(id);
+    if (!reminder) cancel.push(id);
+    else if ((reminder.title === title && reminder.body === body) || !toCome(reminder)) kept.add(id);
+    else cancel.push(id);
+  }
+  for (const [id, reminder] of wanted) {
+    if (!kept.has(id) && toCome(reminder)) book.push({ ...reminder, id });
+  }
+  return { cancel, book };
+}
+
 function pad({ hour, minute }: ReminderTime): string {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }

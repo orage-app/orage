@@ -14,14 +14,19 @@ jest.mock('expo-notifications', () => ({
   getPermissionsAsync: jest.fn(() => Promise.resolve(permission)),
   getAllScheduledNotificationsAsync: jest.fn(() => Promise.resolve([...booked])),
   cancelScheduledNotificationAsync: jest.fn((id: string) => {
-    booked.splice(booked.findIndex((b) => b.identifier === id), 1);
+    const index = booked.findIndex((b) => b.identifier === id);
+    if (index >= 0) booked.splice(index, 1);
     return Promise.resolve();
   }),
-  scheduleNotificationAsync: jest.fn(({ content, trigger }: { content: Booked['content']; trigger: { date: Date } }) => {
-    const identifier = `id-${booked.length}-${Math.random()}`;
+  scheduleNotificationAsync: jest.fn(
+    ({ identifier: given, content, trigger }: { identifier?: string; content: Booked['content']; trigger: { date: Date } }) => {
+    const identifier = given ?? `id-${booked.length}-${Math.random()}`;
+    const index = booked.findIndex((b) => b.identifier === identifier);
+    if (index >= 0) booked.splice(index, 1);
     booked.push({ identifier, content, date: trigger.date });
     return Promise.resolve(identifier);
-  }),
+  }
+  ),
   AndroidImportance: { DEFAULT: 3 },
   SchedulableTriggerInputTypes: { DATE: 'date' },
 }));
@@ -72,6 +77,29 @@ describe('rescheduleReminders', () => {
     const ids = booked.map((b) => b.identifier);
     expect(ids).not.toContain('old');
     expect(ids).toContain('test');
+  });
+
+  // Storm reminders never came on a Xiaomi (2026-12-19): each opening cancelled every reminder,
+  // including one past its time that Android hadn't delivered yet.
+  it('leaves booked reminders alone when nothing changed', async () => {
+    await rescheduleReminders();
+    const first = booked.map((b) => b.identifier);
+    (Notifications.cancelScheduledNotificationAsync as jest.Mock).mockClear();
+    (Notifications.scheduleNotificationAsync as jest.Mock).mockClear();
+    await rescheduleReminders();
+    expect(booked.map((b) => b.identifier)).toEqual(first);
+    expect(Notifications.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
+    expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+
+  it('keeps a reminder past its time that Android has not delivered yet', async () => {
+    await rescheduleReminders();
+    const firstMoment = Math.min(...booked.map((b) => b.date!.getTime()));
+    const due = booked.find((b) => b.date!.getTime() === firstMoment)!;
+    // Opened again ten minutes after it was due, still waiting in Android's queue.
+    jest.setSystemTime(firstMoment + 10 * 60 * 1000);
+    await rescheduleReminders();
+    expect(booked.map((b) => b.identifier)).toContain(due.identifier);
   });
 
   it('books nothing without permission (after clearing the old ones)', async () => {
